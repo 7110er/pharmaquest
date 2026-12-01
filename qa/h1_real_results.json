@@ -3,10 +3,52 @@
  "run_at": "2026-12-01T17:10+08:00",
  "operator": "施工 AI 於使用者 Chrome 操作；授權、OAuth 用戶端建立、密鑰、部署由使用者執行",
  "results": [
-  {"id": "H1-01", "result": "PASS", "detail": "https://7110er.github.io/pharmaquest/ 已發佈（main /docs）；既有首頁未變動"},
-  {"id": "H1-02", "result": "PASS", "detail": "種子建立 25 分頁，Google 試算表重算「檢核」16 項 PASS；遷移試跑與執行數量與離線預測一致（192 欄、6 表、4+22 設定、2 列範例），重跑 0 變更；驗證控制台 65/65 PASS。發現缺陷 DEF-H1-01：來源登錄 C3「2023-11-02」被自動轉為日期，致目錄摘要碼不一致；已手動改回文字，Seed.gs 與 catalog.js 已修正並加 S1-14"},
-  {"id": "H1-03", "result": "PASS", "detail": "Chrome 跨網域 text/plain POST 5 次成功；往返中位數 1933 ms、最慢 3752 ms（首次快取 miss），≤3000 ms 門檻通過；拒絕測試 6/6；修正後後端重算目錄摘要碼 88f266e4＝網站"},
-  {"id": "H1-04", "result": "BLOCKED", "detail": "未登記 state 拒絕已 PASS；正常登入探針、重送、舊碼新 state、nonce 不符需使用者在 Google 彈窗選帳號"},
-  {"id": "H1-05", "result": "NOT_TESTED", "detail": "Edge／Safari／Android／iOS 於 H2 執行"}
+  {
+   "id": "H1-01",
+   "result": "PASS",
+   "detail": "https://7110er.github.io/pharmaquest/ 已發佈（main /docs）；既有首頁未變動"
+  },
+  {
+   "id": "H1-02",
+   "result": "PASS",
+   "detail": "種子建立 25 分頁，Google 試算表重算「檢核」16 項 PASS；遷移試跑與執行數量與離線預測一致（192 欄、6 表、4+22 設定、2 列範例），重跑 0 變更；驗證控制台 65/65 PASS。發現缺陷 DEF-H1-01：來源登錄 C3「2023-11-02」被自動轉為日期，致目錄摘要碼不一致；已手動改回文字，Seed.gs 與 catalog.js 已修正並加 S1-14；部署中的後端版本為 commit bd87080 的單檔，repo 之後的 catalog.js 日期防護與 Seed.gs 修正尚未重新部署（不影響目前資料，下次部署時一併更新）"
+  },
+  {
+   "id": "H1-03",
+   "result": "PASS",
+   "detail": "Chrome 跨網域 text/plain POST 共 4 輪 20 次全部成功；20 次往返中位數 2368 ms（單輪中位數 1933、2734、1818、3134 ms；最慢 7137 ms，為快取 miss 或冷啟動）；後端處理時間快取 hit 約 400–1650 ms，往返多數耗在 Apps Script 302 轉址。第 4 輪單輪中位數超過 3000 ms，判定邊緣通過；R1 受保護請求（需讀工作階段）於 H2 再量。拒絕測試 6/6 PASS。DEF-H1-01 修正並清除快取後，後端目錄摘要碼 88f266e4＝網站",
+   "latency_ms_samples": [
+    3752,
+    1933,
+    2459,
+    1805,
+    1494,
+    3885,
+    3762,
+    1987,
+    1912,
+    2734,
+    7137,
+    1792,
+    2277,
+    1794,
+    1818,
+    7029,
+    2491,
+    3288,
+    3134,
+    2199
+   ]
+  },
+  {
+   "id": "H1-04",
+   "result": "BLOCKED",
+   "detail": "未登記 state 拒絕已 PASS；正常登入探針、重送、舊碼新 state、nonce 不符需使用者在 Google 彈窗選帳號"
+  },
+  {
+   "id": "H1-05",
+   "result": "NOT_TESTED",
+   "detail": "Edge／Safari／Android／iOS 於 H2 執行"
+  }
  ]
 }
