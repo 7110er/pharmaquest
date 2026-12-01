@@ -1,12 +1,12 @@
 {
  "project": "pharmaquest",
  "release": "R0",
- "status": "PROTOTYPE",
- "as_of": "2026-12-01",
+ "status": "PROTOTYPE（R0 已部署；H1 通過）",
+ "as_of": "2026-12-01T17:20+08:00",
  "base_commit": "bd5b597",
- "branch": "dev",
- "next_action": "等待使用者執行 H1（ops/H1_部署手冊.md）並回傳 connect.html 回報全文；收到後判定 H1，通過才開始 R1 正式環境工作",
- "stop_point": "H1 人工交接點（提示詞 §4）",
+ "branch": "dev（推送至 GitHub main）",
+ "next_action": "R1 施工（本機與測試先行）：登入工作階段、告知同意（附件 A，兩空格待填）、練習模式（前端判定）、進度、複習排程、我的成長、匯出與刪除；病例 DRAFT 資料化與發布閘門（審查者 reviewer_id 比對）；之後產出 H2 手冊",
+ "stop_point": "對話容量（提示詞 §10）",
  "verified": {
   "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
   "s8_ui": "28 項 PASS",
@@ -14,7 +14,8 @@
   "mutation": "9/9",
   "appendix_b_pdf": "PASS",
   "public_repo_scan": "PASS",
-  "migration": "Python 與 GAS 遷移逐表逐欄一致；重跑 0 變更"
+  "migration": "Python 與 GAS 遷移逐表逐欄一致；重跑 0 變更",
+  "h1_real": "PASS"
  },
  "blocked": [
   "H1-01..H1-04 真實部署與登入實測",
@@ -49,5 +50,30 @@
  ],
  "spec_changes": [
   "CHG-R0-01..07（見 CHANGELOG.md）"
+ ],
+ "deployment": {
+  "pages": "https://7110er.github.io/pharmaquest/",
+  "repo": "https://github.com/7110er/pharmaquest（main＝dev）",
+  "spreadsheet_id": "1qw4mDDXRqO1t7W8jTlNXrvUa4q8EGT856Y9NzLyF3ig",
+  "apps_script_project": "藥師里程島_後端（試算表綁定）",
+  "web_app_exec": "由使用者保存；不寫入公開儲存庫",
+  "deployed_backend_commit": "bd87080",
+  "oauth": "Google Cloud 專案 pharmaquest；網頁用戶端 pharmaquest-web；測試中、測試使用者 2 位；範圍 openid＋email",
+  "script_properties": [
+   "OAUTH_CLIENT_SECRET",
+   "PERSON_ID_HMAC_KEY"
+  ]
+ },
+ "h1": "PASS（qa/h1_real_results.json）：Pages、真實試算表種子＋遷移＋驗證 65/65、跨網域 POST 20 次中位數 2368 ms（單輪最高 3134 ms，邊緣）、拒絕 6/6、OIDC＋PKCE＋nonce 實測與 4 項負向",
+ "defects_fixed": [
+  "DEF-H1-01 日期樣式文字被自動轉型致目錄摘要碼不一致（Seed.gs、catalog.js、S1-14）"
+ ],
+ "release_blockers_human": [
+  "每份病例需第二位不同於 Sean 的審查人（簽核 3-1、提示詞 §6-2）",
+  "首批其中一份病例重簽",
+  "附件 A 聯絡信箱與回覆工作天數",
+  "院方個資窗口覆核第二部分 8 件",
+  "H2 雙帳號實測與學員／教師各 3–5 位試玩",
+  "H3 上線核准與關閉維護模式"
  ]
 }
