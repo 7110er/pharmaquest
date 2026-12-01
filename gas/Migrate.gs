@@ -5,6 +5,7 @@
  */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('里程島管理')
+    .addItem('0. 從種子建立控制台（僅限空白試算表）', 'pqMenuSeed')
     .addItem('1. 遷移試跑（不修改）', 'pqMenuDryRun')
     .addItem('2. 執行遷移', 'pqMenuApply')
     .addItem('3. 驗證控制台', 'pqMenuVerify')

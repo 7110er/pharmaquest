@@ -25,6 +25,7 @@ class MockRange {
   setValue(x) { this.sheet.set(this.r, this.c, x); return this; }
   clearContent() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.sheet.set(this.r + i, this.c + j, ''); return this; }
   setFontWeight() { return this; }
+  setFormula(f) { this.sheet.set(this.r, this.c, f); return this; }
   setNumberFormat() { return this; }
 }
 
@@ -77,14 +78,15 @@ function createGas({ root, templateValues, settingsOverride, props }) {
   const ss = {
     getSheetByName: (n) => sheets.find((s) => s.name === n) || null,
     getSheets: () => sheets,
-    insertSheet: (n) => { const s = new MockSheet(n, [], 26); sheets.push(s); return s; }
+    insertSheet: (n) => { if (sheets.some((s) => s.name === n)) throw new Error('重複分頁 ' + n); const s = new MockSheet(n, [], 26); sheets.push(s); return s; },
+    deleteSheet: (sh) => { const i = sheets.indexOf(sh); if (i >= 0) sheets.splice(i, 1); }
   };
   const google = createMockGoogle();
   const cache = new Map();
   const propStore = Object.assign({}, props || {});
   const ctx = {
     console, Date, JSON, Math,
-    SpreadsheetApp: { getActive: () => ss, getUi: () => { throw new Error('UI 不可用於 mock'); } },
+    SpreadsheetApp: { getActive: () => ss, flush: () => {}, getUi: () => { throw new Error('UI 不可用於 mock'); } },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) || null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }), getDocumentLock: () => ({ waitLock() {}, releaseLock() {} }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in propStore ? propStore[k] : null) }) },
@@ -94,7 +96,9 @@ function createGas({ root, templateValues, settingsOverride, props }) {
       computeDigest: (alg, s) => toSigned(crypto.createHash('sha256').update(s, 'utf8').digest()),
       computeHmacSha256Signature: (v, k) => toSigned(crypto.createHmac('sha256', k).update(v, 'utf8').digest()),
       base64DecodeWebSafe: (s) => toSigned(Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64')),
-      newBlob: (bytes) => ({ getDataAsString: () => fromSigned(bytes).toString('utf8') })
+      newBlob: (bytes) => ({ bytes, getDataAsString: () => fromSigned(bytes).toString('utf8') }),
+      base64Decode: (s) => toSigned(Buffer.from(s, 'base64')),
+      ungzip: (blob) => ({ getDataAsString: () => require('node:zlib').gunzipSync(fromSigned(blob.bytes)).toString('utf8') })
     },
     UrlFetchApp: {
       fetch: (url, opts) => {
@@ -109,6 +113,7 @@ function createGas({ root, templateValues, settingsOverride, props }) {
   const api = {
     ctx, ss, google, propStore,
     migrate: (apply) => ctx.pqMigrate_(apply),
+    seed: () => ctx.pqSeedFromCells_(),
     verify: () => ctx.pqVerify_(),
     setSetting(key, value) {
       const st = ss.getSheetByName('設定');

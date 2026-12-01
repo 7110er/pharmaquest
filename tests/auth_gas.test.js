@@ -135,7 +135,7 @@ test('GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本�
 });
 
 test('GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen', () => {
-  const order = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs'];
+  const order = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs', 'Seed.gs'];
   const bundle = fs.readFileSync(path.join(ROOT, 'gas_bundle/PharmaQuest_backend.gs'), 'utf8');
   order.forEach((f) => assert.ok(bundle.includes(fs.readFileSync(path.join(ROOT, 'gas', f), 'utf8')), f));
   assert.ok(bundle.startsWith('/** @OnlyCurrentDoc */'));

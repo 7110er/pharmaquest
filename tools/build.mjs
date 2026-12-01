@@ -37,7 +37,7 @@ fs.writeFileSync(path.join(ROOT, 'gas/Schema.gs'), schemaGs);
 log.push({ generate: 'gas/Schema.gs', schema_sha256: sha(schema) });
 
 // 5. 單檔後端：H1 只需貼上一個檔案（@OnlyCurrentDoc 限制只存取綁定的試算表）
-const BUNDLE_ORDER = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs'];
+const BUNDLE_ORDER = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs', 'Seed.gs'];
 const present = fs.readdirSync(path.join(ROOT, 'gas')).filter((f) => f.endsWith('.gs')).sort();
 if (JSON.stringify([...BUNDLE_ORDER].sort()) !== JSON.stringify(present)) throw new Error('gas/*.gs 與打包清單不一致：' + present.join(','));
 const parts = BUNDLE_ORDER.map((f) => `\n// ===== ${f} =====\n` + fs.readFileSync(path.join(ROOT, 'gas', f), 'utf8'));
