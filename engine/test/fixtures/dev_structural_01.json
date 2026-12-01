@@ -1,0 +1,133 @@
+{
+  "_note": "DEV 結構測試夾具：只有抽象節點與動作代號，無任何藥品、劑量、病人或臨床內容；不得發布。",
+  "status": "DEV_FIXTURE",
+  "schema_version": "0.6",
+  "case_id": "DEV-STRUCT-01",
+  "version": 3,
+  "family_id": "DEV-F00",
+  "purpose": "PRACTICE",
+  "initial_node": "START",
+  "max_steps": 30,
+  "flags_init": {
+    "info_complete": false
+  },
+  "nodes": [
+    {
+      "id": "START",
+      "actions": [
+        {
+          "id": "OPEN_DESK",
+          "next": "DESK"
+        }
+      ]
+    },
+    {
+      "id": "DESK",
+      "max_visits": 4,
+      "actions": [
+        {
+          "id": "CHECK_SOURCE_A",
+          "set": {
+            "seen_a": true
+          },
+          "next": "DESK",
+          "guard": {
+            "not": {
+              "done": "CHECK_SOURCE_A"
+            }
+          }
+        },
+        {
+          "id": "CHECK_SOURCE_B",
+          "set": {
+            "seen_b": true
+          },
+          "next": "DESK",
+          "guard": {
+            "not": {
+              "done": "CHECK_SOURCE_B"
+            }
+          }
+        },
+        {
+          "id": "ASK_MISSING",
+          "guard": {
+            "all": [
+              {
+                "flag": "seen_a"
+              },
+              {
+                "not": {
+                  "done": "ASK_MISSING"
+                }
+              }
+            ]
+          },
+          "set": {
+            "info_complete": true
+          },
+          "next": "DESK"
+        },
+        {
+          "id": "DECIDE",
+          "requires": [
+            "CHECK_SOURCE_A"
+          ],
+          "branches": [
+            {
+              "guard": {
+                "flag": "info_complete"
+              },
+              "next": "PLAN"
+            },
+            {
+              "guard": {
+                "not": {
+                  "flag": "info_complete"
+                }
+              },
+              "next": "HOLD"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PLAN",
+      "actions": [
+        {
+          "id": "COMMUNICATE",
+          "next": "END_DONE"
+        },
+        {
+          "id": "UNSAFE_SHORTCUT",
+          "next": "END_UNSAFE"
+        }
+      ]
+    },
+    {
+      "id": "HOLD",
+      "actions": [
+        {
+          "id": "ESCALATE",
+          "next": "END_HELD"
+        }
+      ]
+    },
+    {
+      "id": "END_DONE",
+      "terminal": true,
+      "outcome": "completed"
+    },
+    {
+      "id": "END_HELD",
+      "terminal": true,
+      "outcome": "safe_hold"
+    },
+    {
+      "id": "END_UNSAFE",
+      "terminal": true,
+      "outcome": "unsafe"
+    }
+  ]
+}

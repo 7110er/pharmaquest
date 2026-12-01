@@ -1,0 +1,23 @@
+{
+ "pdf_sha256": "cefe27ca90ce02203a4f9edeede8624275583896ca8f387c9f4631ca5a53b9bd",
+ "checks": [
+  {
+   "check": "標題逐字相同",
+   "pdf": "使用前請先閱讀",
+   "site": "使用前請先閱讀",
+   "result": "PASS"
+  },
+  {
+   "check": "6 點內文逐字相同（去除排版換行）",
+   "pdf_sha256": "3873991f6d632f1d0063224e36089b0494dcd3ecd59893270caa0886099ebaa0",
+   "site_sha256": "3873991f6d632f1d0063224e36089b0494dcd3ecd59893270caa0886099ebaa0",
+   "chars": 270,
+   "result": "PASS"
+  },
+  {
+   "check": "共 6 點且依序以「1. 」至「6. 」開頭",
+   "result": "PASS"
+  }
+ ],
+ "verdict": "PASS"
+}

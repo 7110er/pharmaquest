@@ -1,0 +1,147 @@
+/*
+ * 藥師里程島 後端入口（R0 + H1 連通測試）
+ * - doGet：只回健康狀態，不含任何秘密。
+ * - doPost：單一 dispatcher；text/plain JSON；固定 envelope；allowlist；大小限制；驗證先於讀寫。
+ * 主規格 §6.2；提示詞 §5、§6。
+ */
+var PQ_API_VERSION = '1';
+var PQ_MAX_BODY = 8000;          // R0／H1 所需請求都很小；超過即拒絕
+var PQ_MAX_DEPTH = 4;
+
+// 主規格 §6.2 allowlist（R0 只實作 publicInfo、authChallenge 與 H1 用的 authProbe；其餘回 ERR_NOT_AVAILABLE）
+var PQ_ALLOWLIST = ['publicInfo', 'authChallenge', 'login', 'consent', 'logout', 'revokeSessions', 'getBootstrap',
+  'getPracticeCase', 'beginAttempt', 'submitAttempt', 'getProgress', 'saveProgress', 'getReservedCase', 'submitReserved',
+  'getTeacherCase', 'submitTeacherAssessment', 'createTaskCard', 'updateTaskCard', 'shareAttempt', 'revokeShare',
+  'getSharedAttempt', 'getMyDashboard', 'getOrgDashboard', 'getPlatformDashboard', 'reportProblem', 'exportMyData',
+  'deleteMyData',
+  'authProbe'];               // H1 專用：只回報檢查結果，不建立任何個人紀錄；設定 h1_probe_enabled=FALSE 即關閉
+
+var PQ_HANDLERS = {
+  publicInfo: function (payload, ctx) { return pqPublicInfo_(ctx); },
+  authChallenge: function (payload, ctx) { return pqAuthChallenge_(payload, ctx); },
+  authProbe: function (payload, ctx) { return pqAuthProbe_(payload, ctx); }
+};
+
+function doGet() {
+  return pqJson_({ ok: true, data: { service: 'pharmaquest', api_version: PQ_API_VERSION, release: 'R0' }, error: null, request_id: null, api_version: PQ_API_VERSION });
+}
+
+function doPost(e) {
+  var started = Date.now();
+  var requestId = null;
+  try {
+    var body = e && e.postData && typeof e.postData.contents === 'string' ? e.postData.contents : '';
+    if (!body) return pqErr_('ERR_EMPTY', '空白請求', null, started);
+    if (body.length > PQ_MAX_BODY) return pqErr_('ERR_TOO_LARGE', '請求過大', null, started);
+    var req;
+    try { req = JSON.parse(body); } catch (x) { return pqErr_('ERR_BAD_JSON', '不是有效的 JSON', null, started); }
+    if (!req || typeof req !== 'object' || Array.isArray(req)) return pqErr_('ERR_BAD_REQUEST', '格式錯誤', null, started);
+    if (typeof req.request_id === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(req.request_id)) requestId = req.request_id;
+    if (pqDepth_(req) > PQ_MAX_DEPTH) return pqErr_('ERR_TOO_DEEP', '結構過深', requestId, started);
+    if (String(req.api_version) !== PQ_API_VERSION) return pqErr_('ERR_API_VERSION', 'API 版本不符', requestId, started);
+    var action = req.action;
+    if (typeof action !== 'string' || PQ_ALLOWLIST.indexOf(action) < 0) return pqErr_('ERR_UNKNOWN_ACTION', '不支援的動作', requestId, started);
+    var handler = PQ_HANDLERS[action];
+    if (!handler) return pqErr_('ERR_NOT_AVAILABLE', '此功能尚未於本發行批次開放', requestId, started);
+    var ctx = { settings: pqSettings_(), started: started, request_id: requestId };
+    var result = handler(req.payload || {}, ctx);
+    if (result && result.__error) return pqErr_(result.__error, result.message || '', requestId, started, result.data);
+    return pqJson_({ ok: true, data: result, error: null, request_id: requestId, api_version: PQ_API_VERSION, server_ms: Date.now() - started });
+  } catch (err) {
+    console.error('doPost', err && err.stack ? err.stack : err);
+    return pqErr_('ERR_SYSTEM', '系統錯誤', requestId, started);
+  }
+}
+
+function pqJson_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function pqErr_(code, message, requestId, started, data) {
+  return pqJson_({ ok: false, data: data || null, error: { code: code, message: message }, request_id: requestId, api_version: PQ_API_VERSION, server_ms: Date.now() - started });
+}
+
+function pqDepth_(x, d) {
+  d = d || 0;
+  if (d > 16) return d;
+  if (x && typeof x === 'object') {
+    var m = d;
+    Object.keys(x).forEach(function (k) { m = Math.max(m, pqDepth_(x[k], d + 1)); });
+    return m;
+  }
+  return d;
+}
+
+/* ---------- 設定：一次讀取 ---------- */
+function pqSettings_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('設定');
+  var vals = sh.getDataRange().getValues();
+  var out = {};
+  for (var i = 1; i < vals.length; i++) {
+    if (!vals[i][0]) continue;
+    var v = vals[i][1];
+    // 匯入 xlsx 時 TRUE/FALSE 可能被轉成布林值；一律正規化為大寫字串
+    out[String(vals[i][0]).trim()] = typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v === null ? '' : v).trim();
+  }
+  return out;
+}
+
+function pqSha256Hex_(s) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { var v = (b + 256) % 256; return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+}
+
+/* ---------- publicInfo：連通測試＋公開目錄一致性 ---------- */
+function pqPublicInfo_(ctx) {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('publicInfo:v1');
+  var info;
+  if (hit) {
+    info = JSON.parse(hit);
+    info.cache = 'hit';
+  } else {
+    var built = pqBuildCatalogFromSheets_(ctx.settings);
+    info = built.ok
+      ? { catalog_ok: true, catalog_digest: PQEngine.digest(PQEngine.canonical(built.catalog)),
+          counts: { epas: built.catalog.epas.length, competencies: built.catalog.competencies.length, milestones: built.catalog.milestones.length, stations: built.catalog.stations.length } }
+      : { catalog_ok: false, catalog_errors: built.errors.slice(0, 20) };
+    cache.put('publicInfo:v1', JSON.stringify(info), 600);   // 只為效能；公開資料
+    info.cache = 'miss';
+  }
+  var s = ctx.settings;
+  info.schema_version = s.schema_version || '(未遷移)';
+  info.api_version = PQ_API_VERSION;
+  info.engine_version = PQEngine.ENGINE_VERSION;
+  info.maintenance_mode = s.maintenance_mode === 'TRUE';
+  info.free_tier_enabled = s.free_tier_enabled === 'TRUE';
+  info.summary_display_enabled = s.summary_display_enabled === 'TRUE';
+  info.server_time = new Date().toISOString();
+  return info;
+}
+
+function pqReadTable_(name) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh) return null;
+  var v = sh.getDataRange().getValues();
+  var hdr = v[0];
+  var rows = [];
+  for (var i = 1; i < v.length; i++) {
+    if (v[i].every(function (x) { return x === '' || x === null; })) continue;
+    var o = {};
+    for (var j = 0; j < hdr.length; j++) if (hdr[j] !== '') o[hdr[j]] = v[i][j];
+    rows.push(o);
+  }
+  return rows;
+}
+
+function pqBuildCatalogFromSheets_(settings) {
+  var names = ['公版_次核心能力', '公版_里程碑', '公版_EPA', '公版_任務步驟', '公版_對應', '站點', '來源登錄'];
+  var tables = {};
+  names.forEach(function (n) { tables[n] = pqReadTable_(n); });
+  return PQCatalog.buildPublicCatalog(tables, settings, {
+    expected_source_sha256: {
+      'SRC-MS': 'e8c36ea6083c4808e03b02f02413165a23f296bd31ffa3cf3069b5c1a96ac6db',
+      'SRC-EPA': '675b2813211e3080e6c427ff40b44530bec99ddd553a35ec35e3c17498994269'
+    }
+  });
+}

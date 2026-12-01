@@ -1,0 +1,16 @@
+{
+ "mode": "apply",
+ "template_sha256": "b46738389a7e3fc6d8d09337e0143ca7024acc989988a6f9ad1a981deb22e435",
+ "schema_version": "0.6.0",
+ "summary": {
+  "append_row": 6,
+  "add_column": 192,
+  "add_sheet": 6,
+  "update_setting": 4,
+  "add_setting": 22,
+  "remove_example_row": 2
+ },
+ "errors": [],
+ "rerun_changes": 0,
+ "output_sha256": "1efa7a459a18d1821a6faaf30459a566fcbe642c28f6ccdc097b63021365340f"
+}

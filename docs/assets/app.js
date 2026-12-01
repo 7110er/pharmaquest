@@ -1,0 +1,322 @@
+// 藥師里程島 R0 公開示範：地圖（EPA 群島／能力航線）、清單、圖鑑、搜尋、使用前請先閱讀
+// 規則：所有文字以 textContent 寫入；外部連結只允許 https；不使用任何瀏覽器儲存空間；不呼叫後端。
+import { renderArchipelago, renderCompetencyGrid, DOMAIN_STYLE } from './map.js';
+
+const state = { catalog: null, appendixB: null };
+const $view = () => document.getElementById('view');
+
+function el(tag, attrs, ...children) {
+  const n = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+
+function safeHref(url) {
+  try { const u = new URL(url); return u.protocol === 'https:' ? u.href : null; } catch { return null; }
+}
+
+function officialLink(kind, label) {
+  const href = safeHref(state.catalog.official_links[kind]);
+  if (!href) return el('span', { class: 'muted', text: '官方連結待補' });
+  return el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'ext' }, label || '臺灣臨床藥學會官方公告', el('span', { class: 'sr-only', text: '（另開新視窗）' }));
+}
+
+const compByCode = () => Object.fromEntries(state.catalog.competencies.map((c) => [c.code, c]));
+const epaById = () => Object.fromEntries(state.catalog.epas.map((e) => [e.epa, e]));
+
+function summaryPlaceholder() {
+  return el('p', { class: 'summary-off' }, '摘要：臺灣臨床藥學會書面授權前不顯示。請參閱官方公告原文。');
+}
+
+function draftBanner() {
+  return el('p', { class: 'notice', role: 'note' }, state.catalog.notice);
+}
+
+function setNav(name) {
+  document.querySelectorAll('[data-nav]').forEach((a) => {
+    if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [pathPart, query = ''] = h.split('?');
+  const parts = pathPart.split('/').filter(Boolean);
+  return { route: parts[0] || 'map', sub: parts[1] || '', params: new URLSearchParams(query) };
+}
+
+/* ---------------- 地圖 ---------------- */
+function viewMap(params) {
+  const mode = params.get('view') === 'competency' ? 'competency' : 'epa';
+  const root = el('section', { class: 'view-map', 'aria-labelledby': 'h-map' });
+  root.append(el('h1', { id: 'h-map', text: '里程島地圖' }));
+  root.append(el('p', { class: 'lede' }, '臺灣藥師 8 項 EPA 與 15 項次核心能力交會成 55 個學習站。地圖可用兩種視角瀏覽；所有學習站目前皆為「準備中」，尚無可玩關卡。'));
+  const tabs = el('div', { class: 'seg', role: 'group', 'aria-label': '地圖視角' },
+    el('a', { href: '#/map?view=epa', class: 'seg-btn', 'aria-current': mode === 'epa' ? 'page' : null }, 'EPA 群島'),
+    el('a', { href: '#/map?view=competency', class: 'seg-btn', 'aria-current': mode === 'competency' ? 'page' : null }, '能力航線'));
+  root.append(tabs);
+  const stage = el('div', { class: 'map-stage' });
+  const panel = el('aside', { class: 'map-panel', 'aria-live': 'polite', 'aria-label': '選取內容' });
+  panel.append(el('p', { class: 'muted', text: mode === 'epa' ? '點選或以 Tab 選取一座島，查看其學習站。' : '點選任一格，查看該站所屬 EPA 與能力。' }));
+  if (mode === 'epa') {
+    stage.append(renderArchipelago(state.catalog, (epa) => showEpaPanel(panel, epa), { compact: window.matchMedia('(max-width: 640px)').matches }));
+  } else {
+    stage.append(renderCompetencyGrid(state.catalog, (sid) => showStationPanel(panel, sid)));
+  }
+  root.append(el('div', { class: 'map-wrap' }, stage, panel));
+  root.append(legend(mode));
+  root.append(draftBanner());
+  return root;
+}
+
+function legend(mode) {
+  const box = el('div', { class: 'legend', 'aria-label': '圖例' });
+  Object.entries(DOMAIN_STYLE).forEach(([k, v]) => box.append(el('span', { class: 'lg' }, el('i', { class: `sw ${v.cls}`, 'aria-hidden': 'true' }), `${v.label}（${k}）`)));
+  if (mode === 'epa') box.append(el('span', { class: 'lg' }, el('i', { class: 'sw flag', 'aria-hidden': 'true' }), '第 1 批預定開放站'));
+  else box.append(el('span', { class: 'lg' }, el('i', { class: 'sw empty', 'aria-hidden': 'true' }), '非對應（公版未將此能力對應到該 EPA）'));
+  return box;
+}
+
+function stationRow(s) {
+  const comp = compByCode()[s.competency];
+  return el('li', { class: 'st-row' },
+    el('span', { class: 'mono', text: s.station_id }),
+    el('span', { text: `${comp.code} ${comp.name}` }),
+    el('span', { class: 'chip', text: `第 ${s.release_batch} 批・準備中` }));
+}
+
+function showEpaPanel(panel, epaId) {
+  const e = epaById()[epaId];
+  const sts = state.catalog.stations.filter((s) => s.epa === epaId);
+  panel.replaceChildren(
+    el('h2', { text: `EPA ${e.epa}　${e.title}` }),
+    el('p', { class: 'kv' }, `任務步驟 ${e.task_step_count} 項｜對應次核心能力 ${e.competency_count} 項`),
+    summaryPlaceholder(),
+    el('ul', { class: 'st-list' }, sts.map(stationRow)),
+    el('p', null, officialLink('epas', 'EPA 公版官方公告')));
+  panel.querySelector('h2').setAttribute('tabindex', '-1');
+}
+
+function showStationPanel(panel, sid) {
+  const s = state.catalog.stations.find((x) => x.station_id === sid);
+  const e = epaById()[s.epa];
+  const c = compByCode()[s.competency];
+  panel.replaceChildren(
+    el('h2', { class: 'mono', text: s.station_id }),
+    el('dl', { class: 'dl' },
+      el('dt', { text: 'EPA' }), el('dd', { text: `${e.epa}　${e.title}` }),
+      el('dt', { text: '次核心能力' }), el('dd', { text: `${c.code}　${c.name}` }),
+      el('dt', { text: '預定批次' }), el('dd', { text: `第 ${s.release_batch} 批` }),
+      el('dt', { text: '狀態' }), el('dd', { text: '準備中（尚無經審核的關卡）' })),
+    summaryPlaceholder(),
+    el('p', null, officialLink('epas', 'EPA 公版官方公告')));
+}
+
+/* ---------------- 清單 ---------------- */
+function viewList(params) {
+  const fe = params.get('epa') || '';
+  const fc = params.get('comp') || '';
+  const fb = params.get('batch') || '';
+  const root = el('section', { 'aria-labelledby': 'h-list' });
+  root.append(el('h1', { id: 'h-list', text: '學習站清單' }));
+  root.append(el('p', { class: 'lede', text: '與地圖相同的 55 站，以表格呈現，適合手機、鍵盤與螢幕報讀器使用。' }));
+  const mkSel = (id, label, opts, val) => el('label', { class: 'field' }, label,
+    el('select', { id, onchange: applyFilter }, el('option', { value: '', text: '全部' }), opts.map(([v, t]) => el('option', { value: v, text: t, selected: String(v) === val }))));
+  const form = el('div', { class: 'filters' },
+    mkSel('f-epa', 'EPA', state.catalog.epas.map((e) => [e.epa, `EPA ${e.epa} ${e.title}`]), fe),
+    mkSel('f-comp', '次核心能力', state.catalog.competencies.map((c) => [c.code, `${c.code} ${c.name}`]), fc),
+    mkSel('f-batch', '預定批次', [1, 2, 3, 4, 5, 6, 7, 8].map((b) => [b, `第 ${b} 批`]), fb));
+  root.append(form);
+  const rows = state.catalog.stations.filter((s) => (!fe || String(s.epa) === fe) && (!fc || s.competency === fc) && (!fb || String(s.release_batch) === fb));
+  const comp = compByCode(); const ep = epaById();
+  root.append(el('p', { class: 'count', role: 'status', text: `共 ${rows.length} 站` }));
+  const table = el('table', { class: 'tbl' },
+    el('caption', { class: 'sr-only', text: '學習站清單' }),
+    el('thead', null, el('tr', null, ['站號', 'EPA', '次核心能力', '預定批次', '狀態'].map((h) => el('th', { scope: 'col', text: h })))),
+    el('tbody', null, rows.map((s) => el('tr', null,
+      el('th', { scope: 'row', class: 'mono', text: s.station_id }),
+      el('td', { text: `${s.epa} ${ep[s.epa].title}` }),
+      el('td', { text: `${s.competency} ${comp[s.competency].name}` }),
+      el('td', { class: 'num', text: String(s.release_batch) }),
+      el('td', { text: '準備中' })))));
+  root.append(el('div', { class: 'tbl-wrap', tabindex: '0', role: 'region', 'aria-label': '學習站表格（可橫向捲動）' }, table));
+  return root;
+}
+
+function applyFilter() {
+  const p = new URLSearchParams();
+  const v = (id) => document.getElementById(id).value;
+  if (v('f-epa')) p.set('epa', v('f-epa'));
+  if (v('f-comp')) p.set('comp', v('f-comp'));
+  if (v('f-batch')) p.set('batch', v('f-batch'));
+  location.hash = `#/list${p.toString() ? '?' + p : ''}`;
+}
+
+/* ---------------- 圖鑑 ---------------- */
+function viewCodex(sub, params) {
+  const tab = ['epa', 'comp', 'ms'].includes(sub) ? sub : 'epa';
+  const root = el('section', { 'aria-labelledby': 'h-codex' });
+  root.append(el('h1', { id: 'h-codex', text: '圖鑑' }));
+  root.append(el('p', { class: 'lede', text: '只列編號、名稱與官方連結。自撰摘要須經臺灣臨床藥學會書面授權並逐項比對公版後才會開放。' }));
+  root.append(el('div', { class: 'seg', role: 'group', 'aria-label': '圖鑑分類' },
+    [['epa', `EPA（${state.catalog.epas.length}）`], ['comp', `次核心能力（${state.catalog.competencies.length}）`], ['ms', `里程碑（${state.catalog.milestones.length}）`]]
+      .map(([k, t]) => el('a', { href: `#/codex/${k}`, class: 'seg-btn', 'aria-current': tab === k ? 'page' : null }, t))));
+  if (tab === 'epa') {
+    root.append(el('ul', { class: 'cards' }, state.catalog.epas.map((e) => el('li', { class: 'card', id: `epa-${e.epa}` },
+      el('p', { class: 'card-k', text: `EPA ${e.epa}` }),
+      el('h2', { class: 'card-t', text: e.title }),
+      el('p', { class: 'kv', text: `任務步驟 ${e.task_step_count} 項｜次核心能力 ${e.competency_count} 項｜學習站 ${e.station_ids.length} 站` }),
+      summaryPlaceholder(),
+      officialLink('epas', '官方公告')))));
+  } else if (tab === 'comp') {
+    root.append(el('ul', { class: 'cards' }, state.catalog.competencies.map((c) => el('li', { class: `card dom-${DOMAIN_STYLE[domainKey(c.code)].cls}`, id: `comp-${c.code}` },
+      el('p', { class: 'card-k', text: `${c.code}｜${c.domain}` }),
+      el('h2', { class: 'card-t', text: c.name }),
+      el('p', { class: 'kv', text: `里程碑 ${c.ms_count} 項｜對應 EPA ${c.station_ids.length} 項` }),
+      summaryPlaceholder(),
+      officialLink('milestones', '官方公告')))));
+  } else {
+    const fc = params.get('comp') || '';
+    const fl = params.get('level') || '';
+    const sel = (id, label, opts, val) => el('label', { class: 'field' }, label, el('select', { id, onchange: () => {
+      const p = new URLSearchParams();
+      const a = document.getElementById('ms-comp').value, b = document.getElementById('ms-level').value;
+      if (a) p.set('comp', a); if (b) p.set('level', b);
+      location.hash = `#/codex/ms${p.toString() ? '?' + p : ''}`;
+    } }, el('option', { value: '', text: '全部' }), opts.map(([v, t]) => el('option', { value: v, text: t, selected: String(v) === val }))));
+    root.append(el('div', { class: 'filters' },
+      sel('ms-comp', '次核心能力', state.catalog.competencies.map((c) => [c.code, `${c.code} ${c.name}`]), fc),
+      sel('ms-level', 'Level', [1, 2, 3, 4, 5].map((l) => [l, `Level ${l}`]), fl)));
+    const comp = compByCode();
+    const list = state.catalog.milestones.filter((m) => (!fc || m.competency === fc) && (!fl || String(m.level) === fl));
+    root.append(el('p', { class: 'count', role: 'status', text: `共 ${list.length} 項` }));
+    root.append(el('ul', { class: 'ms-grid' }, list.map((m) => el('li', { class: 'ms', id: `ms-${m.ms}` },
+      el('span', { class: 'ms-id mono', text: `MS ${m.ms}` }),
+      el('span', { class: 'ms-c', text: `${m.competency} ${comp[m.competency].name}` }),
+      el('span', { class: 'ms-l', text: `Level ${m.level}｜公版第 ${m.pdf_page} 頁` })))));
+    root.append(el('p', null, summaryPlaceholder(), officialLink('milestones', '里程碑官方公告（目前連到學會公告列表）')));
+  }
+  root.append(draftBanner());
+  return root;
+}
+
+function domainKey(code) { return code.replace(/\d+$/, ''); }
+
+/* ---------------- 搜尋 ---------------- */
+function norm(s) {
+  return String(s).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+}
+
+export function search(catalog, q) {
+  const k = norm(q);
+  if (!k) return { epas: [], competencies: [], milestones: [], stations: [] };
+  const msNum = k.match(/^(?:ms|里程碑)?(\d{1,3})$/);
+  const epaNum = k.match(/^epa(\d)$/);
+  return {
+    epas: catalog.epas.filter((e) => (epaNum && String(e.epa) === epaNum[1]) || norm(e.title).includes(k)),
+    competencies: catalog.competencies.filter((c) => norm(c.code) === k || norm(c.name).includes(k) || norm(c.domain).includes(k)),
+    milestones: catalog.milestones.filter((m) => (msNum && String(m.ms) === msNum[1]) || norm(m.competency) === k),
+    stations: catalog.stations.filter((s) => norm(s.station_id).includes(k) && k.length >= 2)
+  };
+}
+
+function viewSearch(params) {
+  const q = params.get('q') || '';
+  const root = el('section', { 'aria-labelledby': 'h-search' });
+  root.append(el('h1', { id: 'h-search', text: '搜尋' }));
+  const input = el('input', { id: 'q', type: 'search', value: q, autocomplete: 'off', 'aria-describedby': 'q-hint', enterkeyhint: 'search' });
+  const formEl = el('form', { class: 'searchbar', role: 'search', onsubmit: (ev) => { ev.preventDefault(); location.hash = `#/search?q=${encodeURIComponent(input.value.trim())}`; } },
+    el('label', { for: 'q', class: 'sr-only', text: '搜尋關鍵字' }), input, el('button', { type: 'submit', class: 'btn', text: '搜尋' }));
+  root.append(formEl);
+  root.append(el('p', { id: 'q-hint', class: 'muted', text: '可輸入：EPA 名稱（如「處方評估」）、EPA 編號（如 EPA1）、能力代碼或名稱（如 PC2、衛教）、里程碑編號（如 MS14 或 14）、站號（如 E6-PC4）。' }));
+  if (q) {
+    const r = search(state.catalog, q);
+    const total = r.epas.length + r.competencies.length + r.milestones.length + r.stations.length;
+    root.append(el('p', { class: 'count', role: 'status', text: total ? `找到 ${total} 筆` : '找不到相符項目。請改用編號或較短的關鍵字。' }));
+    const comp = compByCode(); const ep = epaById();
+    const group = (title, items, render) => items.length ? el('section', { class: 'res' }, el('h2', { text: `${title}（${items.length}）` }), el('ul', { class: 'res-list' }, items.map(render))) : null;
+    // DOM append 會把 null 轉成文字「null」，先濾掉空群組
+    [
+      group('EPA', r.epas, (e) => el('li', null, el('a', { href: `#/codex/epa`, text: `EPA ${e.epa}　${e.title}` }))),
+      group('次核心能力', r.competencies, (c) => el('li', null, el('a', { href: `#/codex/comp`, text: `${c.code}　${c.name}` }))),
+      group('里程碑', r.milestones, (m) => el('li', null, el('a', { href: `#/codex/ms?comp=${m.competency}`, text: `MS ${m.ms}　${m.competency} ${comp[m.competency].name}　Level ${m.level}` }))),
+      group('學習站', r.stations, (s) => el('li', null, el('a', { href: `#/list?epa=${s.epa}`, text: `${s.station_id}　EPA ${s.epa} ${ep[s.epa].title}／${comp[s.competency].name}` })))
+    ].filter(Boolean).forEach((g) => root.append(g));
+  }
+  setTimeout(() => input.focus(), 0);
+  return root;
+}
+
+/* ---------------- 使用前請先閱讀 ---------------- */
+function viewAbout() {
+  const root = el('section', { 'aria-labelledby': 'h-about' });
+  root.append(el('h1', { id: 'h-about', text: state.appendixB.title }));
+  root.append(el('ol', { class: 'disc-items', 'data-testid': 'appendix-b-main' }, state.appendixB.items.map((t) => el('li', { text: t }))));
+  root.append(el('h2', { text: '公版來源' }));
+  root.append(el('ul', { class: 'plain' }, state.catalog.sources.map((s) => el('li', null, `${s.name}｜${s.version}｜狀態：${s.status}｜檔案 SHA-256 前 12 碼 `, el('span', { class: 'mono', text: s.sha256_12 })))));
+  root.append(el('p', null, officialLink('epas', 'EPA 公版官方公告'), '　', officialLink('milestones', '學會公告列表')));
+  root.append(el('h2', { text: '公開示範版的範圍' }));
+  root.append(el('ul', { class: 'plain' },
+    el('li', { text: '可瀏覽：地圖兩種視角、清單、圖鑑、搜尋。' }),
+    el('li', { text: '不提供：登入、練習關卡、成績或任何個人紀錄。' }),
+    el('li', { text: '本頁不使用 Cookie、不寫入瀏覽器儲存空間，也不傳送任何資料到伺服器。' })));
+  return root;
+}
+
+/* ---------------- 路由 ---------------- */
+function render() {
+  if (!state.catalog) return;
+  const { route, sub, params } = parseHash();
+  let node;
+  if (route === 'list') node = viewList(params);
+  else if (route === 'codex') node = viewCodex(sub, params);
+  else if (route === 'search') node = viewSearch(params);
+  else if (route === 'about') node = viewAbout();
+  else node = viewMap(params);
+  setNav(['list', 'codex', 'search', 'about'].includes(route) ? route : 'map');
+  const activeId = document.activeElement && document.activeElement.id;
+  $view().replaceChildren(node);
+  // 篩選後重繪時，把焦點還給同一個控制項（鍵盤與報讀器使用者不會失去位置）
+  if (activeId && activeId !== 'main') { const again = document.getElementById(activeId); if (again) again.focus(); }
+  const h1 = node.querySelector('h1');
+  document.title = `${h1 ? h1.textContent : '藥師里程島'}｜藥師里程島`;
+}
+
+function renderFooter() {
+  const ol = document.getElementById('disclaimer-list');
+  ol.replaceChildren(...state.appendixB.items.map((t) => el('li', { text: t })));
+  document.getElementById('disc-title').textContent = state.appendixB.title;
+  document.getElementById('source-line').textContent = `公版：${state.catalog.source_versions.milestones}；${state.catalog.source_versions.epas}。兩者皆為第一版草案公告版，以臺灣臨床藥學會公告為準。`;
+}
+
+async function boot() {
+  try {
+    const [cat, ab] = await Promise.all([
+      fetch('data/public_catalog.json', { credentials: 'omit', cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('catalog'); return r.json(); }),
+      fetch('data/appendix_b.json', { credentials: 'omit', cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('appendix'); return r.json(); })
+    ]);
+    if (cat.summary_display_enabled !== false) throw new Error('summary flag');
+    state.catalog = cat; state.appendixB = ab;
+    renderFooter();
+    render();
+    let last = parseHash().route + '/' + parseHash().sub;
+    window.addEventListener('hashchange', () => {
+      const now = parseHash().route + '/' + parseHash().sub;
+      render();
+      // 只有換頁時才把焦點移到主內容；同頁篩選保留在原控制項
+      if (now !== last) document.getElementById('main').focus({ preventScroll: true });
+      last = now;
+    });
+  } catch (e) {
+    $view().replaceChildren(el('p', { class: 'error', role: 'alert', text: '資料載入失敗，請重新整理頁面。若持續發生，請回報平台管理者。' }));
+  }
+}
+
+boot();

@@ -1,0 +1,1575 @@
+{
+ "catalog_digest": "88f266e4",
+ "catalog_schema": "1",
+ "notice": "公版內容以臺灣臨床藥學會公告為準；本目錄只列編號、名稱與官方連結。兩份公版皆為第一版草案公告版，最新核定狀態尚未確認。",
+ "summary_display_enabled": false,
+ "official_links": {
+  "milestones": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce",
+  "epas": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce/article?articleId=5a8408b837e44c2ebff49908330ec9a6"
+ },
+ "source_versions": {
+  "milestones": "臺灣藥師學習里程碑第一版（公告版，內文日期 2024-12-31）",
+  "epas": "2023 年台灣藥師可信賴專業活動第一版（2023-11-02）"
+ },
+ "sources": [
+  {
+   "source_id": "SRC-MS",
+   "name": "臺灣藥師學習里程碑第一版（公告版）",
+   "version": "內文日期 2024-12-31；學會 2025-02-13 公告、徵詢意見至 2025-04-15",
+   "sha256_12": "e8c36ea6083c",
+   "status": "草案（徵詢意見版）；最新核定狀態待確認"
+  },
+  {
+   "source_id": "SRC-EPA",
+   "name": "2023 年台灣藥師可信賴專業活動(EPAs)第一版",
+   "version": "2023-11-02",
+   "sha256_12": "675b2813211e",
+   "status": "第一版草案公告版"
+  }
+ ],
+ "epas": [
+  {
+   "epa": 1,
+   "title": "門診處方評估",
+   "task_step_count": 4,
+   "competency_count": 7,
+   "station_ids": [
+    "E1-PC2",
+    "E1-PC3",
+    "E1-PK",
+    "E1-SBP2",
+    "E1-CPD1",
+    "E1-CPD2",
+    "E1-ICS2"
+   ]
+  },
+  {
+   "epa": 2,
+   "title": "門診處方藥品交付",
+   "task_step_count": 4,
+   "competency_count": 7,
+   "station_ids": [
+    "E2-PC1",
+    "E2-PC5",
+    "E2-PK",
+    "E2-SBP2",
+    "E2-PROF1",
+    "E2-PROF2",
+    "E2-ICS1"
+   ]
+  },
+  {
+   "epa": 3,
+   "title": "門診病人藥品諮詢",
+   "task_step_count": 4,
+   "competency_count": 5,
+   "station_ids": [
+    "E3-PC5",
+    "E3-PK",
+    "E3-SBP2",
+    "E3-CPD2",
+    "E3-ICS1"
+   ]
+  },
+  {
+   "epa": 4,
+   "title": "藥品不良反應評估",
+   "task_step_count": 4,
+   "competency_count": 6,
+   "station_ids": [
+    "E4-PC4",
+    "E4-PK",
+    "E4-SBP2",
+    "E4-CPD2",
+    "E4-ICS1",
+    "E4-ICS2"
+   ]
+  },
+  {
+   "epa": 5,
+   "title": "住院病人用藥評估",
+   "task_step_count": 5,
+   "competency_count": 9,
+   "station_ids": [
+    "E5-PC2",
+    "E5-PC3",
+    "E5-PC6",
+    "E5-PK",
+    "E5-SBP1",
+    "E5-SBP2",
+    "E5-CPD1",
+    "E5-CPD2",
+    "E5-ICS2"
+   ]
+  },
+  {
+   "epa": 6,
+   "title": "藥物治療監測(TDM)評估與建議",
+   "task_step_count": 4,
+   "competency_count": 8,
+   "station_ids": [
+    "E6-PC2",
+    "E6-PC3",
+    "E6-PC4",
+    "E6-PK",
+    "E6-SBP1",
+    "E6-SBP2",
+    "E6-PROF1",
+    "E6-ICS2"
+   ]
+  },
+  {
+   "epa": 7,
+   "title": "醫療人員藥品諮詢",
+   "task_step_count": 4,
+   "competency_count": 6,
+   "station_ids": [
+    "E7-PC3",
+    "E7-PK",
+    "E7-SBP1",
+    "E7-SBP2",
+    "E7-CPD2",
+    "E7-ICS2"
+   ]
+  },
+  {
+   "epa": 8,
+   "title": "管制藥品調劑與管理",
+   "task_step_count": 5,
+   "competency_count": 7,
+   "station_ids": [
+    "E8-PC1",
+    "E8-PC2",
+    "E8-PC3",
+    "E8-PK",
+    "E8-SBP2",
+    "E8-PROF2",
+    "E8-ICS2"
+   ]
+  }
+ ],
+ "competencies": [
+  {
+   "code": "PC1",
+   "domain": "病人照護 PC",
+   "name": "適當藥品提供",
+   "ms_count": 13,
+   "station_ids": [
+    "E2-PC1",
+    "E8-PC1"
+   ]
+  },
+  {
+   "code": "PC2",
+   "domain": "病人照護 PC",
+   "name": "用藥合理性評估",
+   "ms_count": 10,
+   "station_ids": [
+    "E1-PC2",
+    "E5-PC2",
+    "E6-PC2",
+    "E8-PC2"
+   ]
+  },
+  {
+   "code": "PC3",
+   "domain": "病人照護 PC",
+   "name": "提出治療建議",
+   "ms_count": 8,
+   "station_ids": [
+    "E1-PC3",
+    "E5-PC3",
+    "E6-PC3",
+    "E7-PC3",
+    "E8-PC3"
+   ]
+  },
+  {
+   "code": "PC4",
+   "domain": "病人照護 PC",
+   "name": "藥品治療追蹤和監測",
+   "ms_count": 11,
+   "station_ids": [
+    "E4-PC4",
+    "E6-PC4"
+   ]
+  },
+  {
+   "code": "PC5",
+   "domain": "病人照護 PC",
+   "name": "提供藥品諮詢和衛教",
+   "ms_count": 11,
+   "station_ids": [
+    "E2-PC5",
+    "E3-PC5"
+   ]
+  },
+  {
+   "code": "PC6",
+   "domain": "病人照護 PC",
+   "name": "用藥整合及連貫性照護",
+   "ms_count": 10,
+   "station_ids": [
+    "E5-PC6"
+   ]
+  },
+  {
+   "code": "PK",
+   "domain": "藥學知識 PK",
+   "name": "運用專業知識",
+   "ms_count": 7,
+   "station_ids": [
+    "E1-PK",
+    "E2-PK",
+    "E3-PK",
+    "E4-PK",
+    "E5-PK",
+    "E6-PK",
+    "E7-PK",
+    "E8-PK"
+   ]
+  },
+  {
+   "code": "SBP1",
+   "domain": "系統下執業 SBP",
+   "name": "結合醫療體系資源於病人照護",
+   "ms_count": 8,
+   "station_ids": [
+    "E5-SBP1",
+    "E6-SBP1",
+    "E7-SBP1"
+   ]
+  },
+  {
+   "code": "SBP2",
+   "domain": "系統下執業 SBP",
+   "name": "運用資訊科技提升病人安全及照護品質",
+   "ms_count": 8,
+   "station_ids": [
+    "E1-SBP2",
+    "E2-SBP2",
+    "E3-SBP2",
+    "E4-SBP2",
+    "E5-SBP2",
+    "E6-SBP2",
+    "E7-SBP2",
+    "E8-SBP2"
+   ]
+  },
+  {
+   "code": "CPD1",
+   "domain": "持續的專業發展 CPD",
+   "name": "品管概念納入工作中",
+   "ms_count": 9,
+   "station_ids": [
+    "E1-CPD1",
+    "E5-CPD1"
+   ]
+  },
+  {
+   "code": "CPD2",
+   "domain": "持續的專業發展 CPD",
+   "name": "從工作中成長",
+   "ms_count": 11,
+   "station_ids": [
+    "E1-CPD2",
+    "E3-CPD2",
+    "E4-CPD2",
+    "E5-CPD2",
+    "E7-CPD2"
+   ]
+  },
+  {
+   "code": "PROF1",
+   "domain": "專業素養 PROF",
+   "name": "專業表現",
+   "ms_count": 10,
+   "station_ids": [
+    "E2-PROF1",
+    "E6-PROF1"
+   ]
+  },
+  {
+   "code": "PROF2",
+   "domain": "專業素養 PROF",
+   "name": "當責",
+   "ms_count": 9,
+   "station_ids": [
+    "E2-PROF2",
+    "E8-PROF2"
+   ]
+  },
+  {
+   "code": "ICS1",
+   "domain": "人際關係與溝通技巧 ICS",
+   "name": "以病人為中心的溝通",
+   "ms_count": 9,
+   "station_ids": [
+    "E2-ICS1",
+    "E3-ICS1",
+    "E4-ICS1"
+   ]
+  },
+  {
+   "code": "ICS2",
+   "domain": "人際關係與溝通技巧 ICS",
+   "name": "與醫療團隊成員溝通",
+   "ms_count": 9,
+   "station_ids": [
+    "E1-ICS2",
+    "E4-ICS2",
+    "E5-ICS2",
+    "E6-ICS2",
+    "E7-ICS2",
+    "E8-ICS2"
+   ]
+  }
+ ],
+ "milestones": [
+  {
+   "ms": 1,
+   "competency": "PC1",
+   "level": 1,
+   "pdf_page": 6
+  },
+  {
+   "ms": 2,
+   "competency": "PC1",
+   "level": 1,
+   "pdf_page": 6
+  },
+  {
+   "ms": 3,
+   "competency": "PC1",
+   "level": 1,
+   "pdf_page": 6
+  },
+  {
+   "ms": 4,
+   "competency": "PC1",
+   "level": 2,
+   "pdf_page": 6
+  },
+  {
+   "ms": 5,
+   "competency": "PC1",
+   "level": 2,
+   "pdf_page": 6
+  },
+  {
+   "ms": 6,
+   "competency": "PC1",
+   "level": 2,
+   "pdf_page": 6
+  },
+  {
+   "ms": 7,
+   "competency": "PC1",
+   "level": 3,
+   "pdf_page": 6
+  },
+  {
+   "ms": 8,
+   "competency": "PC1",
+   "level": 3,
+   "pdf_page": 6
+  },
+  {
+   "ms": 9,
+   "competency": "PC1",
+   "level": 3,
+   "pdf_page": 6
+  },
+  {
+   "ms": 10,
+   "competency": "PC1",
+   "level": 4,
+   "pdf_page": 6
+  },
+  {
+   "ms": 11,
+   "competency": "PC1",
+   "level": 4,
+   "pdf_page": 6
+  },
+  {
+   "ms": 12,
+   "competency": "PC1",
+   "level": 4,
+   "pdf_page": 6
+  },
+  {
+   "ms": 13,
+   "competency": "PC1",
+   "level": 5,
+   "pdf_page": 6
+  },
+  {
+   "ms": 14,
+   "competency": "PC2",
+   "level": 1,
+   "pdf_page": 7
+  },
+  {
+   "ms": 15,
+   "competency": "PC2",
+   "level": 1,
+   "pdf_page": 7
+  },
+  {
+   "ms": 16,
+   "competency": "PC2",
+   "level": 2,
+   "pdf_page": 7
+  },
+  {
+   "ms": 17,
+   "competency": "PC2",
+   "level": 2,
+   "pdf_page": 7
+  },
+  {
+   "ms": 18,
+   "competency": "PC2",
+   "level": 3,
+   "pdf_page": 7
+  },
+  {
+   "ms": 19,
+   "competency": "PC2",
+   "level": 3,
+   "pdf_page": 7
+  },
+  {
+   "ms": 20,
+   "competency": "PC2",
+   "level": 4,
+   "pdf_page": 7
+  },
+  {
+   "ms": 21,
+   "competency": "PC2",
+   "level": 4,
+   "pdf_page": 7
+  },
+  {
+   "ms": 22,
+   "competency": "PC2",
+   "level": 5,
+   "pdf_page": 7
+  },
+  {
+   "ms": 23,
+   "competency": "PC2",
+   "level": 5,
+   "pdf_page": 7
+  },
+  {
+   "ms": 24,
+   "competency": "PC3",
+   "level": 1,
+   "pdf_page": 8
+  },
+  {
+   "ms": 25,
+   "competency": "PC3",
+   "level": 2,
+   "pdf_page": 8
+  },
+  {
+   "ms": 26,
+   "competency": "PC3",
+   "level": 3,
+   "pdf_page": 8
+  },
+  {
+   "ms": 27,
+   "competency": "PC3",
+   "level": 3,
+   "pdf_page": 8
+  },
+  {
+   "ms": 28,
+   "competency": "PC3",
+   "level": 4,
+   "pdf_page": 8
+  },
+  {
+   "ms": 29,
+   "competency": "PC3",
+   "level": 5,
+   "pdf_page": 8
+  },
+  {
+   "ms": 30,
+   "competency": "PC3",
+   "level": 5,
+   "pdf_page": 8
+  },
+  {
+   "ms": 31,
+   "competency": "PC3",
+   "level": 5,
+   "pdf_page": 8
+  },
+  {
+   "ms": 32,
+   "competency": "PC4",
+   "level": 1,
+   "pdf_page": 9
+  },
+  {
+   "ms": 33,
+   "competency": "PC4",
+   "level": 1,
+   "pdf_page": 9
+  },
+  {
+   "ms": 34,
+   "competency": "PC4",
+   "level": 1,
+   "pdf_page": 9
+  },
+  {
+   "ms": 35,
+   "competency": "PC4",
+   "level": 2,
+   "pdf_page": 9
+  },
+  {
+   "ms": 36,
+   "competency": "PC4",
+   "level": 2,
+   "pdf_page": 9
+  },
+  {
+   "ms": 37,
+   "competency": "PC4",
+   "level": 3,
+   "pdf_page": 9
+  },
+  {
+   "ms": 38,
+   "competency": "PC4",
+   "level": 3,
+   "pdf_page": 9
+  },
+  {
+   "ms": 39,
+   "competency": "PC4",
+   "level": 4,
+   "pdf_page": 9
+  },
+  {
+   "ms": 40,
+   "competency": "PC4",
+   "level": 4,
+   "pdf_page": 9
+  },
+  {
+   "ms": 41,
+   "competency": "PC4",
+   "level": 5,
+   "pdf_page": 9
+  },
+  {
+   "ms": 42,
+   "competency": "PC4",
+   "level": 5,
+   "pdf_page": 9
+  },
+  {
+   "ms": 43,
+   "competency": "PC5",
+   "level": 1,
+   "pdf_page": 10
+  },
+  {
+   "ms": 44,
+   "competency": "PC5",
+   "level": 1,
+   "pdf_page": 10
+  },
+  {
+   "ms": 45,
+   "competency": "PC5",
+   "level": 2,
+   "pdf_page": 10
+  },
+  {
+   "ms": 46,
+   "competency": "PC5",
+   "level": 2,
+   "pdf_page": 10
+  },
+  {
+   "ms": 47,
+   "competency": "PC5",
+   "level": 3,
+   "pdf_page": 10
+  },
+  {
+   "ms": 48,
+   "competency": "PC5",
+   "level": 3,
+   "pdf_page": 10
+  },
+  {
+   "ms": 49,
+   "competency": "PC5",
+   "level": 3,
+   "pdf_page": 10
+  },
+  {
+   "ms": 50,
+   "competency": "PC5",
+   "level": 4,
+   "pdf_page": 10
+  },
+  {
+   "ms": 51,
+   "competency": "PC5",
+   "level": 4,
+   "pdf_page": 10
+  },
+  {
+   "ms": 52,
+   "competency": "PC5",
+   "level": 5,
+   "pdf_page": 10
+  },
+  {
+   "ms": 53,
+   "competency": "PC5",
+   "level": 5,
+   "pdf_page": 10
+  },
+  {
+   "ms": 54,
+   "competency": "PC6",
+   "level": 1,
+   "pdf_page": 11
+  },
+  {
+   "ms": 55,
+   "competency": "PC6",
+   "level": 1,
+   "pdf_page": 11
+  },
+  {
+   "ms": 56,
+   "competency": "PC6",
+   "level": 1,
+   "pdf_page": 11
+  },
+  {
+   "ms": 57,
+   "competency": "PC6",
+   "level": 2,
+   "pdf_page": 11
+  },
+  {
+   "ms": 58,
+   "competency": "PC6",
+   "level": 2,
+   "pdf_page": 11
+  },
+  {
+   "ms": 59,
+   "competency": "PC6",
+   "level": 3,
+   "pdf_page": 11
+  },
+  {
+   "ms": 60,
+   "competency": "PC6",
+   "level": 3,
+   "pdf_page": 11
+  },
+  {
+   "ms": 61,
+   "competency": "PC6",
+   "level": 4,
+   "pdf_page": 11
+  },
+  {
+   "ms": 62,
+   "competency": "PC6",
+   "level": 4,
+   "pdf_page": 11
+  },
+  {
+   "ms": 63,
+   "competency": "PC6",
+   "level": 5,
+   "pdf_page": 11
+  },
+  {
+   "ms": 64,
+   "competency": "PK",
+   "level": 1,
+   "pdf_page": 12
+  },
+  {
+   "ms": 65,
+   "competency": "PK",
+   "level": 2,
+   "pdf_page": 12
+  },
+  {
+   "ms": 66,
+   "competency": "PK",
+   "level": 3,
+   "pdf_page": 12
+  },
+  {
+   "ms": 67,
+   "competency": "PK",
+   "level": 3,
+   "pdf_page": 12
+  },
+  {
+   "ms": 68,
+   "competency": "PK",
+   "level": 4,
+   "pdf_page": 12
+  },
+  {
+   "ms": 69,
+   "competency": "PK",
+   "level": 5,
+   "pdf_page": 12
+  },
+  {
+   "ms": 70,
+   "competency": "PK",
+   "level": 5,
+   "pdf_page": 12
+  },
+  {
+   "ms": 71,
+   "competency": "SBP1",
+   "level": 1,
+   "pdf_page": 13
+  },
+  {
+   "ms": 72,
+   "competency": "SBP1",
+   "level": 1,
+   "pdf_page": 13
+  },
+  {
+   "ms": 73,
+   "competency": "SBP1",
+   "level": 2,
+   "pdf_page": 13
+  },
+  {
+   "ms": 74,
+   "competency": "SBP1",
+   "level": 3,
+   "pdf_page": 13
+  },
+  {
+   "ms": 75,
+   "competency": "SBP1",
+   "level": 4,
+   "pdf_page": 13
+  },
+  {
+   "ms": 76,
+   "competency": "SBP1",
+   "level": 4,
+   "pdf_page": 13
+  },
+  {
+   "ms": 77,
+   "competency": "SBP1",
+   "level": 5,
+   "pdf_page": 13
+  },
+  {
+   "ms": 78,
+   "competency": "SBP1",
+   "level": 5,
+   "pdf_page": 13
+  },
+  {
+   "ms": 79,
+   "competency": "SBP2",
+   "level": 1,
+   "pdf_page": 14
+  },
+  {
+   "ms": 80,
+   "competency": "SBP2",
+   "level": 1,
+   "pdf_page": 14
+  },
+  {
+   "ms": 81,
+   "competency": "SBP2",
+   "level": 2,
+   "pdf_page": 14
+  },
+  {
+   "ms": 82,
+   "competency": "SBP2",
+   "level": 2,
+   "pdf_page": 14
+  },
+  {
+   "ms": 83,
+   "competency": "SBP2",
+   "level": 3,
+   "pdf_page": 14
+  },
+  {
+   "ms": 84,
+   "competency": "SBP2",
+   "level": 4,
+   "pdf_page": 14
+  },
+  {
+   "ms": 85,
+   "competency": "SBP2",
+   "level": 5,
+   "pdf_page": 14
+  },
+  {
+   "ms": 86,
+   "competency": "SBP2",
+   "level": 5,
+   "pdf_page": 14
+  },
+  {
+   "ms": 87,
+   "competency": "CPD1",
+   "level": 1,
+   "pdf_page": 15
+  },
+  {
+   "ms": 88,
+   "competency": "CPD1",
+   "level": 1,
+   "pdf_page": 15
+  },
+  {
+   "ms": 89,
+   "competency": "CPD1",
+   "level": 2,
+   "pdf_page": 15
+  },
+  {
+   "ms": 90,
+   "competency": "CPD1",
+   "level": 3,
+   "pdf_page": 15
+  },
+  {
+   "ms": 91,
+   "competency": "CPD1",
+   "level": 3,
+   "pdf_page": 15
+  },
+  {
+   "ms": 92,
+   "competency": "CPD1",
+   "level": 4,
+   "pdf_page": 15
+  },
+  {
+   "ms": 93,
+   "competency": "CPD1",
+   "level": 4,
+   "pdf_page": 15
+  },
+  {
+   "ms": 94,
+   "competency": "CPD1",
+   "level": 5,
+   "pdf_page": 15
+  },
+  {
+   "ms": 95,
+   "competency": "CPD1",
+   "level": 5,
+   "pdf_page": 15
+  },
+  {
+   "ms": 96,
+   "competency": "CPD2",
+   "level": 1,
+   "pdf_page": 16
+  },
+  {
+   "ms": 97,
+   "competency": "CPD2",
+   "level": 1,
+   "pdf_page": 16
+  },
+  {
+   "ms": 98,
+   "competency": "CPD2",
+   "level": 1,
+   "pdf_page": 16
+  },
+  {
+   "ms": 99,
+   "competency": "CPD2",
+   "level": 2,
+   "pdf_page": 16
+  },
+  {
+   "ms": 100,
+   "competency": "CPD2",
+   "level": 2,
+   "pdf_page": 16
+  },
+  {
+   "ms": 101,
+   "competency": "CPD2",
+   "level": 3,
+   "pdf_page": 16
+  },
+  {
+   "ms": 102,
+   "competency": "CPD2",
+   "level": 3,
+   "pdf_page": 16
+  },
+  {
+   "ms": 103,
+   "competency": "CPD2",
+   "level": 4,
+   "pdf_page": 16
+  },
+  {
+   "ms": 104,
+   "competency": "CPD2",
+   "level": 4,
+   "pdf_page": 16
+  },
+  {
+   "ms": 105,
+   "competency": "CPD2",
+   "level": 5,
+   "pdf_page": 16
+  },
+  {
+   "ms": 106,
+   "competency": "CPD2",
+   "level": 5,
+   "pdf_page": 16
+  },
+  {
+   "ms": 107,
+   "competency": "PROF1",
+   "level": 1,
+   "pdf_page": 17
+  },
+  {
+   "ms": 108,
+   "competency": "PROF1",
+   "level": 1,
+   "pdf_page": 17
+  },
+  {
+   "ms": 109,
+   "competency": "PROF1",
+   "level": 2,
+   "pdf_page": 17
+  },
+  {
+   "ms": 110,
+   "competency": "PROF1",
+   "level": 2,
+   "pdf_page": 17
+  },
+  {
+   "ms": 111,
+   "competency": "PROF1",
+   "level": 3,
+   "pdf_page": 17
+  },
+  {
+   "ms": 112,
+   "competency": "PROF1",
+   "level": 3,
+   "pdf_page": 17
+  },
+  {
+   "ms": 113,
+   "competency": "PROF1",
+   "level": 4,
+   "pdf_page": 17
+  },
+  {
+   "ms": 114,
+   "competency": "PROF1",
+   "level": 4,
+   "pdf_page": 17
+  },
+  {
+   "ms": 115,
+   "competency": "PROF1",
+   "level": 5,
+   "pdf_page": 17
+  },
+  {
+   "ms": 116,
+   "competency": "PROF1",
+   "level": 5,
+   "pdf_page": 17
+  },
+  {
+   "ms": 117,
+   "competency": "PROF2",
+   "level": 1,
+   "pdf_page": 18
+  },
+  {
+   "ms": 118,
+   "competency": "PROF2",
+   "level": 1,
+   "pdf_page": 18
+  },
+  {
+   "ms": 119,
+   "competency": "PROF2",
+   "level": 2,
+   "pdf_page": 18
+  },
+  {
+   "ms": 120,
+   "competency": "PROF2",
+   "level": 2,
+   "pdf_page": 18
+  },
+  {
+   "ms": 121,
+   "competency": "PROF2",
+   "level": 3,
+   "pdf_page": 18
+  },
+  {
+   "ms": 122,
+   "competency": "PROF2",
+   "level": 3,
+   "pdf_page": 18
+  },
+  {
+   "ms": 123,
+   "competency": "PROF2",
+   "level": 4,
+   "pdf_page": 18
+  },
+  {
+   "ms": 124,
+   "competency": "PROF2",
+   "level": 4,
+   "pdf_page": 18
+  },
+  {
+   "ms": 125,
+   "competency": "PROF2",
+   "level": 5,
+   "pdf_page": 18
+  },
+  {
+   "ms": 126,
+   "competency": "ICS1",
+   "level": 1,
+   "pdf_page": 19
+  },
+  {
+   "ms": 127,
+   "competency": "ICS1",
+   "level": 1,
+   "pdf_page": 19
+  },
+  {
+   "ms": 128,
+   "competency": "ICS1",
+   "level": 2,
+   "pdf_page": 19
+  },
+  {
+   "ms": 129,
+   "competency": "ICS1",
+   "level": 2,
+   "pdf_page": 19
+  },
+  {
+   "ms": 130,
+   "competency": "ICS1",
+   "level": 3,
+   "pdf_page": 19
+  },
+  {
+   "ms": 131,
+   "competency": "ICS1",
+   "level": 3,
+   "pdf_page": 19
+  },
+  {
+   "ms": 132,
+   "competency": "ICS1",
+   "level": 4,
+   "pdf_page": 19
+  },
+  {
+   "ms": 133,
+   "competency": "ICS1",
+   "level": 4,
+   "pdf_page": 19
+  },
+  {
+   "ms": 134,
+   "competency": "ICS1",
+   "level": 5,
+   "pdf_page": 19
+  },
+  {
+   "ms": 135,
+   "competency": "ICS2",
+   "level": 1,
+   "pdf_page": 20
+  },
+  {
+   "ms": 136,
+   "competency": "ICS2",
+   "level": 1,
+   "pdf_page": 20
+  },
+  {
+   "ms": 137,
+   "competency": "ICS2",
+   "level": 2,
+   "pdf_page": 20
+  },
+  {
+   "ms": 138,
+   "competency": "ICS2",
+   "level": 2,
+   "pdf_page": 20
+  },
+  {
+   "ms": 139,
+   "competency": "ICS2",
+   "level": 2,
+   "pdf_page": 20
+  },
+  {
+   "ms": 140,
+   "competency": "ICS2",
+   "level": 3,
+   "pdf_page": 20
+  },
+  {
+   "ms": 141,
+   "competency": "ICS2",
+   "level": 3,
+   "pdf_page": 20
+  },
+  {
+   "ms": 142,
+   "competency": "ICS2",
+   "level": 4,
+   "pdf_page": 20
+  },
+  {
+   "ms": 143,
+   "competency": "ICS2",
+   "level": 5,
+   "pdf_page": 20
+  }
+ ],
+ "stations": [
+  {
+   "station_id": "E1-PC2",
+   "epa": 1,
+   "competency": "PC2",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E1-PC3",
+   "epa": 1,
+   "competency": "PC3",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E1-PK",
+   "epa": 1,
+   "competency": "PK",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E1-SBP2",
+   "epa": 1,
+   "competency": "SBP2",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E1-CPD1",
+   "epa": 1,
+   "competency": "CPD1",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E1-CPD2",
+   "epa": 1,
+   "competency": "CPD2",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E1-ICS2",
+   "epa": 1,
+   "competency": "ICS2",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-PC1",
+   "epa": 2,
+   "competency": "PC1",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-PC5",
+   "epa": 2,
+   "competency": "PC5",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-PK",
+   "epa": 2,
+   "competency": "PK",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-SBP2",
+   "epa": 2,
+   "competency": "SBP2",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-PROF1",
+   "epa": 2,
+   "competency": "PROF1",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-PROF2",
+   "epa": 2,
+   "competency": "PROF2",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E2-ICS1",
+   "epa": 2,
+   "competency": "ICS1",
+   "release_batch": 2,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E3-PC5",
+   "epa": 3,
+   "competency": "PC5",
+   "release_batch": 3,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E3-PK",
+   "epa": 3,
+   "competency": "PK",
+   "release_batch": 3,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E3-SBP2",
+   "epa": 3,
+   "competency": "SBP2",
+   "release_batch": 3,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E3-CPD2",
+   "epa": 3,
+   "competency": "CPD2",
+   "release_batch": 3,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E3-ICS1",
+   "epa": 3,
+   "competency": "ICS1",
+   "release_batch": 3,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E4-PC4",
+   "epa": 4,
+   "competency": "PC4",
+   "release_batch": 8,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E4-PK",
+   "epa": 4,
+   "competency": "PK",
+   "release_batch": 8,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E4-SBP2",
+   "epa": 4,
+   "competency": "SBP2",
+   "release_batch": 8,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E4-CPD2",
+   "epa": 4,
+   "competency": "CPD2",
+   "release_batch": 8,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E4-ICS1",
+   "epa": 4,
+   "competency": "ICS1",
+   "release_batch": 8,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E4-ICS2",
+   "epa": 4,
+   "competency": "ICS2",
+   "release_batch": 8,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-PC2",
+   "epa": 5,
+   "competency": "PC2",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-PC3",
+   "epa": 5,
+   "competency": "PC3",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-PC6",
+   "epa": 5,
+   "competency": "PC6",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-PK",
+   "epa": 5,
+   "competency": "PK",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-SBP1",
+   "epa": 5,
+   "competency": "SBP1",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-SBP2",
+   "epa": 5,
+   "competency": "SBP2",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-CPD1",
+   "epa": 5,
+   "competency": "CPD1",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-CPD2",
+   "epa": 5,
+   "competency": "CPD2",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E5-ICS2",
+   "epa": 5,
+   "competency": "ICS2",
+   "release_batch": 4,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-PC2",
+   "epa": 6,
+   "competency": "PC2",
+   "release_batch": 1,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-PC3",
+   "epa": 6,
+   "competency": "PC3",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-PC4",
+   "epa": 6,
+   "competency": "PC4",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-PK",
+   "epa": 6,
+   "competency": "PK",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-SBP1",
+   "epa": 6,
+   "competency": "SBP1",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-SBP2",
+   "epa": 6,
+   "competency": "SBP2",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-PROF1",
+   "epa": 6,
+   "competency": "PROF1",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E6-ICS2",
+   "epa": 6,
+   "competency": "ICS2",
+   "release_batch": 7,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E7-PC3",
+   "epa": 7,
+   "competency": "PC3",
+   "release_batch": 5,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E7-PK",
+   "epa": 7,
+   "competency": "PK",
+   "release_batch": 5,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E7-SBP1",
+   "epa": 7,
+   "competency": "SBP1",
+   "release_batch": 5,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E7-SBP2",
+   "epa": 7,
+   "competency": "SBP2",
+   "release_batch": 5,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E7-CPD2",
+   "epa": 7,
+   "competency": "CPD2",
+   "release_batch": 5,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E7-ICS2",
+   "epa": 7,
+   "competency": "ICS2",
+   "release_batch": 5,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-PC1",
+   "epa": 8,
+   "competency": "PC1",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-PC2",
+   "epa": 8,
+   "competency": "PC2",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-PC3",
+   "epa": 8,
+   "competency": "PC3",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-PK",
+   "epa": 8,
+   "competency": "PK",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-SBP2",
+   "epa": 8,
+   "competency": "SBP2",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-PROF2",
+   "epa": 8,
+   "competency": "PROF2",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  },
+  {
+   "station_id": "E8-ICS2",
+   "epa": 8,
+   "competency": "ICS2",
+   "release_batch": 6,
+   "status": "PROTOTYPE"
+  }
+ ]
+}

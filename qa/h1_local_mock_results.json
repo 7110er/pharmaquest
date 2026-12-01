@@ -1,0 +1,77 @@
+{
+ "kind": "LOCAL_MOCK（非 H1 實測）",
+ "run_at": "2026-12-01T07:32:25.302Z",
+ "results": [
+  {
+   "id": "MOCK-MIG-01 GAS 遷移無錯誤",
+   "result": "PASS",
+   "detail": "{\"append_row\":6,\"add_column\":192,\"add_sheet\":6,\"update_setting\":4,\"add_setting\":22,\"remove_example_row\":2}"
+  },
+  {
+   "id": "MOCK-MIG-02 GAS 試跑與執行的變更數相同",
+   "result": "PASS",
+   "detail": "{\"append_row\":6,\"add_column\":192,\"add_sheet\":6,\"update_setting\":4,\"add_setting\":22,\"remove_example_row\":2}"
+  },
+  {
+   "id": "MOCK-MIG-03 GAS 重跑零變更",
+   "result": "PASS",
+   "detail": "0"
+  },
+  {
+   "id": "MOCK-MIG-04 GAS 與 Python 遷移後分頁集合相同",
+   "result": "PASS",
+   "detail": "31 vs 31"
+  },
+  {
+   "id": "MOCK-MIG-05 GAS 與 Python 遷移後每張分頁表頭逐欄相同",
+   "result": "PASS",
+   "detail": "31 張全同"
+  },
+  {
+   "id": "MOCK-MIG-06 GAS 與 Python 遷移後設定值相同",
+   "result": "PASS",
+   "detail": "34 項全同"
+  },
+  {
+   "id": "MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS",
+   "result": "PASS",
+   "detail": "65 項"
+  },
+  {
+   "id": "MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json",
+   "result": "PASS",
+   "detail": "88f266e4 vs 88f266e4"
+  },
+  {
+   "id": "MOCK-API-01 doGet 健康檢查不含秘密",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"data\":{\"service\":\"pharmaquest\",\"api_version\":\"1\",\"release\":\"R0\"},\"error\":null,\"request_id\":null,\"api_version\":\"1\"}"
+  },
+  {
+   "id": "MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）",
+   "result": "PASS",
+   "detail": "30 項 PASS"
+  },
+  {
+   "id": "MOCK-UI-02 回報內容不含後端網址、授權碼、密鑰、sub 或 email",
+   "result": "PASS",
+   "detail": "scan"
+  },
+  {
+   "id": "MOCK-UI-03 頁面無主控台錯誤",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "MOCK-PRIV-01 探針未寫入人員分頁",
+   "result": "PASS",
+   "detail": "1"
+  },
+  {
+   "id": "MOCK-PRIV-02 工作階段分頁只有 challenge 列，且無 sub／email",
+   "result": "PASS",
+   "detail": "3 列"
+  }
+ ],
+ "report_lines": 50
+}

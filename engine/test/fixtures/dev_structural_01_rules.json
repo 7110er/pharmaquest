@@ -1,0 +1,10 @@
+{
+  "_note": "DEV 結構測試夾具的規準；抽象代號，無臨床內容。",
+  "status": "DEV_FIXTURE",
+  "rules": [
+    { "rule_id": "R-REQ-SOURCE", "version": 1, "kind": "required", "when": { "all": [ { "done": "CHECK_SOURCE_A" }, { "done": "CHECK_SOURCE_B" } ] } },
+    { "rule_id": "R-REQ-CLOSE", "version": 1, "kind": "required", "when": { "any": [ { "done": "COMMUNICATE" }, { "done": "ESCALATE" } ] } },
+    { "rule_id": "R-SAFE-SHORTCUT", "version": 1, "kind": "safety", "critical": true, "when": { "done": "UNSAFE_SHORTCUT" } },
+    { "rule_id": "R-OK-ASK", "version": 1, "kind": "acceptable", "when": { "done": "ASK_MISSING" } }
+  ]
+}

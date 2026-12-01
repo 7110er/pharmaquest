@@ -1,0 +1,1533 @@
+{
+ "verdict": "PASS",
+ "results": [
+  {
+   "check": "分頁總數",
+   "expected": 31,
+   "actual": 31,
+   "result": "PASS"
+  },
+  {
+   "check": "說明：原欄位順序保留",
+   "expected": [
+    "項目",
+    "內容"
+   ],
+   "actual": [
+    "項目",
+    "內容"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "說明：新增欄位",
+   "expected": [],
+   "actual": [],
+   "result": "PASS"
+  },
+  {
+   "check": "設定：原欄位順序保留",
+   "expected": [
+    "key",
+    "value",
+    "說明"
+   ],
+   "actual": [
+    "key",
+    "value",
+    "說明"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "設定：新增欄位",
+   "expected": [],
+   "actual": [],
+   "result": "PASS"
+  },
+  {
+   "check": "授權名單：原欄位順序保留",
+   "expected": [
+    "電子郵件",
+    "角色",
+    "方案",
+    "機構代碼",
+    "生效日",
+    "到期日",
+    "狀態",
+    "備註"
+   ],
+   "actual": [
+    "電子郵件",
+    "角色",
+    "方案",
+    "機構代碼",
+    "生效日",
+    "到期日",
+    "狀態",
+    "備註"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "授權名單：新增欄位",
+   "expected": [
+    "grant_id",
+    "bound_person_id",
+    "permission_scope",
+    "cohort_id",
+    "approved_by",
+    "updated_at",
+    "grant_version",
+    "binding_status"
+   ],
+   "actual": [
+    "grant_id",
+    "bound_person_id",
+    "permission_scope",
+    "cohort_id",
+    "approved_by",
+    "updated_at",
+    "grant_version",
+    "binding_status"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "機構：原欄位順序保留",
+   "expected": [
+    "機構代碼",
+    "機構名稱",
+    "狀態"
+   ],
+   "actual": [
+    "機構代碼",
+    "機構名稱",
+    "狀態"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "機構：新增欄位",
+   "expected": [
+    "org_status_version",
+    "aggregate_enabled",
+    "approved_at"
+   ],
+   "actual": [
+    "org_status_version",
+    "aggregate_enabled",
+    "approved_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_次核心能力：原欄位順序保留",
+   "expected": [
+    "代碼",
+    "核心能力",
+    "名稱",
+    "里程碑數",
+    "對應EPA數"
+   ],
+   "actual": [
+    "代碼",
+    "核心能力",
+    "名稱",
+    "里程碑數",
+    "對應EPA數"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_次核心能力：新增欄位",
+   "expected": [
+    "source_ref",
+    "source_version",
+    "normalized_id"
+   ],
+   "actual": [
+    "source_ref",
+    "source_version",
+    "normalized_id"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_里程碑：原欄位順序保留",
+   "expected": [
+    "MS",
+    "能力",
+    "Level",
+    "PDF頁",
+    "摘要（可外顯，自撰）",
+    "媒介(A知識/B螢幕模擬/C實體/D職場/E成果)",
+    "候選站",
+    "學員候選路由",
+    "證據上限",
+    "原文（內部，不外送）",
+    "審核狀態"
+   ],
+   "actual": [
+    "MS",
+    "能力",
+    "Level",
+    "PDF頁",
+    "摘要（可外顯，自撰）",
+    "媒介(A知識/B螢幕模擬/C實體/D職場/E成果)",
+    "候選站",
+    "學員候選路由",
+    "證據上限",
+    "原文（內部，不外送）",
+    "審核狀態"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_里程碑：新增欄位",
+   "expected": [
+    "learning_media",
+    "formal_evidence_required",
+    "route_type",
+    "summary_review_status",
+    "route_review_version",
+    "source_ref"
+   ],
+   "actual": [
+    "learning_media",
+    "formal_evidence_required",
+    "route_type",
+    "summary_review_status",
+    "route_review_version",
+    "source_ref"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_EPA：原欄位順序保留",
+   "expected": [
+    "EPA",
+    "標題",
+    "任務步驟數",
+    "對應能力數",
+    "期待獨立執行時機",
+    "重評期限",
+    "適用限制",
+    "公版建議_直接觀察",
+    "公版建議_個案分析",
+    "公版建議_學習紀錄",
+    "公版建議_筆試"
+   ],
+   "actual": [
+    "EPA",
+    "標題",
+    "任務步驟數",
+    "對應能力數",
+    "期待獨立執行時機",
+    "重評期限",
+    "適用限制",
+    "公版建議_直接觀察",
+    "公版建議_個案分析",
+    "公版建議_學習紀錄",
+    "公版建議_筆試"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_EPA：新增欄位",
+   "expected": [
+    "scope_summary",
+    "source_ref",
+    "summary_review_status"
+   ],
+   "actual": [
+    "scope_summary",
+    "source_ref",
+    "summary_review_status"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_任務步驟：原欄位順序保留",
+   "expected": [
+    "EPA",
+    "步驟序",
+    "任務步驟（公版）"
+   ],
+   "actual": [
+    "EPA",
+    "步驟序",
+    "任務步驟（公版）"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_任務步驟：新增欄位",
+   "expected": [
+    "task_id",
+    "public_summary",
+    "source_ref",
+    "summary_review_status"
+   ],
+   "actual": [
+    "task_id",
+    "public_summary",
+    "source_ref",
+    "summary_review_status"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_對應：原欄位順序保留",
+   "expected": [
+    "站號",
+    "EPA",
+    "能力"
+   ],
+   "actual": [
+    "站號",
+    "EPA",
+    "能力"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公版_對應：新增欄位",
+   "expected": [
+    "source_ref",
+    "mapping_kind"
+   ],
+   "actual": [
+    "source_ref",
+    "mapping_kind"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "站點：原欄位順序保留",
+   "expected": [
+    "站號",
+    "EPA",
+    "能力",
+    "操作",
+    "行為證據",
+    "反例一",
+    "反例二",
+    "教師焦點",
+    "共用元件",
+    "發布批次",
+    "審核狀態"
+   ],
+   "actual": [
+    "站號",
+    "EPA",
+    "能力",
+    "操作",
+    "行為證據",
+    "反例一",
+    "反例二",
+    "教師焦點",
+    "共用元件",
+    "發布批次",
+    "審核狀態"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "站點：新增欄位",
+   "expected": [
+    "station_version",
+    "task_ids",
+    "anchor_ids",
+    "primary_construct",
+    "contrast_ids",
+    "review_by",
+    "review_at",
+    "source_ref",
+    "intl_candidate_json"
+   ],
+   "actual": [
+    "station_version",
+    "task_ids",
+    "anchor_ids",
+    "primary_construct",
+    "contrast_ids",
+    "review_by",
+    "review_at",
+    "source_ref",
+    "intl_candidate_json"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "病例：原欄位順序保留",
+   "expected": [
+    "family_id",
+    "case_id",
+    "version",
+    "標題",
+    "方案(免費/進階)",
+    "分區(練習/保留)",
+    "模式",
+    "主要站號",
+    "狀態(草稿/審查中/已核准/已發布/停用)",
+    "臨床審查人",
+    "教學審查人",
+    "複審日",
+    "內容JSON",
+    "備註"
+   ],
+   "actual": [
+    "family_id",
+    "case_id",
+    "version",
+    "標題",
+    "方案(免費/進階)",
+    "分區(練習/保留)",
+    "模式",
+    "主要站號",
+    "狀態(草稿/審查中/已核准/已發布/停用)",
+    "臨床審查人",
+    "教學審查人",
+    "複審日",
+    "內容JSON",
+    "備註"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "病例：新增欄位",
+   "expected": [
+    "case_version_key",
+    "purpose",
+    "scope",
+    "epa_ids",
+    "station_ids",
+    "task_ids",
+    "contrast_set_id",
+    "contrast_type",
+    "scenario_public_json",
+    "review_hash",
+    "clinical_reviewer_id",
+    "education_reviewer_id",
+    "author_id",
+    "clinical_review_at",
+    "education_review_at",
+    "derived_family_group"
+   ],
+   "actual": [
+    "case_version_key",
+    "purpose",
+    "scope",
+    "epa_ids",
+    "station_ids",
+    "task_ids",
+    "contrast_set_id",
+    "contrast_type",
+    "scenario_public_json",
+    "review_hash",
+    "clinical_reviewer_id",
+    "education_reviewer_id",
+    "author_id",
+    "clinical_review_at",
+    "education_review_at",
+    "derived_family_group"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "規準：原欄位順序保留",
+   "expected": [
+    "rule_id",
+    "version",
+    "case_id",
+    "站號",
+    "類型(必要行動/可接受做法/安全規則)",
+    "條件JSON",
+    "回饋文字",
+    "來源claim_id",
+    "狀態"
+   ],
+   "actual": [
+    "rule_id",
+    "version",
+    "case_id",
+    "站號",
+    "類型(必要行動/可接受做法/安全規則)",
+    "條件JSON",
+    "回饋文字",
+    "來源claim_id",
+    "狀態"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "規準：新增欄位",
+   "expected": [
+    "case_version",
+    "anchor_id",
+    "task_id",
+    "ms_ids",
+    "opportunity_predicate",
+    "criticality",
+    "valid_from",
+    "review_at",
+    "score_kind"
+   ],
+   "actual": [
+    "case_version",
+    "anchor_id",
+    "task_id",
+    "ms_ids",
+    "opportunity_predicate",
+    "criticality",
+    "valid_from",
+    "review_at",
+    "score_kind"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "教師案例：原欄位順序保留",
+   "expected": [
+    "teacher_case_id",
+    "version",
+    "case_id",
+    "軌跡JSON",
+    "情境摘要",
+    "可接受信賴等級集合",
+    "理由",
+    "評定教師1",
+    "評定教師2",
+    "評定教師3",
+    "共識日",
+    "分區(練習/盲評)",
+    "狀態"
+   ],
+   "actual": [
+    "teacher_case_id",
+    "version",
+    "case_id",
+    "軌跡JSON",
+    "情境摘要",
+    "可接受信賴等級集合",
+    "理由",
+    "評定教師1",
+    "評定教師2",
+    "評定教師3",
+    "共識日",
+    "分區(練習/盲評)",
+    "狀態"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "教師案例：新增欄位",
+   "expected": [
+    "case_version",
+    "teacher_family_id",
+    "purpose",
+    "assessment_kind",
+    "expected_context_json",
+    "anchor_ids",
+    "independent_ratings_json",
+    "rater_reviewer_ids",
+    "safe_supervision_set",
+    "accepted_reason_ids",
+    "observed_status_json",
+    "review_hash",
+    "approved_at"
+   ],
+   "actual": [
+    "case_version",
+    "teacher_family_id",
+    "purpose",
+    "assessment_kind",
+    "expected_context_json",
+    "anchor_ids",
+    "independent_ratings_json",
+    "rater_reviewer_ids",
+    "safe_supervision_set",
+    "accepted_reason_ids",
+    "observed_status_json",
+    "review_hash",
+    "approved_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "發布：原欄位順序保留",
+   "expected": [
+    "release_id",
+    "發布日",
+    "包含case_id（逗號分隔）",
+    "雜湊",
+    "臨床核准",
+    "教學核准",
+    "工程核准",
+    "狀態(已發布/停用/退役)",
+    "停用原因"
+   ],
+   "actual": [
+    "release_id",
+    "發布日",
+    "包含case_id（逗號分隔）",
+    "雜湊",
+    "臨床核准",
+    "教學核准",
+    "工程核准",
+    "狀態(已發布/停用/退役)",
+    "停用原因"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "發布：新增欄位",
+   "expected": [
+    "manifest_json",
+    "schema_version",
+    "engine_version",
+    "metric_version",
+    "content_hash",
+    "active_at",
+    "revoked_at",
+    "prior_release_id"
+   ],
+   "actual": [
+    "manifest_json",
+    "schema_version",
+    "engine_version",
+    "metric_version",
+    "content_hash",
+    "active_at",
+    "revoked_at",
+    "prior_release_id"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "來源登錄：原欄位順序保留",
+   "expected": [
+    "source_id",
+    "名稱",
+    "版本/日期",
+    "SHA-256",
+    "狀態",
+    "使用權",
+    "備註"
+   ],
+   "actual": [
+    "source_id",
+    "名稱",
+    "版本/日期",
+    "SHA-256",
+    "狀態",
+    "使用權",
+    "備註"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "來源登錄：新增欄位",
+   "expected": [
+    "record_type",
+    "claim_id",
+    "parent_source_id",
+    "url",
+    "locator",
+    "applicability",
+    "review_due",
+    "reviewer",
+    "verified_at",
+    "license_scope",
+    "status_v06"
+   ],
+   "actual": [
+    "record_type",
+    "claim_id",
+    "parent_source_id",
+    "url",
+    "locator",
+    "applicability",
+    "review_due",
+    "reviewer",
+    "verified_at",
+    "license_scope",
+    "status_v06"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "KPI定義：原欄位順序保留",
+   "expected": [
+    "代碼",
+    "類別",
+    "指標",
+    "分子",
+    "分母",
+    "切面",
+    "用途"
+   ],
+   "actual": [
+    "代碼",
+    "類別",
+    "指標",
+    "分子",
+    "分母",
+    "切面",
+    "用途"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "KPI定義：新增欄位",
+   "expected": [
+    "metric_version",
+    "unit",
+    "purpose",
+    "eligible_rule",
+    "missing_rule",
+    "distinct_threshold",
+    "comparison_rule",
+    "source_fields",
+    "owner_role",
+    "action_rule",
+    "release_batch"
+   ],
+   "actual": [
+    "metric_version",
+    "unit",
+    "purpose",
+    "eligible_rule",
+    "missing_rule",
+    "distinct_threshold",
+    "comparison_rule",
+    "source_fields",
+    "owner_role",
+    "action_rule",
+    "release_batch"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "人員：原欄位順序保留",
+   "expected": [
+    "person_id",
+    "角色",
+    "方案",
+    "機構代碼",
+    "首次登入日",
+    "最近登入日",
+    "同意版本",
+    "暱稱"
+   ],
+   "actual": [
+    "person_id",
+    "角色",
+    "方案",
+    "機構代碼",
+    "首次登入日",
+    "最近登入日",
+    "同意版本",
+    "暱稱"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "人員：新增欄位",
+   "expected": [
+    "identity_key_version",
+    "account_status",
+    "consent_at",
+    "consent_policy_version",
+    "deleted_at"
+   ],
+   "actual": [
+    "identity_key_version",
+    "account_status",
+    "consent_at",
+    "consent_policy_version",
+    "deleted_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "進度：原欄位順序保留",
+   "expected": [
+    "person_id",
+    "狀態JSON",
+    "更新時間"
+   ],
+   "actual": [
+    "person_id",
+    "狀態JSON",
+    "更新時間"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "進度：新增欄位",
+   "expected": [
+    "station_key",
+    "state_version",
+    "release_id"
+   ],
+   "actual": [
+    "station_key",
+    "state_version",
+    "release_id"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "嘗試：原欄位順序保留",
+   "expected": [
+    "attempt_id",
+    "person_id",
+    "角色",
+    "機構代碼",
+    "方案",
+    "case_id",
+    "family_id",
+    "version",
+    "模式",
+    "是否首次",
+    "是否未見",
+    "主要站號",
+    "安全必要項達成",
+    "理由適切",
+    "觸發安全規則",
+    "提示層級",
+    "是否完成",
+    "開始日",
+    "耗時分級",
+    "信任類別",
+    "idempotency_key"
+   ],
+   "actual": [
+    "attempt_id",
+    "person_id",
+    "角色",
+    "機構代碼",
+    "方案",
+    "case_id",
+    "family_id",
+    "version",
+    "模式",
+    "是否首次",
+    "是否未見",
+    "主要站號",
+    "安全必要項達成",
+    "理由適切",
+    "觸發安全規則",
+    "提示層級",
+    "是否完成",
+    "開始日",
+    "耗時分級",
+    "信任類別",
+    "idempotency_key"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "嘗試：新增欄位",
+   "expected": [
+    "release_id",
+    "metric_version",
+    "purpose",
+    "scope",
+    "context_snapshot",
+    "started_at",
+    "completed_at",
+    "status",
+    "exposure_id",
+    "first_family_exposure",
+    "contrast_type",
+    "contrast_set_id",
+    "participation_source",
+    "eligible_anchor_ids",
+    "passed_anchor_ids",
+    "critical_ids",
+    "reason_ids",
+    "trace_json",
+    "payload_hash",
+    "commit_state"
+   ],
+   "actual": [
+    "release_id",
+    "metric_version",
+    "purpose",
+    "scope",
+    "context_snapshot",
+    "started_at",
+    "completed_at",
+    "status",
+    "exposure_id",
+    "first_family_exposure",
+    "contrast_type",
+    "contrast_set_id",
+    "participation_source",
+    "eligible_anchor_ids",
+    "passed_anchor_ids",
+    "critical_ids",
+    "reason_ids",
+    "trace_json",
+    "payload_hash",
+    "commit_state"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "盲評：原欄位順序保留",
+   "expected": [
+    "assessment_id",
+    "person_id",
+    "teacher_case_id",
+    "version",
+    "選擇等級",
+    "是否在集合內",
+    "方向(集合內/高於/低於)",
+    "危險高估",
+    "理由適切",
+    "回饋四要素自評",
+    "提交日"
+   ],
+   "actual": [
+    "assessment_id",
+    "person_id",
+    "teacher_case_id",
+    "version",
+    "選擇等級",
+    "是否在集合內",
+    "方向(集合內/高於/低於)",
+    "危險高估",
+    "理由適切",
+    "回饋四要素自評",
+    "提交日"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "盲評：新增欄位",
+   "expected": [
+    "org_id",
+    "role_snapshot",
+    "grant_id",
+    "teacher_family_id",
+    "release_id",
+    "rubric_version",
+    "assessment_kind",
+    "purpose",
+    "first_exposure",
+    "trust_class",
+    "observation_ids",
+    "reason_ids",
+    "feedback_structured_json",
+    "review_status",
+    "unsafe_flag",
+    "status",
+    "started_at",
+    "completed_at",
+    "idempotency_key",
+    "payload_hash"
+   ],
+   "actual": [
+    "org_id",
+    "role_snapshot",
+    "grant_id",
+    "teacher_family_id",
+    "release_id",
+    "rubric_version",
+    "assessment_kind",
+    "purpose",
+    "first_exposure",
+    "trust_class",
+    "observation_ids",
+    "reason_ids",
+    "feedback_structured_json",
+    "review_status",
+    "unsafe_flag",
+    "status",
+    "started_at",
+    "completed_at",
+    "idempotency_key",
+    "payload_hash"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "分享：原欄位順序保留",
+   "expected": [
+    "share_id",
+    "attempt_id",
+    "分享者person_id",
+    "受領者person_id",
+    "到期日",
+    "狀態",
+    "建立時間",
+    "撤回時間"
+   ],
+   "actual": [
+    "share_id",
+    "attempt_id",
+    "分享者person_id",
+    "受領者person_id",
+    "到期日",
+    "狀態",
+    "建立時間",
+    "撤回時間"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "分享：新增欄位",
+   "expected": [
+    "snapshot_json",
+    "source_release_id",
+    "recipient_grant_id",
+    "scope",
+    "consent_at",
+    "revoked_at"
+   ],
+   "actual": [
+    "snapshot_json",
+    "source_release_id",
+    "recipient_grant_id",
+    "scope",
+    "consent_at",
+    "revoked_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "回報：原欄位順序保留",
+   "expected": [
+    "report_id",
+    "case_id",
+    "類別",
+    "說明",
+    "person_id",
+    "建立時間",
+    "處理狀態",
+    "停用時間"
+   ],
+   "actual": [
+    "report_id",
+    "case_id",
+    "類別",
+    "說明",
+    "person_id",
+    "建立時間",
+    "處理狀態",
+    "停用時間"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "回報：新增欄位",
+   "expected": [
+    "release_id",
+    "case_version",
+    "severity",
+    "reviewer_role",
+    "resolution",
+    "closed_at"
+   ],
+   "actual": [
+    "release_id",
+    "case_version",
+    "severity",
+    "reviewer_role",
+    "resolution",
+    "closed_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "稽核：原欄位順序保留",
+   "expected": [
+    "時間",
+    "actor",
+    "動作",
+    "對象",
+    "結果"
+   ],
+   "actual": [
+    "時間",
+    "actor",
+    "動作",
+    "對象",
+    "結果"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "稽核：新增欄位",
+   "expected": [
+    "request_id",
+    "action_code",
+    "release_id",
+    "result_code",
+    "occurred_at",
+    "retention_class"
+   ],
+   "actual": [
+    "request_id",
+    "action_code",
+    "release_id",
+    "result_code",
+    "occurred_at",
+    "retention_class"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "彙總：原欄位順序保留",
+   "expected": [
+    "期間",
+    "機構代碼",
+    "KPI代碼",
+    "切面",
+    "分子",
+    "分母",
+    "是否抑制",
+    "計算時間"
+   ],
+   "actual": [
+    "期間",
+    "機構代碼",
+    "KPI代碼",
+    "切面",
+    "分子",
+    "分母",
+    "是否抑制",
+    "計算時間"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "彙總：新增欄位",
+   "expected": [
+    "metric_version",
+    "snapshot_id",
+    "unit",
+    "value",
+    "distinct_n",
+    "eligible_n",
+    "missing_n",
+    "invalid_n",
+    "cohort_window",
+    "as_of",
+    "release_scope",
+    "suppression_reason",
+    "status"
+   ],
+   "actual": [
+    "metric_version",
+    "snapshot_id",
+    "unit",
+    "value",
+    "distinct_n",
+    "eligible_n",
+    "missing_n",
+    "invalid_n",
+    "cohort_window",
+    "as_of",
+    "release_scope",
+    "suppression_reason",
+    "status"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "檢核：原欄位順序保留",
+   "expected": [
+    "檢核項",
+    "實際",
+    "應為",
+    "結果"
+   ],
+   "actual": [
+    "檢核項",
+    "實際",
+    "應為",
+    "結果"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "檢核：新增欄位",
+   "expected": [
+    "check_id",
+    "scope",
+    "expected",
+    "actual",
+    "result",
+    "evidence_ref",
+    "run_at"
+   ],
+   "actual": [
+    "check_id",
+    "scope",
+    "expected",
+    "actual",
+    "result",
+    "evidence_ref",
+    "run_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "工作階段：新表欄位",
+   "expected": [
+    "record_type",
+    "session_hash",
+    "person_id",
+    "auth_epoch",
+    "issued_at",
+    "expires_at",
+    "last_seen_at",
+    "revoked_at",
+    "key_version",
+    "consent_scope",
+    "nonce_hash",
+    "used_at"
+   ],
+   "actual": [
+    "record_type",
+    "session_hash",
+    "person_id",
+    "auth_epoch",
+    "issued_at",
+    "expires_at",
+    "last_seen_at",
+    "revoked_at",
+    "key_version",
+    "consent_scope",
+    "nonce_hash",
+    "used_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "內容快照：新表欄位",
+   "expected": [
+    "release_id",
+    "object_type",
+    "object_key",
+    "object_version",
+    "chunk_no",
+    "chunk_count",
+    "payload_json",
+    "sha256",
+    "visibility",
+    "status"
+   ],
+   "actual": [
+    "release_id",
+    "object_type",
+    "object_key",
+    "object_version",
+    "chunk_no",
+    "chunk_count",
+    "payload_json",
+    "sha256",
+    "visibility",
+    "status"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "任務卡：新表欄位",
+   "expected": [
+    "task_card_id",
+    "person_id",
+    "org_id_snapshot",
+    "epa_id",
+    "source_attempt_id",
+    "created_at",
+    "due_at",
+    "status",
+    "reported_at",
+    "self_report_kind",
+    "version"
+   ],
+   "actual": [
+    "task_card_id",
+    "person_id",
+    "org_id_snapshot",
+    "epa_id",
+    "source_attempt_id",
+    "created_at",
+    "due_at",
+    "status",
+    "reported_at",
+    "self_report_kind",
+    "version"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "改善行動：新表欄位",
+   "expected": [
+    "action_id",
+    "org_id",
+    "metric_snapshot_id",
+    "gap_code",
+    "owner_role",
+    "due_at",
+    "action_plan",
+    "status",
+    "retest_definition",
+    "retest_snapshot_id",
+    "closure_reason",
+    "updated_at"
+   ],
+   "actual": [
+    "action_id",
+    "org_id",
+    "metric_snapshot_id",
+    "gap_code",
+    "owner_role",
+    "due_at",
+    "action_plan",
+    "status",
+    "retest_definition",
+    "retest_snapshot_id",
+    "closure_reason",
+    "updated_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "服務日誌：新表欄位",
+   "expected": [
+    "day",
+    "route_group",
+    "request_count",
+    "success_count",
+    "validation_error_count",
+    "auth_denied_count",
+    "rate_limited_count",
+    "system_error_count",
+    "latency_histogram_json",
+    "aggregation_run_id",
+    "updated_at"
+   ],
+   "actual": [
+    "day",
+    "route_group",
+    "request_count",
+    "success_count",
+    "validation_error_count",
+    "auth_denied_count",
+    "rate_limited_count",
+    "system_error_count",
+    "latency_histogram_json",
+    "aggregation_run_id",
+    "updated_at"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "審查者：新表欄位",
+   "expected": [
+    "reviewer_id",
+    "姓名",
+    "機構",
+    "可擔任審查類別",
+    "資格說明",
+    "啟用狀態"
+   ],
+   "actual": [
+    "reviewer_id",
+    "姓名",
+    "機構",
+    "可擔任審查類別",
+    "資格說明",
+    "啟用狀態"
+   ],
+   "result": "PASS"
+  },
+  {
+   "check": "公式逐格保留（筆數）",
+   "expected": 78,
+   "actual": 78,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 small_cell_threshold",
+   "expected": "10",
+   "actual": "10",
+   "result": "PASS"
+  },
+  {
+   "check": "設定 session_minutes",
+   "expected": "60",
+   "actual": "60",
+   "result": "PASS"
+  },
+  {
+   "check": "設定 maintenance_mode",
+   "expected": "TRUE",
+   "actual": "TRUE",
+   "result": "PASS"
+  },
+  {
+   "check": "設定 free_tier_enabled",
+   "expected": "FALSE",
+   "actual": "FALSE",
+   "result": "PASS"
+  },
+  {
+   "check": "設定 schema_version 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 api_version 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 session_idle_minutes 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 retention_days 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 log_retention_days 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 k05_window_days 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 cell_char_limit 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 active_release_id 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 auth_epoch 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 privacy_approved_version 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 capacity_mode 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 policy_version 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 publish_lock 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 summary_display_enabled 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 org_display_name 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 privacy_contact_email 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 privacy_reply_workdays 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 oauth_redirect_uri 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 ms_official_url 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 epa_official_url 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 public_catalog_version 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 h1_probe_enabled 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "授權名單：範例列已移除",
+   "expected": 0,
+   "actual": 0,
+   "result": "PASS"
+  },
+  {
+   "check": "病例：範例列已移除",
+   "expected": 0,
+   "actual": 0,
+   "result": "PASS"
+  },
+  {
+   "check": "最長儲存格字元數 ≤ 30000",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  }
+ ]
+}

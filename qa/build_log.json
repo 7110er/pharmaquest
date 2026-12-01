@@ -1,0 +1,39 @@
+[
+ {
+  "copy": "engine/core.js -> docs/engine/core.js",
+  "sha256": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49"
+ },
+ {
+  "copy": "engine/core.js -> gas/EngineCore.gs",
+  "sha256": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49"
+ },
+ {
+  "copy": "engine/catalog.js -> gas/CatalogCore.gs",
+  "sha256": "eea7778a803104875de34d46ec0b5a8f46ccbf2edcfef5a66f1661579f086431"
+ },
+ {
+  "generate": "gas/Schema.gs",
+  "schema_sha256": "835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0"
+ },
+ {
+  "bundle": "gas_bundle/PharmaQuest_backend.gs",
+  "files": [
+   "Schema.gs",
+   "EngineCore.gs",
+   "CatalogCore.gs",
+   "AuthCore.gs",
+   "Api.gs",
+   "Auth.gs",
+   "Migrate.gs"
+  ],
+  "sha256": "a7fb5c842c97b787b7e8cf234bc85730cf541323f12f8ede3d9d2767d0cc307d"
+ },
+ {
+  "catalog": "docs/data/public_catalog.json",
+  "catalog_digest": "88f266e4",
+  "epas": 8,
+  "competencies": 15,
+  "milestones": 143,
+  "stations": 55
+ }
+]

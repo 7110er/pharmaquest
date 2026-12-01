@@ -1,0 +1,13 @@
+# 私人資料一律不進儲存庫
+*.xlsx
+*.xls
+*.pdf
+*.docx
+*.zip
+private/
+pq_private/
+tables.json
+template_values.json
+qa/screenshots/
+node_modules/
+.DS_Store

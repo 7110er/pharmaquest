@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="藥師里程島：熟悉臺灣藥師學習里程碑與可信賴專業活動（EPAs）的教育模擬平台。公開示範版，不需登入、不留紀錄。">
+<title>藥師里程島｜公開示範</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="engine/core.js" defer></script>
+<script type="module" src="assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 10.5v11L16 29 3 21.5v-11z" class="bm-a"/><path d="M16 3 29 10.5 16 18 3 10.5z" class="bm-b"/><path d="M16 18v11" class="bm-c"/></svg>
+    <div>
+      <p class="brand-name">藥師里程島</p>
+      <p class="brand-sub">公開示範｜不需登入、不留紀錄</p>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="主要功能">
+    <a href="#/map" data-nav="map">地圖</a>
+    <a href="#/list" data-nav="list">清單</a>
+    <a href="#/codex" data-nav="codex">圖鑑</a>
+    <a href="#/search" data-nav="search">搜尋</a>
+    <a href="#/about" data-nav="about">使用前請先閱讀</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="view" aria-live="polite"></div>
+  <noscript><p class="notice">本頁需要啟用 JavaScript。</p></noscript>
+</main>
+
+<footer class="footer">
+  <section class="disclaimer" aria-labelledby="disc-title" id="disclaimer">
+    <h2 id="disc-title">使用前請先閱讀</h2>
+    <ol id="disclaimer-list"></ol>
+  </section>
+  <div class="footer-meta">
+    <p>主辦：<span id="org-name">衛生福利部桃園醫院藥劑科</span>｜教育模擬平台，非營利。</p>
+    <p id="source-line"></p>
+    <p class="muted">版本：R0 公開示範（PROTOTYPE）｜本頁不使用 Cookie、不寫入瀏覽器儲存空間、不載入外部追蹤程式。</p>
+  </div>
+</footer>
+</body>
+</html>
