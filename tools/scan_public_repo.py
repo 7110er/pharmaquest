@@ -68,6 +68,8 @@ def main():
     scanned = 0
     for p in files(root):
         rel = p.relative_to(root).as_posix()
+        if rel == "qa/public_repo_scan.json":
+            continue  # 掃描自身的輸出（含上一輪發現的片段）不列入
         scanned += 1
         if p.suffix.lower() in BINARY_FORBIDDEN_EXT:
             findings.append({"file": rel, "type": "forbidden_binary", "detail": p.suffix})
