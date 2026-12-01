@@ -1,124 +1,124 @@
 ﻿test_id,gate,release,title,status,evidence_ref,detail,fixture_version,commit
-S5-01,S5,R0,S5-01 合法病例：可達狀態圖無錯誤、所有節點可達、至少一個終點,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-02,S5,R0,S5-02 未知 action 被拒絕且不前進,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-03,S5,R0,S5-03 非法順序（requires 未滿足）明示錯誤，不默默回上一節點,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-04,S5,R0,S5-04 守衛為假的 action 被拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-05,S5,R0,S5-05 死路：非終點狀態沒有任何可行動作 → DEAD_END，禁止發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-06,S5,R0,S5-06 守衛衝突：兩個分支同時成立且無明確優先序 → BRANCH_CONFLICT,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-07,S5,R0,S5-07 明確 priority 可解除衝突且結果可重現,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-08,S5,R0,S5-08 無限循環（無出口迴圈）→ TRAP_STATE；有界迴圈以 VISIT_LIMIT 截止,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-09,S5,R0,S5-09 步數上限：超過 max_steps 明示 STEP_LIMIT,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-10,S5,R0,S5-10 不可達節點與未知目標節點被偵測,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-11,S5,R0,S5-11 沒有任何可達終點 → NO_TERMINAL_REACHABLE,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-12,S5,R0,S5-12 重複節點或動作代號 → DUPLICATE_ID,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-13,S5,R0,S5-13 版本重播：紀錄的 case_version 與現行版本不同 → VERSION_MISMATCH,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-14,S5,R0,S5-14 斷線恢復：以動作序列重播並比對狀態雜湊；竄改狀態被拒,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-15,S5,R0,S5-15 終點後再送動作被拒（TERMINAL_STATE）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-16,S5,R0,S5-16 安全暫緩也是合法終點（資料不足 → HOLD → END_HELD）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-17,S5,R0,S5-17 重大錯誤不可被其他項目抵銷（簽核 3-3）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-18,S5,R0,S5-18 未完成不算通過；必要項缺漏為 FAIL_REQUIRED,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-19,S5,R0,S5-19 規準結構錯誤（重複 rule_id@version、未知 kind、未知守衛）拒絕判分,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-20,S5,R0,S5-20 判分結果綁定病例版本：狀態版本不符拒絕判分,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-21,S5,R0,S5-21 未知守衛語法在靜態驗證被抓出,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-22,S5,R0,S5-22 主規格 §7.2 最小資料契約示例可被引擎讀取（initial_state.stage）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S5-NA,S5,R0,S5-NA 教師重播（teacher replay）屬 R2，本批不適用,NA,qa/node_tests.tap,NA：R2 啟用 S6 時實作,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-01,S7,R0,AUTH-01 正確 claims 通過,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-02,S7,R0,AUTH-02 aud 不符拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-03,S7,R0,AUTH-03 azp 不符拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-04,S7,R0,AUTH-04 iss 非 Google 拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-05,S7,R0,AUTH-05 已過期（超過容許時鐘偏移）拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-06,S7,R0,AUTH-06 iat 在未來（超過偏移）拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-07,S7,R0,AUTH-07 nonce 不符或缺漏拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-08,S7,R0,AUTH-08 state 單次使用：未知、已用、過期、類型錯誤皆拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-09,S7,R0,AUTH-09 輸入格式白名單：state／nonce 長度、授權碼字元、PKCE verifier,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-AUTH-10,S7,R0,AUTH-10 ID token payload 解碼（base64url 無 padding）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-GAS-01,S7,R0,GAS-01 全部 .gs 檔可在同一個 V8 環境載入（無語法錯誤、無重複全域函式名）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-GAS-02,S7,R0,GAS-02 共用核心三份逐位元相同（engine／docs／gas）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-GAS-03,S7,R0,GAS-03 同一輸入在瀏覽器版與 Apps Script 版核心得到相同結果,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-GAS-04,S7,R0,GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本不符、尚未開放的 R1 動作,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-GAS-05,S7,R0,GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-01,S1,R0,S1-01 實際控制台資料通過全部完整性檢查；數量 15／143／8／34／55／55,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-02,S1,R0,S1-02 里程碑編號重複 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-03,S1,R0,S1-03 里程碑能力代碼錯誤 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-04,S1,R0,S1-04 同數量錯配：兩筆 Level 互換使總數不變但分布改變 → 拒發布；Level 非 1–5 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-05,S1,R0,S1-05 站點錯站：站號與 EPA／能力不符、或站點不在官方對應 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-06,S1,R0,S1-06 擴充不混入官方：多加一個非官方站 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-07,S1,R0,S1-07 DTO 洩漏：實際目錄不含任何禁止欄位文字；注入原文後必被偵測,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-08,S1,R0,S1-08 DTO 欄位白名單：每個物件只含允許的鍵,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-09,S1,R0,S1-09 來源 PDF 雜湊不符 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-10,S1,R0,S1-10 公版為候選草案：目錄明示「草案」且附官方連結,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-11,S1,R0,S1-11 名稱逐字比對公版 PDF：8 個 EPA 名稱、15 個次核心能力名稱皆出現在公版文字,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-12,S1,R0,S1-12 摘要開關未經學會授權即開啟 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-13,S1,R0,S1-13 儲存庫內公開目錄與重新建置結果一致（可重現）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S2-01,S2,R0,S2-01 55 站集合與官方對應完全相等；EPA、能力兩視角各自可回推 55 站,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S2-02,S2,R0,S2-02 143 項里程碑各有學習媒介與候選路由（含 37 項非站路徑）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S2-03,S2,R0,S2-03 發布批次：累計 9／16／21／29／35／42／49／55 且 EPA 順序符合凍結值；錯置一站 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S2-04,S2,R0,S2-04 34 個任務步驟各屬有效 EPA，且每個 EPA 步驟數與宣告一致,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S2-05,S2,R0,S2-05 34 步各有情境適用（病例覆蓋）,BLOCKED,qa/node_tests.tap,BLOCKED：R0 尚無經真人核准的病例；R1 起以病例 manifest 驗證,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S1-14,S1,R0,S1-14 試算表把文字自動轉為日期型別 → 拒絕建置並指出位置（H1 實測發現的缺陷）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-SEED-01,-,R0,SEED-01 種子分 2 格貼入：建立 25 張分頁，非公式儲存格與範本逐格相同，種子分頁已刪除,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-SEED-02,-,R0,SEED-02 種子截斷或已有同名分頁 → 拒絕，不建立任何分頁,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,dfa28f7
-S8-01,S8,R0,S8-01 六種寬度（320／360／390／768／1280／1440）× 8 畫面無頁面層級橫向溢出,PASS,qa/s8_ui_results.json,48 組合,public_catalog 88f266e4,dfa28f7
-S8-02,S8,R0,S8-02 無主控台錯誤,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,dfa28f7
-S8-03,S8,R0,S8-03 公開示範頁不連線到任何外部網域（無追蹤器、無 CDN）,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,dfa28f7
-S2-UI-01,S2,R0,S2-UI-01 EPA 群島：8 座島、55 個站方塊,PASS,qa/s8_ui_results.json,8 島／55 站,public_catalog 88f266e4,dfa28f7
-S2-UI-02,S2,R0,S2-UI-02 能力航線：55 站、65 格非對應（15×8）,PASS,qa/s8_ui_results.json,55／65,public_catalog 88f266e4,dfa28f7
-S2-UI-03,S2,R0,S2-UI-03 清單：55 列,PASS,qa/s8_ui_results.json,rows,public_catalog 88f266e4,dfa28f7
-S2-UI-04,S2,R0,S2-UI-04 圖鑑里程碑：143 項,PASS,qa/s8_ui_results.json,ms,public_catalog 88f266e4,dfa28f7
-S2-UI-05,S2,R0,S2-UI-05 圖鑑 EPA：8 張,PASS,qa/s8_ui_results.json,epa,public_catalog 88f266e4,dfa28f7
-S2-UI-06,S2,R0,S2-UI-06 圖鑑次核心能力：15 張,PASS,qa/s8_ui_results.json,comp,public_catalog 88f266e4,dfa28f7
-S2-UI-07,S2,R0,S2-UI-07 未審站不可玩：任何畫面都沒有開始關卡的入口,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,dfa28f7
-S2-UI-08,S2,R0,S2-UI-08 突變：目錄刪一站後 consumer 計數改變（檢查有效，非假綠）,PASS,qa/s8_ui_results.json,54,public_catalog 88f266e4,dfa28f7
-S8-AB-01,S8,R0,S8-AB-01 附件 B 標題與 6 點於「使用前請先閱讀」頁逐字顯示,PASS,qa/s8_ui_results.json,6 點,public_catalog 88f266e4,dfa28f7
-S8-AB-02,S8,R0,S8-AB-02 附件 B 6 點於每頁頁尾逐字顯示,PASS,qa/s8_ui_results.json,6 點,public_catalog 88f266e4,dfa28f7
-S8-SUM-01,S8,R0,S8-SUM-01 所有畫面（含 8 島與 55 站面板）不含任何摘要、原文、站點設計稿文字,PASS,qa/s8_ui_results.json,比對 802 段禁止文字,public_catalog 88f266e4,dfa28f7
-S8-SR-01,S8,R0,S8-SR-01 搜尋 MS14 → 1 筆里程碑,PASS,qa/s8_ui_results.json,找到 1 筆,public_catalog 88f266e4,dfa28f7
-S8-SR-02,S8,R0,S8-SR-02 搜尋「處方評估」→ EPA1,PASS,qa/s8_ui_results.json,EPA1,public_catalog 88f266e4,dfa28f7
-S8-SR-03,S8,R0,S8-SR-03 搜尋 e6-pc4（小寫）→ 站點 E6-PC4,PASS,qa/s8_ui_results.json,E6-PC4,public_catalog 88f266e4,dfa28f7
-S8-SR-04,S8,R0,S8-SR-04 查無結果有明確文案,PASS,qa/s8_ui_results.json,找不到相符項目。請改用編號或較短的關鍵字。,public_catalog 88f266e4,dfa28f7
-S8-SR-05,S8,R0,S8-SR-05 搜尋結果無「null」等空值字樣,PASS,qa/s8_ui_results.json,null,public_catalog 88f266e4,dfa28f7
-S8-KB-01,S8,R0,S8-KB-01 Tab 到島嶼後按 Enter 開啟面板,PASS,qa/s8_ui_results.json,EPA 6　藥物治療監測(TDM)評估與建議,public_catalog 88f266e4,dfa28f7
-S8-KB-02,S8,R0,S8-KB-02 清單篩選後焦點留在同一控制項、EPA5 為 9 站,PASS,qa/s8_ui_results.json,f-epa,public_catalog 88f266e4,dfa28f7
-S8-KB-03,S8,R0,S8-KB-03 第一個 Tab 為「跳到主要內容」,PASS,qa/s8_ui_results.json,跳到主要內容,public_catalog 88f266e4,dfa28f7
-S8-KB-04,S8,R0,S8-KB-04 核心按鈕目標尺寸 ≥ 44×44 px,PASS,qa/s8_ui_results.json,ok,public_catalog 88f266e4,dfa28f7
-S8-PRIV-01,S8,R0,S8-PRIV-01 瀏覽全部畫面後 localStorage／sessionStorage／IndexedDB／Cookie 皆為空,PASS,qa/s8_ui_results.json,"{""ls"":0,""ss"":0,""cookie"":"""",""idb"":0}",public_catalog 88f266e4,dfa28f7
-S8-A11Y-01,S8,R0,S8-A11Y-01 axe-core WCAG 2.2 A/AA 自動規則 0 違規（8 畫面 × 2 寬度）,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,dfa28f7
-S8-PERF-01,S8,R0,S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）,PASS,qa/s8_ui_results.json,1316 ms,public_catalog 88f266e4,dfa28f7
-S8-PERF-02,S8,R0,S8-PERF-02 實驗室 CLS ≤ 0.1,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,dfa28f7
-S8-PERF-03,S8,R0,S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）,PASS,qa/s8_ui_results.json,67.6 KiB,public_catalog 88f266e4,dfa28f7
-S8-NT,S8,R0,INP（需真實互動，實驗室無法代表）,NOT_TESTED,,需真人或實機,,dfa28f7
-S8-NT,S8,R0,實際使用數據（field）LCP／INP／CLS,NOT_TESTED,,需真人或實機,,dfa28f7
-S8-NT,S8,R0,螢幕報讀器實機（NVDA／VoiceOver）,NOT_TESTED,,需真人或實機,,dfa28f7
-S8-NT,S8,R0,真人試玩（H2 手冊附觀察表）,NOT_TESTED,,需真人或實機,,dfa28f7
-S8-NT,S8,R0,Safari／iOS／Android 實機,NOT_TESTED,,需真人或實機,,dfa28f7
-MOCK-MIG-01,S10,R0,LOCAL_MOCK：MOCK-MIG-01 GAS 遷移無錯誤,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":6,""update_setting"":4,""add_setting"":22,""remove_example_row"":2}",public_catalog 88f266e4,dfa28f7
-MOCK-MIG-02,S10,R0,LOCAL_MOCK：MOCK-MIG-02 GAS 試跑與執行的變更數相同,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":6,""update_setting"":4,""add_setting"":22,""remove_example_row"":2}",public_catalog 88f266e4,dfa28f7
-MOCK-MIG-03,S10,R0,LOCAL_MOCK：MOCK-MIG-03 GAS 重跑零變更,PASS,qa/h1_local_mock_results.json,0,public_catalog 88f266e4,dfa28f7
-MOCK-MIG-04,S10,R0,LOCAL_MOCK：MOCK-MIG-04 GAS 與 Python 遷移後分頁集合相同,PASS,qa/h1_local_mock_results.json,31 vs 31,public_catalog 88f266e4,dfa28f7
-MOCK-MIG-05,S10,R0,LOCAL_MOCK：MOCK-MIG-05 GAS 與 Python 遷移後每張分頁表頭逐欄相同,PASS,qa/h1_local_mock_results.json,31 張全同,public_catalog 88f266e4,dfa28f7
-MOCK-MIG-06,S10,R0,LOCAL_MOCK：MOCK-MIG-06 GAS 與 Python 遷移後設定值相同,PASS,qa/h1_local_mock_results.json,34 項全同,public_catalog 88f266e4,dfa28f7
-MOCK-VER-01,S10,R0,LOCAL_MOCK：MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS,PASS,qa/h1_local_mock_results.json,65 項,public_catalog 88f266e4,dfa28f7
-MOCK-VER-02,S10,R0,LOCAL_MOCK：MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json,PASS,qa/h1_local_mock_results.json,88f266e4 vs 88f266e4,public_catalog 88f266e4,dfa28f7
-MOCK-API-01,S7,R0,LOCAL_MOCK：MOCK-API-01 doGet 健康檢查不含秘密,PASS,qa/h1_local_mock_results.json,"{""ok"":true,""data"":{""service"":""pharmaquest"",""api_version"":""1"",""release"":""R0""},""error"":null,""request_id"":null,""api_version"":""1""}",public_catalog 88f266e4,dfa28f7
-MOCK-UI-01,S7,R0,LOCAL_MOCK：MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）,PASS,qa/h1_local_mock_results.json,30 項 PASS,public_catalog 88f266e4,dfa28f7
-MOCK-UI-02,S7,R0,LOCAL_MOCK：MOCK-UI-02 回報內容不含後端網址、授權碼、密鑰、sub 或 email,PASS,qa/h1_local_mock_results.json,scan,public_catalog 88f266e4,dfa28f7
-MOCK-UI-03,S7,R0,LOCAL_MOCK：MOCK-UI-03 頁面無主控台錯誤,PASS,qa/h1_local_mock_results.json,,public_catalog 88f266e4,dfa28f7
-MOCK-PRIV-01,S7,R0,LOCAL_MOCK：MOCK-PRIV-01 探針未寫入人員分頁,PASS,qa/h1_local_mock_results.json,1,public_catalog 88f266e4,dfa28f7
-MOCK-PRIV-02,S7,R0,LOCAL_MOCK：MOCK-PRIV-02 工作階段分頁只有 challenge 列，且無 sub／email,PASS,qa/h1_local_mock_results.json,3 列,public_catalog 88f266e4,dfa28f7
-MIG-PY-VERIFY,S10,R0,Python 離線遷移結構驗證 87 項,PASS,qa/migration_verify.json,,template sha256 b46738389a7e,dfa28f7
-M1,META,R0,突變測試 M1 守衛恆真：10 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M2,META,R0,突變測試 M2 重大錯誤可被抵銷：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M3,META,R0,突變測試 M3 死路不報錯：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M4,META,R0,突變測試 M4 版本不檢查：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M5,META,R0,突變測試 M5 Level 分布不檢查：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M6,META,R0,突變測試 M6 洩漏偵測失效：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M7,META,R0,突變測試 M7 nonce 不檢查：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M8,META,R0,突變測試 M8 已用 state 可重用：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-M9,META,R0,突變測試 M9 瀏覽器版核心與 GAS 版不一致：3 項測試轉為失敗,PASS,qa/mutation_check.txt,,,dfa28f7
-APPB-PDF,S8,R0,附件 B 與簽核單 PDF 逐字比對,PASS,qa/appendix_b_check.json,PDF sha256 cefe27ca90ce,,dfa28f7
-SCAN-REPO,S1,R0,公開儲存庫洩漏掃描（64 檔、608 段禁止文字、16 個藥名）,PASS,qa/public_repo_scan.json,0 筆發現,,dfa28f7
-H1-01,S7,R0,H1 實測：H1-01,PASS,qa/h1_real_results.json,https://7110er.github.io/pharmaquest/ 已發佈（main /docs）；既有首頁未變動,,dfa28f7
-H1-02,S7,R0,H1 實測：H1-02,PASS,qa/h1_real_results.json,種子建立 25 分頁，Google 試算表重算「檢核」16 項 PASS；遷移試跑與執行數量與離線預測一致（192 欄、6 表、4+22 設定、2 列範例），重跑 0 變更；驗證控制台 65/65 PASS。發現缺陷 DEF-H1-01：來源登錄 C3「2023-11-02」被自動轉為日期，致目錄摘要碼不一致；已手動改回文字，Seed.gs 與 catalog.js 已修正並加 S1-14；部署中的後端版本為 commit bd87080 的單檔，repo 之後的 catalog.js 日期防護與 Seed.gs 修正尚未重新部署（不影響目前資料，下次部署時一併更新）,,dfa28f7
-H1-03,S7,R0,H1 實測：H1-03,PASS,qa/h1_real_results.json,Chrome 跨網域 text/plain POST 共 4 輪 20 次全部成功；20 次往返中位數 2368 ms（單輪中位數 1933、2734、1818、3134 ms；最慢 7137 ms，為快取 miss 或冷啟動）；後端處理時間快取 hit 約 400–1650 ms，往返多數耗在 Apps Script 302 轉址。第 4 輪單輪中位數超過 3000 ms，判定邊緣通過；R1 受保護請求（需讀工作階段）於 H2 再量。拒絕測試 6/6 PASS。DEF-H1-01 修正並清除快取後，後端目錄摘要碼 88f266e4＝網站,,dfa28f7
-H1-04,S7,R0,H1 實測：H1-04,BLOCKED,qa/h1_real_results.json,未登記 state 拒絕已 PASS；正常登入探針、重送、舊碼新 state、nonce 不符需使用者在 Google 彈窗選帳號,,dfa28f7
-H1-05,S7,R0,H1 實測：H1-05,NOT_TESTED,qa/h1_real_results.json,Edge／Safari／Android／iOS 於 H2 執行,,dfa28f7
+S5-01,S5,R0,S5-01 合法病例：可達狀態圖無錯誤、所有節點可達、至少一個終點,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-02,S5,R0,S5-02 未知 action 被拒絕且不前進,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-03,S5,R0,S5-03 非法順序（requires 未滿足）明示錯誤，不默默回上一節點,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-04,S5,R0,S5-04 守衛為假的 action 被拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-05,S5,R0,S5-05 死路：非終點狀態沒有任何可行動作 → DEAD_END，禁止發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-06,S5,R0,S5-06 守衛衝突：兩個分支同時成立且無明確優先序 → BRANCH_CONFLICT,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-07,S5,R0,S5-07 明確 priority 可解除衝突且結果可重現,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-08,S5,R0,S5-08 無限循環（無出口迴圈）→ TRAP_STATE；有界迴圈以 VISIT_LIMIT 截止,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-09,S5,R0,S5-09 步數上限：超過 max_steps 明示 STEP_LIMIT,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-10,S5,R0,S5-10 不可達節點與未知目標節點被偵測,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-11,S5,R0,S5-11 沒有任何可達終點 → NO_TERMINAL_REACHABLE,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-12,S5,R0,S5-12 重複節點或動作代號 → DUPLICATE_ID,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-13,S5,R0,S5-13 版本重播：紀錄的 case_version 與現行版本不同 → VERSION_MISMATCH,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-14,S5,R0,S5-14 斷線恢復：以動作序列重播並比對狀態雜湊；竄改狀態被拒,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-15,S5,R0,S5-15 終點後再送動作被拒（TERMINAL_STATE）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-16,S5,R0,S5-16 安全暫緩也是合法終點（資料不足 → HOLD → END_HELD）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-17,S5,R0,S5-17 重大錯誤不可被其他項目抵銷（簽核 3-3）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-18,S5,R0,S5-18 未完成不算通過；必要項缺漏為 FAIL_REQUIRED,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-19,S5,R0,S5-19 規準結構錯誤（重複 rule_id@version、未知 kind、未知守衛）拒絕判分,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-20,S5,R0,S5-20 判分結果綁定病例版本：狀態版本不符拒絕判分,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-21,S5,R0,S5-21 未知守衛語法在靜態驗證被抓出,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-22,S5,R0,S5-22 主規格 §7.2 最小資料契約示例可被引擎讀取（initial_state.stage）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S5-NA,S5,R0,S5-NA 教師重播（teacher replay）屬 R2，本批不適用,NA,qa/node_tests.tap,NA：R2 啟用 S6 時實作,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-01,S7,R0,AUTH-01 正確 claims 通過,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-02,S7,R0,AUTH-02 aud 不符拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-03,S7,R0,AUTH-03 azp 不符拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-04,S7,R0,AUTH-04 iss 非 Google 拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-05,S7,R0,AUTH-05 已過期（超過容許時鐘偏移）拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-06,S7,R0,AUTH-06 iat 在未來（超過偏移）拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-07,S7,R0,AUTH-07 nonce 不符或缺漏拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-08,S7,R0,AUTH-08 state 單次使用：未知、已用、過期、類型錯誤皆拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-09,S7,R0,AUTH-09 輸入格式白名單：state／nonce 長度、授權碼字元、PKCE verifier,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+AUTH-10,S7,R0,AUTH-10 ID token payload 解碼（base64url 無 padding）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+GAS-01,S7,R0,GAS-01 全部 .gs 檔可在同一個 V8 環境載入（無語法錯誤、無重複全域函式名）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+GAS-02,S7,R0,GAS-02 共用核心三份逐位元相同（engine／docs／gas）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+GAS-03,S7,R0,GAS-03 同一輸入在瀏覽器版與 Apps Script 版核心得到相同結果,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+GAS-04,S7,R0,GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本不符、尚未開放的 R1 動作,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+GAS-05,S7,R0,GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-01,S1,R0,S1-01 實際控制台資料通過全部完整性檢查；數量 15／143／8／34／55／55,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-02,S1,R0,S1-02 里程碑編號重複 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-03,S1,R0,S1-03 里程碑能力代碼錯誤 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-04,S1,R0,S1-04 同數量錯配：兩筆 Level 互換使總數不變但分布改變 → 拒發布；Level 非 1–5 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-05,S1,R0,S1-05 站點錯站：站號與 EPA／能力不符、或站點不在官方對應 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-06,S1,R0,S1-06 擴充不混入官方：多加一個非官方站 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-07,S1,R0,S1-07 DTO 洩漏：實際目錄不含任何禁止欄位文字；注入原文後必被偵測,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-08,S1,R0,S1-08 DTO 欄位白名單：每個物件只含允許的鍵,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-09,S1,R0,S1-09 來源 PDF 雜湊不符 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-10,S1,R0,S1-10 公版為候選草案：目錄明示「草案」且附官方連結,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-11,S1,R0,S1-11 名稱逐字比對公版 PDF：8 個 EPA 名稱、15 個次核心能力名稱皆出現在公版文字,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-12,S1,R0,S1-12 摘要開關未經學會授權即開啟 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-13,S1,R0,S1-13 儲存庫內公開目錄與重新建置結果一致（可重現）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S2-01,S2,R0,S2-01 55 站集合與官方對應完全相等；EPA、能力兩視角各自可回推 55 站,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S2-02,S2,R0,S2-02 143 項里程碑各有學習媒介與候選路由（含 37 項非站路徑）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S2-03,S2,R0,S2-03 發布批次：累計 9／16／21／29／35／42／49／55 且 EPA 順序符合凍結值；錯置一站 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S2-04,S2,R0,S2-04 34 個任務步驟各屬有效 EPA，且每個 EPA 步驟數與宣告一致,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S2-05,S2,R0,S2-05 34 步各有情境適用（病例覆蓋）,BLOCKED,qa/node_tests.tap,BLOCKED：R0 尚無經真人核准的病例；R1 起以病例 manifest 驗證,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S1-14,S1,R0,S1-14 試算表把文字自動轉為日期型別 → 拒絕建置並指出位置（H1 實測發現的缺陷）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+SEED-01,-,R0,SEED-01 種子分 2 格貼入：建立 25 張分頁，非公式儲存格與範本逐格相同，種子分頁已刪除,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+SEED-02,-,R0,SEED-02 種子截斷或已有同名分頁 → 拒絕，不建立任何分頁,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,e8201f4
+S8-01,S8,R0,S8-01 六種寬度（320／360／390／768／1280／1440）× 8 畫面無頁面層級橫向溢出,PASS,qa/s8_ui_results.json,48 組合,public_catalog 88f266e4,e8201f4
+S8-02,S8,R0,S8-02 無主控台錯誤,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,e8201f4
+S8-03,S8,R0,S8-03 公開示範頁不連線到任何外部網域（無追蹤器、無 CDN）,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,e8201f4
+S2-UI-01,S2,R0,S2-UI-01 EPA 群島：8 座島、55 個站方塊,PASS,qa/s8_ui_results.json,8 島／55 站,public_catalog 88f266e4,e8201f4
+S2-UI-02,S2,R0,S2-UI-02 能力航線：55 站、65 格非對應（15×8）,PASS,qa/s8_ui_results.json,55／65,public_catalog 88f266e4,e8201f4
+S2-UI-03,S2,R0,S2-UI-03 清單：55 列,PASS,qa/s8_ui_results.json,rows,public_catalog 88f266e4,e8201f4
+S2-UI-04,S2,R0,S2-UI-04 圖鑑里程碑：143 項,PASS,qa/s8_ui_results.json,ms,public_catalog 88f266e4,e8201f4
+S2-UI-05,S2,R0,S2-UI-05 圖鑑 EPA：8 張,PASS,qa/s8_ui_results.json,epa,public_catalog 88f266e4,e8201f4
+S2-UI-06,S2,R0,S2-UI-06 圖鑑次核心能力：15 張,PASS,qa/s8_ui_results.json,comp,public_catalog 88f266e4,e8201f4
+S2-UI-07,S2,R0,S2-UI-07 未審站不可玩：任何畫面都沒有開始關卡的入口,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,e8201f4
+S2-UI-08,S2,R0,S2-UI-08 突變：目錄刪一站後 consumer 計數改變（檢查有效，非假綠）,PASS,qa/s8_ui_results.json,54,public_catalog 88f266e4,e8201f4
+S8-AB-01,S8,R0,S8-AB-01 附件 B 標題與 6 點於「使用前請先閱讀」頁逐字顯示,PASS,qa/s8_ui_results.json,6 點,public_catalog 88f266e4,e8201f4
+S8-AB-02,S8,R0,S8-AB-02 附件 B 6 點於每頁頁尾逐字顯示,PASS,qa/s8_ui_results.json,6 點,public_catalog 88f266e4,e8201f4
+S8-SUM-01,S8,R0,S8-SUM-01 所有畫面（含 8 島與 55 站面板）不含任何摘要、原文、站點設計稿文字,PASS,qa/s8_ui_results.json,比對 802 段禁止文字,public_catalog 88f266e4,e8201f4
+S8-SR-01,S8,R0,S8-SR-01 搜尋 MS14 → 1 筆里程碑,PASS,qa/s8_ui_results.json,找到 1 筆,public_catalog 88f266e4,e8201f4
+S8-SR-02,S8,R0,S8-SR-02 搜尋「處方評估」→ EPA1,PASS,qa/s8_ui_results.json,EPA1,public_catalog 88f266e4,e8201f4
+S8-SR-03,S8,R0,S8-SR-03 搜尋 e6-pc4（小寫）→ 站點 E6-PC4,PASS,qa/s8_ui_results.json,E6-PC4,public_catalog 88f266e4,e8201f4
+S8-SR-04,S8,R0,S8-SR-04 查無結果有明確文案,PASS,qa/s8_ui_results.json,找不到相符項目。請改用編號或較短的關鍵字。,public_catalog 88f266e4,e8201f4
+S8-SR-05,S8,R0,S8-SR-05 搜尋結果無「null」等空值字樣,PASS,qa/s8_ui_results.json,null,public_catalog 88f266e4,e8201f4
+S8-KB-01,S8,R0,S8-KB-01 Tab 到島嶼後按 Enter 開啟面板,PASS,qa/s8_ui_results.json,EPA 6　藥物治療監測(TDM)評估與建議,public_catalog 88f266e4,e8201f4
+S8-KB-02,S8,R0,S8-KB-02 清單篩選後焦點留在同一控制項、EPA5 為 9 站,PASS,qa/s8_ui_results.json,f-epa,public_catalog 88f266e4,e8201f4
+S8-KB-03,S8,R0,S8-KB-03 第一個 Tab 為「跳到主要內容」,PASS,qa/s8_ui_results.json,跳到主要內容,public_catalog 88f266e4,e8201f4
+S8-KB-04,S8,R0,S8-KB-04 核心按鈕目標尺寸 ≥ 44×44 px,PASS,qa/s8_ui_results.json,ok,public_catalog 88f266e4,e8201f4
+S8-PRIV-01,S8,R0,S8-PRIV-01 瀏覽全部畫面後 localStorage／sessionStorage／IndexedDB／Cookie 皆為空,PASS,qa/s8_ui_results.json,"{""ls"":0,""ss"":0,""cookie"":"""",""idb"":0}",public_catalog 88f266e4,e8201f4
+S8-A11Y-01,S8,R0,S8-A11Y-01 axe-core WCAG 2.2 A/AA 自動規則 0 違規（8 畫面 × 2 寬度）,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,e8201f4
+S8-PERF-01,S8,R0,S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）,PASS,qa/s8_ui_results.json,1316 ms,public_catalog 88f266e4,e8201f4
+S8-PERF-02,S8,R0,S8-PERF-02 實驗室 CLS ≤ 0.1,PASS,qa/s8_ui_results.json,0,public_catalog 88f266e4,e8201f4
+S8-PERF-03,S8,R0,S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）,PASS,qa/s8_ui_results.json,67.6 KiB,public_catalog 88f266e4,e8201f4
+S8-NT,S8,R0,INP（需真實互動，實驗室無法代表）,NOT_TESTED,,需真人或實機,,e8201f4
+S8-NT,S8,R0,實際使用數據（field）LCP／INP／CLS,NOT_TESTED,,需真人或實機,,e8201f4
+S8-NT,S8,R0,螢幕報讀器實機（NVDA／VoiceOver）,NOT_TESTED,,需真人或實機,,e8201f4
+S8-NT,S8,R0,真人試玩（H2 手冊附觀察表）,NOT_TESTED,,需真人或實機,,e8201f4
+S8-NT,S8,R0,Safari／iOS／Android 實機,NOT_TESTED,,需真人或實機,,e8201f4
+MOCK-MIG-01,S10,R0,LOCAL_MOCK：MOCK-MIG-01 GAS 遷移無錯誤,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":6,""update_setting"":4,""add_setting"":22,""remove_example_row"":2}",public_catalog 88f266e4,e8201f4
+MOCK-MIG-02,S10,R0,LOCAL_MOCK：MOCK-MIG-02 GAS 試跑與執行的變更數相同,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":6,""update_setting"":4,""add_setting"":22,""remove_example_row"":2}",public_catalog 88f266e4,e8201f4
+MOCK-MIG-03,S10,R0,LOCAL_MOCK：MOCK-MIG-03 GAS 重跑零變更,PASS,qa/h1_local_mock_results.json,0,public_catalog 88f266e4,e8201f4
+MOCK-MIG-04,S10,R0,LOCAL_MOCK：MOCK-MIG-04 GAS 與 Python 遷移後分頁集合相同,PASS,qa/h1_local_mock_results.json,31 vs 31,public_catalog 88f266e4,e8201f4
+MOCK-MIG-05,S10,R0,LOCAL_MOCK：MOCK-MIG-05 GAS 與 Python 遷移後每張分頁表頭逐欄相同,PASS,qa/h1_local_mock_results.json,31 張全同,public_catalog 88f266e4,e8201f4
+MOCK-MIG-06,S10,R0,LOCAL_MOCK：MOCK-MIG-06 GAS 與 Python 遷移後設定值相同,PASS,qa/h1_local_mock_results.json,34 項全同,public_catalog 88f266e4,e8201f4
+MOCK-VER-01,S10,R0,LOCAL_MOCK：MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS,PASS,qa/h1_local_mock_results.json,65 項,public_catalog 88f266e4,e8201f4
+MOCK-VER-02,S10,R0,LOCAL_MOCK：MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json,PASS,qa/h1_local_mock_results.json,88f266e4 vs 88f266e4,public_catalog 88f266e4,e8201f4
+MOCK-API-01,S7,R0,LOCAL_MOCK：MOCK-API-01 doGet 健康檢查不含秘密,PASS,qa/h1_local_mock_results.json,"{""ok"":true,""data"":{""service"":""pharmaquest"",""api_version"":""1"",""release"":""R0""},""error"":null,""request_id"":null,""api_version"":""1""}",public_catalog 88f266e4,e8201f4
+MOCK-UI-01,S7,R0,LOCAL_MOCK：MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）,PASS,qa/h1_local_mock_results.json,30 項 PASS,public_catalog 88f266e4,e8201f4
+MOCK-UI-02,S7,R0,LOCAL_MOCK：MOCK-UI-02 回報內容不含後端網址、授權碼、密鑰、sub 或 email,PASS,qa/h1_local_mock_results.json,scan,public_catalog 88f266e4,e8201f4
+MOCK-UI-03,S7,R0,LOCAL_MOCK：MOCK-UI-03 頁面無主控台錯誤,PASS,qa/h1_local_mock_results.json,,public_catalog 88f266e4,e8201f4
+MOCK-PRIV-01,S7,R0,LOCAL_MOCK：MOCK-PRIV-01 探針未寫入人員分頁,PASS,qa/h1_local_mock_results.json,1,public_catalog 88f266e4,e8201f4
+MOCK-PRIV-02,S7,R0,LOCAL_MOCK：MOCK-PRIV-02 工作階段分頁只有 challenge 列，且無 sub／email,PASS,qa/h1_local_mock_results.json,3 列,public_catalog 88f266e4,e8201f4
+MIG-PY-VERIFY,S10,R0,Python 離線遷移結構驗證 87 項,PASS,qa/migration_verify.json,,template sha256 b46738389a7e,e8201f4
+M1,META,R0,突變測試 M1 守衛恆真：10 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M2,META,R0,突變測試 M2 重大錯誤可被抵銷：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M3,META,R0,突變測試 M3 死路不報錯：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M4,META,R0,突變測試 M4 版本不檢查：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M5,META,R0,突變測試 M5 Level 分布不檢查：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M6,META,R0,突變測試 M6 洩漏偵測失效：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M7,META,R0,突變測試 M7 nonce 不檢查：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M8,META,R0,突變測試 M8 已用 state 可重用：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+M9,META,R0,突變測試 M9 瀏覽器版核心與 GAS 版不一致：3 項測試轉為失敗,PASS,qa/mutation_check.txt,,,e8201f4
+APPB-PDF,S8,R0,附件 B 與簽核單 PDF 逐字比對,PASS,qa/appendix_b_check.json,PDF sha256 cefe27ca90ce,,e8201f4
+SCAN-REPO,S1,R0,公開儲存庫洩漏掃描（64 檔、608 段禁止文字、16 個藥名）,PASS,qa/public_repo_scan.json,0 筆發現,,e8201f4
+H1-01,S7,R0,H1 實測：H1-01,PASS,qa/h1_real_results.json,https://7110er.github.io/pharmaquest/ 已發佈（main /docs）；既有首頁未變動,,e8201f4
+H1-02,S7,R0,H1 實測：H1-02,PASS,qa/h1_real_results.json,種子建立 25 分頁，Google 試算表重算「檢核」16 項 PASS；遷移試跑與執行數量與離線預測一致（192 欄、6 表、4+22 設定、2 列範例），重跑 0 變更；驗證控制台 65/65 PASS。發現缺陷 DEF-H1-01：來源登錄 C3「2023-11-02」被自動轉為日期，致目錄摘要碼不一致；已手動改回文字，Seed.gs 與 catalog.js 已修正並加 S1-14；部署中的後端版本為 commit bd87080 的單檔，repo 之後的 catalog.js 日期防護與 Seed.gs 修正尚未重新部署（不影響目前資料，下次部署時一併更新）,,e8201f4
+H1-03,S7,R0,H1 實測：H1-03,PASS,qa/h1_real_results.json,Chrome 跨網域 text/plain POST 共 4 輪 20 次全部成功；20 次往返中位數 2368 ms（單輪中位數 1933、2734、1818、3134 ms；最慢 7137 ms，為快取 miss 或冷啟動）；後端處理時間快取 hit 約 400–1650 ms，往返多數耗在 Apps Script 302 轉址。第 4 輪單輪中位數超過 3000 ms，判定邊緣通過；R1 受保護請求（需讀工作階段）於 H2 再量。拒絕測試 6/6 PASS。DEF-H1-01 修正並清除快取後，後端目錄摘要碼 88f266e4＝網站,,e8201f4
+H1-04,S7,R0,H1 實測：H1-04,PASS,qa/h1_real_results.json,真實 Google OIDC 授權碼＋PKCE S256＋state＋nonce（2026-12-01 17:15 前後，Chrome，帳號由使用者於 Google 彈窗選擇）：正常探針通過，授權碼交換 HTTP 200，aud／azp／iss／exp／iat／nonce／sub 全 ✓，範圍僅 openid＋userinfo.email，person_id 可計算；後端合計約 700 ms（state 約 560 ms、交換約 140 ms），往返 3643 ms。負向：重送同一組授權碼與 state → ERR_STATE_USED；舊授權碼配新 state → ERR_TOKEN_EXCHANGE／Google invalid_grant；nonce 不符 → ERR_CLAIMS（nonce ✗）；未登記 state → ERR_STATE_UNKNOWN。結論：Google 接受網頁用戶端搭配 PKCE（CHG-R0-01 已實證可行，不需啟用 §5 後備）。aud 不符僅有純函式測試 AUTH-02（無第二個用戶端可實測）,,e8201f4
+H1-05,S7,R0,H1 實測：H1-05,NOT_TESTED,qa/h1_real_results.json,Edge／Safari／Android／iOS 於 H2 執行,,e8201f4

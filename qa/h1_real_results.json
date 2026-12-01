@@ -42,8 +42,8 @@
   },
   {
    "id": "H1-04",
-   "result": "BLOCKED",
-   "detail": "未登記 state 拒絕已 PASS；正常登入探針、重送、舊碼新 state、nonce 不符需使用者在 Google 彈窗選帳號"
+   "result": "PASS",
+   "detail": "真實 Google OIDC 授權碼＋PKCE S256＋state＋nonce（2026-12-01 17:15 前後，Chrome，帳號由使用者於 Google 彈窗選擇）：正常探針通過，授權碼交換 HTTP 200，aud／azp／iss／exp／iat／nonce／sub 全 ✓，範圍僅 openid＋userinfo.email，person_id 可計算；後端合計約 700 ms（state 約 560 ms、交換約 140 ms），往返 3643 ms。負向：重送同一組授權碼與 state → ERR_STATE_USED；舊授權碼配新 state → ERR_TOKEN_EXCHANGE／Google invalid_grant；nonce 不符 → ERR_CLAIMS（nonce ✗）；未登記 state → ERR_STATE_UNKNOWN。結論：Google 接受網頁用戶端搭配 PKCE（CHG-R0-01 已實證可行，不需啟用 §5 後備）。aud 不符僅有純函式測試 AUTH-02（無第二個用戶端可實測）"
   },
   {
    "id": "H1-05",
