@@ -1,0 +1,53 @@
+{
+ "project": "pharmaquest",
+ "release": "R0",
+ "status": "PROTOTYPE",
+ "as_of": "2026-12-01",
+ "base_commit": "bd5b597",
+ "branch": "dev",
+ "next_action": "等待使用者執行 H1（ops/H1_部署手冊.md）並回傳 connect.html 回報全文；收到後判定 H1，通過才開始 R1 正式環境工作",
+ "stop_point": "H1 人工交接點（提示詞 §4）",
+ "verified": {
+  "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
+  "s8_ui": "28 項 PASS",
+  "local_mock_h1": "14 項 PASS（LOCAL_MOCK，非 H1 實測）",
+  "mutation": "9/9",
+  "appendix_b_pdf": "PASS",
+  "public_repo_scan": "PASS",
+  "migration": "Python 與 GAS 遷移逐表逐欄一致；重跑 0 變更"
+ },
+ "blocked": [
+  "H1-01..H1-04 真實部署與登入實測",
+  "S2-05 病例覆蓋（無核准病例）"
+ ],
+ "not_tested": [
+  "INP 與 field Core Web Vitals",
+  "螢幕報讀器實機",
+  "Safari/iOS/Android",
+  "真人試玩",
+  "品質量表 7 構面"
+ ],
+ "fingerprints": {
+  "engine/core.js": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49",
+  "engine/catalog.js": "eea7778a803104875de34d46ec0b5a8f46ccbf2edcfef5a66f1661579f086431",
+  "gas_bundle/PharmaQuest_backend.gs": "a7fb5c842c97b787b7e8cf234bc85730cf541323f12f8ede3d9d2767d0cc307d",
+  "schema/console_schema_v0.6.json": "835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0",
+  "docs/data/public_catalog.json": "cfc3fb3509edb6f4e226769e9320dc4a451f1a5537f5f8578285df39918f9eed",
+  "public_catalog_digest": "88f266e4",
+  "docs/data/appendix_b.json": "612f2f1f0246eb79aa4d31bd754571f74a30ea753c12274c76524f58d29ccaa4"
+ },
+ "inputs": {
+  "template_sha256": "b46738389a7e3fc6d8d09337e0143ca7024acc989988a6f9ad1a981deb22e435",
+  "prompt_sha256_12": "cc3a4d1ad111",
+  "spec_sha256_12": "48d887e1f185"
+ },
+ "open_questions": [
+  "控制台採新建（手冊預設）或沿用既有檔",
+  "負責人姓名與聯絡信箱、附件 A 回覆工作天數（擋 R1）",
+  "F02 v3 重簽（擋 R1 病例發布）",
+  "里程碑官方公告頁網址"
+ ],
+ "spec_changes": [
+  "CHG-R0-01..07（見 CHANGELOG.md）"
+ ]
+}
