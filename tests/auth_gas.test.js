@@ -135,11 +135,11 @@ test('GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本�
 });
 
 test('GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen', () => {
-  const order = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs', 'Seed.gs'];
+  const order = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs', 'Seed.gs', 'PreviewAssets.gs', 'Preview.gs'];
   const bundle = fs.readFileSync(path.join(ROOT, 'gas_bundle/PharmaQuest_backend.gs'), 'utf8');
   order.forEach((f) => assert.ok(bundle.includes(fs.readFileSync(path.join(ROOT, 'gas', f), 'utf8')), f));
   assert.ok(bundle.startsWith('/** @OnlyCurrentDoc */'));
   const c = { console, Date, JSON, Math }; vm.createContext(c);
   vm.runInContext(bundle, c, { filename: 'PharmaQuest_backend.gs' });
-  ['doGet', 'doPost', 'onOpen', 'pqMenuDryRun', 'pqMenuApply', 'pqMenuVerify'].forEach((fn) => assert.equal(typeof c[fn], 'function', fn));
+  ['doGet', 'doPost', 'onOpen', 'pqMenuDryRun', 'pqMenuApply', 'pqMenuVerify', 'pqMenuLoadCases', 'pqMenuPreview', 'pqPreviewList', 'pqPreviewCase', 'pqPreviewComment'].forEach((fn) => assert.equal(typeof c[fn], 'function', fn));
 });

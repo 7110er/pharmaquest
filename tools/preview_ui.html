@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<style>
+:root{--p:#1A365D;--a:#167D8D;--bg:#F5F7FA;--ink:#172B3A;--mu:#4A5D6E;--line:#D5DDE5}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;gap:12px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;color:var(--p)}.tag{font-size:12px;background:#FFF3D6;color:#7A4E00;padding:2px 8px;border-radius:999px}
+select,button,textarea{font:inherit}select{min-height:36px;padding:0 8px;border:1px solid #A9B7C4;border-radius:6px;max-width:420px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h2{font-size:16px;margin:0 0 6px;color:var(--p)}.mu{color:var(--mu);font-size:13px}
+.stem p{margin:4px 0}.stem table{border-collapse:collapse;font-size:13px;margin:6px 0}.stem td{border:1px solid var(--line);padding:3px 6px}
+.prompt{font-weight:600;margin:10px 0 6px}
+.acts{display:flex;flex-direction:column;gap:6px}
+.acts button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid #A9B7C4;border-radius:6px;background:#fff;cursor:pointer}
+.acts button:hover{border-color:var(--a);background:#F0F8F9}.acts button.ck{border-style:dashed}
+.log{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.ev{border-left:4px solid var(--line);padding:4px 8px;background:var(--bg);border-radius:0 6px 6px 0;font-size:14px}
+.k-correct{border-color:#2E7F4E}.k-acceptable{border-color:#167D8D}.k-partial{border-color:#B07A1E}.k-error{border-color:#A3262A}.k-critical{border-color:#7A0E12;background:#FDECEC}.k-bonus{border-color:#3C64A8}.k-check{border-color:#5B6B7D}.k-info{border-color:#9AA8B5}
+.badge{font-size:12px;font-weight:700;margin-right:6px}
+.res{font-size:16px;font-weight:700;margin:8px 0}.PASS{color:#1E5B34}.FAIL_CRITICAL{color:#7A0E12}.FAIL_REQUIRED,.INCOMPLETE{color:#8A1F23}
+details{margin-top:8px}summary{cursor:pointer;color:var(--p);font-weight:600}
+ul{margin:4px 0;padding-left:20px}textarea{width:100%;min-height:70px;border:1px solid #A9B7C4;border-radius:6px;padding:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{min-height:36px;padding:0 14px;border:0;border-radius:6px;background:var(--a);color:#fff;cursor:pointer}.btn2{background:var(--p)}
+.err{color:#8A1F23}
+</style>
+</head>
+<body>
+<header>
+  <h1>病例預覽</h1><span class="tag">審查用・DRAFT・不記錄作答</span>
+  <label class="mu">病例 <select id="sel"><option value="">載入中…</option></select></label>
+  <button class="btn btn2" id="restart" type="button">重新開始</button>
+</header>
+<div class="wrap">
+  <section class="card">
+    <h2 id="title"></h2><p class="mu" id="meta"></p>
+    <div class="stem" id="stem"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="acts" id="acts"></div>
+    <div id="result"></div>
+  </section>
+  <section class="card">
+    <h2>作答軌跡與回饋</h2>
+    <div class="log" id="log"><p class="mu">選擇動作後，回饋會依序出現在這裡。</p></div>
+    <details id="keybox"><summary>顯示標準答案與來源（審查用）</summary><div id="key"></div></details>
+    <details><summary>寫審查意見</summary>
+      <p class="mu">寫入控制台「回報」分頁（類別：審查意見）。請勿填寫任何病人資料。</p>
+      <textarea id="cm" maxlength="2000"></textarea>
+      <div class="row"><button class="btn" id="send" type="button">送出意見</button><span id="cmmsg" class="mu"></span></div>
+    </details>
+  </section>
+</div>
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+(function(){
+  var E = window.PQEngine, C = null, S = null, steps = [];
+  var KIND = {correct:'✓ 正確',acceptable:'✓ 可接受',partial:'△ 部分正確',error:'✗ 錯誤',critical:'✗✗ 重大錯誤',bonus:'＋ 加分',check:'🔎 查證',info:'・'};
+  function $(id){return document.getElementById(id);}
+  function el(t,c,txt){var n=document.createElement(t);if(c)n.className=c;if(txt!==undefined)n.textContent=txt;return n;}
+  function rules(c){var r=[];(c.rules.required||[]).forEach(function(g,i){r.push({rule_id:'REQ'+(i+1),version:1,kind:'required',when:{any:g.map(function(a){return{done:a};})}});});
+    (c.rules.critical||[]).forEach(function(a,i){r.push({rule_id:'CRIT'+(i+1),version:1,kind:'safety',critical:true,when:{done:a}});});return r;}
+  function node(id){for(var i=0;i<C.nodes.length;i++)if(C.nodes[i].id===id)return C.nodes[i];return null;}
+  function action(nid,aid){var n=node(nid);for(var i=0;i<n.actions.length;i++)if(n.actions[i].id===aid)return n.actions[i];return null;}
+  function renderStem(){var s=$('stem');s.innerHTML='';(C.stem||[]).forEach(function(p){s.appendChild(el('p','',p));});
+    if(C.stem_table){var t=el('table');C.stem_table.forEach(function(r){var tr=el('tr');r.split('｜').forEach(function(x){tr.appendChild(el('td','',x));});t.appendChild(tr);});s.appendChild(t);}
+    (C.stem_after||[]).forEach(function(p){s.appendChild(el('p','',p));});}
+  function renderKey(){var k=$('key');k.innerHTML='';
+    [['必要行動',C.key.required],['可接受的其他做法',C.key.acceptable],['重大錯誤',C.key.critical],['備註',C.key.note],['來源',C.sources]].forEach(function(x){if(!x[1]||!x[1].length)return;k.appendChild(el('p','mu',x[0]));var u=el('ul');x[1].forEach(function(t){u.appendChild(el('li','',t));});k.appendChild(u);});
+    k.appendChild(el('p','mu','審查狀態：'+(C.review_status||'')+'；轉換來源：'+(C.source_doc||'')));}
+  function render(){
+    var n=node(S.node);$('prompt').textContent=S.terminal?'':(n.prompt||'');var box=$('acts');box.innerHTML='';
+    if(S.terminal){finish(n);return;}
+    E.enabledActions(C,S).forEach(function(aid){var a=action(S.node,aid);var b=el('button',a.kind==='check'?'ck':'',a.label);b.type='button';b.onclick=function(){go(aid);};box.appendChild(b);});
+  }
+  function go(aid){var a=action(S.node,aid);var r=E.step(C,S,aid);
+    if(!r.ok){$('result').appendChild(el('p','err','引擎拒絕：'+r.error.code));return;}
+    S=r.state;steps.push(aid);var d=el('div','ev k-'+a.kind);d.appendChild(el('span','badge',KIND[a.kind]||''));var fb=a.feedback.replace(/^加分：/,'').replace(/。$/,'');d.appendChild(document.createTextNode(a.label.replace(/。$/,'')===fb?a.label:a.label+'｜'+a.feedback));
+    var log=$('log');if(steps.length===1)log.innerHTML='';log.appendChild(d);log.scrollTop=log.scrollHeight;render();}
+  function finish(n){var sc=E.scoreAttempt(C,rules(C),S);var r=$('result');r.innerHTML='';
+    if(!sc.ok){r.appendChild(el('p','err','判分失敗：'+sc.error.code));return;}
+    var s=sc.score;var lab={PASS:'通過',FAIL_CRITICAL:'未通過：觸發重大錯誤（不可抵銷）',FAIL_REQUIRED:'未通過：必要行動未完成',INCOMPLETE:'未完成'}[s.result];
+    r.appendChild(el('p','mu',n.text||''));r.appendChild(el('p','res '+s.result,'結果：'+lab));
+    r.appendChild(el('p','mu','必要行動完成 '+s.required_passed.length+'／'+(s.required_passed.length+s.required_failed.length)+'；重大錯誤 '+s.critical_triggered.length+'；引擎 '+s.engine_version+'；步數 '+steps.length));
+    $('keybox').open=true;}
+  function start(){S=E.initState(C);steps=[];$('log').innerHTML='<p class="mu">選擇動作後，回饋會依序出現在這裡。</p>';$('result').innerHTML='';$('keybox').open=false;
+    $('title').textContent=C.case_id+'｜'+C.title;$('meta').textContent='關卡：'+(C.station_ids||[]).join('、')+'｜版本 v'+C.version+'｜'+C.status+'｜目的：'+(C.goal||'');
+    var v=E.validateCase(C);if(!v.ok){$('result').appendChild(el('p','err','結構驗證未通過：'+JSON.stringify(v.errors).slice(0,300)));}
+    renderStem();renderKey();render();}
+  function load(id){if(!id)return;google.script.run.withSuccessHandler(function(js){C=JSON.parse(js);start();}).withFailureHandler(function(e){$('result').textContent='讀取失敗：'+e.message;}).pqPreviewCase(id);}
+  $('sel').onchange=function(){load(this.value);};$('restart').onclick=function(){if(C)start();};
+  $('send').onclick=function(){var t=$('cm').value.trim();if(!C||!t){$('cmmsg').textContent='請先選病例並填寫意見';return;}
+    $('send').disabled=true;google.script.run.withSuccessHandler(function(){$('cmmsg').textContent='已寫入回報分頁';$('cm').value='';$('send').disabled=false;})
+      .withFailureHandler(function(e){$('cmmsg').textContent='失敗：'+e.message;$('send').disabled=false;}).pqPreviewComment(C.case_id,C.version,t,steps.join('>'));};
+  google.script.run.withSuccessHandler(function(list){var s=$('sel');s.innerHTML='<option value="">請選擇病例</option>';
+    if(!list.length){s.innerHTML='<option value="">尚無病例草稿（請先執行「載入病例草稿」）</option>';return;}
+    list.forEach(function(x){var o=el('option','',x.case_id+'｜'+x.title+'（'+x.status+'）');o.value=x.key;s.appendChild(o);});})
+    .withFailureHandler(function(e){$('sel').innerHTML='<option>讀取失敗：'+e.message+'</option>';}).pqPreviewList();
+})();
+</script>
+</body>
+</html>

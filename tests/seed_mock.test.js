@@ -52,3 +52,28 @@ test('SEED-02 種子截斷或已有同名分頁 → 拒絕，不建立任何分�
   assert.equal(r2.ok, false);
   assert.match(r2.error, /同名分頁/);
 });
+
+test('PREVIEW-01 病例種子載入草稿（雜湊檢查、引擎驗證、狀態草稿），預覽可列出與讀取，審查意見寫入回報', { skip: process.env.PQ_CASE_SEED && HAVE ? false : 'NOT_TESTED：未提供 PQ_CASE_SEED' }, () => {
+  const text = fs.readFileSync(process.env.PQ_SEED, 'utf8').trim();
+  const gas = seeded(text); gas.seed(); gas.migrate(true);
+  const cs = fs.readFileSync(process.env.PQ_CASE_SEED, 'utf8').trim();
+  gas.ss.insertSheet('工作表1'); cs.match(/.{1,20000}/g).forEach((c) => gas.ss.getSheetByName('工作表1').appendRow([c]));
+  const r = gas.ctx.pqLoadCasesFromCells_();
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.added, 6);
+  const list = gas.ctx.pqPreviewList();
+  assert.equal(list.length, 6);
+  assert.ok(list.every((x) => x.status === '草稿'));
+  const c = JSON.parse(gas.ctx.pqPreviewCase(list[0].key));
+  assert.equal(c.status, 'DRAFT');
+  assert.equal(gas.ss.getSheetByName('工作表1'), null);
+  assert.equal(gas.ctx.pqPreviewComment(c.case_id, c.version, '測試意見', 'A>B'), true);
+  assert.equal(gas.ss.getSheetByName('回報').data.length, 2);
+  // 重跑：更新而非新增
+  gas.ss.insertSheet('工作表1').appendRow([cs]);
+  const r2 = gas.ctx.pqLoadCasesFromCells_();
+  assert.equal(r2.added, 0); assert.equal(r2.updated, 6);
+  // 截斷 → 拒絕
+  gas.ss.insertSheet('工作表1').appendRow([cs.slice(0, -5)]);
+  assert.match(gas.ctx.pqLoadCasesFromCells_().error, /雜湊不符/);
+});

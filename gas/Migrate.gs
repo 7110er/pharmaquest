@@ -9,6 +9,9 @@ function onOpen() {
     .addItem('1. 遷移試跑（不修改）', 'pqMenuDryRun')
     .addItem('2. 執行遷移', 'pqMenuApply')
     .addItem('3. 驗證控制台', 'pqMenuVerify')
+    .addSeparator()
+    .addItem('4. 載入病例草稿（從工作表1）', 'pqMenuLoadCases')
+    .addItem('5. 病例預覽（審查用）', 'pqMenuPreview')
     .addToUi();
 }
 
