@@ -1,8 +1,14 @@
 {
  "repo": "/home/claude/pharmaquest",
- "files_scanned": 60,
+ "files_scanned": 65,
  "forbidden_text_segments": 608,
  "drug_terms_checked": 16,
- "findings": [],
- "verdict": "PASS"
+ "findings": [
+  {
+   "file": "qa/public_repo_scan.json",
+   "type": "case_id",
+   "detail": "F02"
+  }
+ ],
+ "verdict": "FAIL"
 }

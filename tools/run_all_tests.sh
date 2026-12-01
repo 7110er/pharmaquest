@@ -23,8 +23,16 @@ echo "== 3. 匯出私人表格並重建公開目錄（白名單＋完整性＋�
 python3 -I tools/export_tables.py --xlsx "$TPL" --settings-xlsx "$P/控制台_v0.6_離線試跑.xlsx" --out "$P/tables.json" > /dev/null
 node tools/build.mjs --tables "$P/tables.json" > "$OUT/build_log.json"
 
+echo "== 3b. 匯出範本快取值（種子與模擬測試用）"
+python3 -I - "$TPL" "$P/template_values.json" <<'PY'
+import openpyxl, json, sys, datetime
+wb = openpyxl.load_workbook(sys.argv[1], data_only=True)
+out = {ws.title: [[(c.isoformat() if isinstance(c, (datetime.date, datetime.datetime)) else c) for c in r] for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets}
+json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False)
+PY
+
 echo "== 4. 單元與 Gate 測試（S1、S2、S5、登入純函式、GAS 可載入與一致性）"
-PQ_TABLES="$P/tables.json" PQ_SOURCES_DIR="$P" node --test --test-reporter=tap engine/test/*.test.js tests/*.test.js > "$OUT/node_tests.tap" || true
+PQ_TABLES="$P/tables.json" PQ_SOURCES_DIR="$P" PQ_SEED="$P/seed.b64" PQ_TEMPLATE_VALUES="$P/template_values.json" node --test --test-reporter=tap engine/test/*.test.js tests/*.test.js > "$OUT/node_tests.tap" || true
 grep -E "^# (tests|pass|fail|skipped)" "$OUT/node_tests.tap"
 
 echo "== 5. 附件 B 對 PDF 逐字比對"
@@ -33,12 +41,6 @@ python3 -I tools/verify_appendix_b.py --pdf "$P/上線前簽核單_v2_原文含�
 echo "== 6. 本機靜態伺服器＋S8 介面測試＋LOCAL_MOCK H1 預演"
 ( cd docs && python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 & echo $! > /tmp/pq_http.pid )
 sleep 1
-python3 -I - "$TPL" "$P/template_values.json" <<'PY'
-import openpyxl, json, sys, datetime
-wb = openpyxl.load_workbook(sys.argv[1], data_only=True)
-out = {ws.title: [[(c.isoformat() if isinstance(c, (datetime.date, datetime.datetime)) else c) for c in r] for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets}
-json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False)
-PY
 set +e
 PQ_TABLES="$P/tables.json" PQ_AXE="${PQ_AXE:?請設定 PQ_AXE}" PQ_OUT="$OUT/s8_ui_results.json" PQ_SHOTS="$P/screenshots" node tests/s8_ui.e2e.cjs > "$OUT/s8_ui_results.txt"; S8=$?
 PQ_TEMPLATE_VALUES="$P/template_values.json" PQ_PY_MIGRATED="$P/控制台_v0.6_離線試跑.xlsx" PQ_OUT="$OUT/h1_local_mock_results.json" PQ_SHOT="$P/h1_mock.png" node tests/h1_local_mock.e2e.cjs > "$OUT/h1_local_mock_results.txt"; MOCK=$?

@@ -39,6 +39,8 @@ function pqSeedFromCells_() {
       }
       return o;
     });
+    // 日期樣式的文字（如 2023-11-02）先設為純文字格式，避免被試算表自動轉成日期（2026-12-01 H1 實測發現）
+    vals.forEach(function (row, i) { row.forEach(function (v, j) { if (typeof v === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(v)) sh.getRange(i + 1, j + 1).setNumberFormat('@'); }); });
     if (vals.length) sh.getRange(1, 1, vals.length, width).setValues(vals);
     sh.getRange(1, 1, 1, width).setFontWeight('bold');
     sh.setFrozenRows(1);

@@ -55,15 +55,10 @@ def main():
     rows.append({"test_id": "APPB-PDF", "gate": "S8", "release": "R0", "title": "附件 B 與簽核單 PDF 逐字比對", "status": ab["verdict"], "evidence_ref": "qa/appendix_b_check.json", "detail": "PDF sha256 " + ab["pdf_sha256"][:12], "fixture_version": "", "commit": a.commit})
     sc = json.loads((QA / "public_repo_scan.json").read_text(encoding="utf-8"))
     rows.append({"test_id": "SCAN-REPO", "gate": "S1", "release": "R0", "title": f"公開儲存庫洩漏掃描（{sc['files_scanned']} 檔、{sc['forbidden_text_segments']} 段禁止文字、{sc['drug_terms_checked']} 個藥名）", "status": sc["verdict"], "evidence_ref": "qa/public_repo_scan.json", "detail": f"{len(sc['findings'])} 筆發現", "fixture_version": "", "commit": a.commit})
-    # 人工交接與實機項目
-    for tid, title, st, why in [
-        ("H1-01", "GitHub Pages 實際發佈與網址可達", "BLOCKED", "待使用者執行 H1"),
-        ("H1-02", "真實 Google 試算表匯入、遷移、公式重算、驗證控制台", "BLOCKED", "待使用者執行 H1"),
-        ("H1-03", "真實 Apps Script 跨網域 POST（Chrome）與回應時間中位數 ≤ 3 秒", "BLOCKED", "待使用者執行 H1"),
-        ("H1-04", "真實 Google 授權碼交換（PKCE＋state＋nonce）與重送拒絕", "BLOCKED", "待使用者執行 H1；GIS initCodeClient 無 nonce 欄位，見 CHANGELOG"),
-        ("H1-05", "Edge／Safari／Android／iOS 實機 POST 與登入", "NOT_TESTED", "H2 一併執行"),
-    ]:
-        rows.append({"test_id": tid, "gate": "S7", "release": "R0", "title": title, "status": st, "evidence_ref": "ops/H1_部署手冊.md", "detail": why, "fixture_version": "", "commit": a.commit})
+    # 人工交接與實機項目：以 qa/h1_real_results.json 實測紀錄為準
+    h1 = json.loads((QA / "h1_real_results.json").read_text(encoding="utf-8"))
+    for r in h1["results"]:
+        rows.append({"test_id": r["id"], "gate": "S7", "release": "R0", "title": "H1 實測：" + r["id"], "status": r["result"], "evidence_ref": "qa/h1_real_results.json", "detail": r["detail"], "fixture_version": "", "commit": a.commit})
     with open(ROOT / "QA_LEDGER.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()

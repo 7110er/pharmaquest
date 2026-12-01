@@ -22,6 +22,15 @@
     var E = function (code, detail) { errors.push({ code: code, detail: detail }); };
     var t = function (name) { var r = tables[name]; if (!Array.isArray(r)) { E('MISSING_SHEET', name); return []; } return r; };
 
+    // 公開欄位不得出現日期型別：試算表把文字自動轉日期會讓前後端目錄不一致（2026-12-01 H1 實測）
+    Object.keys(tables).forEach(function (name) {
+      (tables[name] || []).forEach(function (row, i) {
+        Object.keys(row).forEach(function (k) {
+          if (Object.prototype.toString.call(row[k]) === '[object Date]') E('DATE_TYPE_IN_TABLE', name + '!' + k + '@row' + (i + 2));
+        });
+      });
+    });
+
     var compRows = t('公版_次核心能力'), msRows = t('公版_里程碑'), epaRows = t('公版_EPA'),
       stepRows = t('公版_任務步驟'), mapRows = t('公版_對應'), stRows = t('站點'), srcRows = t('來源登錄');
 

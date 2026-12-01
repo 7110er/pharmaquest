@@ -9,7 +9,7 @@
  },
  {
   "copy": "engine/catalog.js -> gas/CatalogCore.gs",
-  "sha256": "eea7778a803104875de34d46ec0b5a8f46ccbf2edcfef5a66f1661579f086431"
+  "sha256": "7e949b920d34db1e77f9dc2a650462306d05604e6e597cb138148210fddb49e2"
  },
  {
   "generate": "gas/Schema.gs",
@@ -24,9 +24,10 @@
    "AuthCore.gs",
    "Api.gs",
    "Auth.gs",
-   "Migrate.gs"
+   "Migrate.gs",
+   "Seed.gs"
   ],
-  "sha256": "a7fb5c842c97b787b7e8cf234bc85730cf541323f12f8ede3d9d2767d0cc307d"
+  "sha256": "3c2a332390890d8ed037695c329f6aab63b81e949c08dc9bf04356d64ddfe044"
  },
  {
   "catalog": "docs/data/public_catalog.json",

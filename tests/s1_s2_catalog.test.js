@@ -171,3 +171,10 @@ test('S2-04 34 個任務步驟各屬有效 EPA，且每個 EPA 步驟數與宣�
 });
 
 test('S2-05 34 步各有情境適用（病例覆蓋）', { skip: 'BLOCKED：R0 尚無經真人核准的病例；R1 起以病例 manifest 驗證' }, () => {});
+
+test('S1-14 試算表把文字自動轉為日期型別 → 拒絕建置並指出位置（H1 實測發現的缺陷）', { skip: SKIP }, () => {
+  const d = load(); d.tables['來源登錄'][1]['版本/日期'] = new Date('2023-11-02T00:00:00+08:00');
+  const r = build(d);
+  assert.ok(codes(r).includes('DATE_TYPE_IN_TABLE'));
+  assert.ok(r.errors.some((e) => /來源登錄!版本\/日期@row3/.test(e.detail)));
+});

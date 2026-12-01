@@ -1,0 +1,12 @@
+{
+ "kind": "H1 實測（真實 GitHub Pages、Google 試算表、Apps Script、Chrome）",
+ "run_at": "2026-12-01T17:10+08:00",
+ "operator": "施工 AI 於使用者 Chrome 操作；授權、OAuth 用戶端建立、密鑰、部署由使用者執行",
+ "results": [
+  {"id": "H1-01", "result": "PASS", "detail": "https://7110er.github.io/pharmaquest/ 已發佈（main /docs）；既有首頁未變動"},
+  {"id": "H1-02", "result": "PASS", "detail": "種子建立 25 分頁，Google 試算表重算「檢核」16 項 PASS；遷移試跑與執行數量與離線預測一致（192 欄、6 表、4+22 設定、2 列範例），重跑 0 變更；驗證控制台 65/65 PASS。發現缺陷 DEF-H1-01：來源登錄 C3「2023-11-02」被自動轉為日期，致目錄摘要碼不一致；已手動改回文字，Seed.gs 與 catalog.js 已修正並加 S1-14"},
+  {"id": "H1-03", "result": "PASS", "detail": "Chrome 跨網域 text/plain POST 5 次成功；往返中位數 1933 ms、最慢 3752 ms（首次快取 miss），≤3000 ms 門檻通過；拒絕測試 6/6；修正後後端重算目錄摘要碼 88f266e4＝網站"},
+  {"id": "H1-04", "result": "BLOCKED", "detail": "未登記 state 拒絕已 PASS；正常登入探針、重送、舊碼新 state、nonce 不符需使用者在 Google 彈窗選帳號"},
+  {"id": "H1-05", "result": "NOT_TESTED", "detail": "Edge／Safari／Android／iOS 於 H2 執行"}
+ ]
+}
