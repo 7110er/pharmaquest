@@ -5,7 +5,7 @@
   "as_of": "2026-12-02T13:55+08:00",
   "base_commit": "bd5b597",
   "branch": "dev（推送至 GitHub main）",
-  "next_action": "①部署新版本 ②選單 11 授權並安裝排程 ③選單 6 產生邀請碼 ④learn.html 端對端驗收（H1-R）⑤F02 v4、F01-V3 SCT、F01-EV、F03 修訂後依審查流程上架",
+  "next_action": "①部署新版本 ②選單 11 授權並安裝排程 ③選單 6 產生邀請碼 ④learn.html 端對端驗收（H1-R）⑤其餘 4 份草稿依私人審查單修訂後走審查流程上架",
   "stop_point": "對話容量（提示詞 §10）",
   "verified": {
     "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
