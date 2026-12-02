@@ -1,6 +1,6 @@
 {
  "kind": "LOCAL_MOCK（非 H1 實測）",
- "run_at": "2026-12-02T05:18:07.911Z",
+ "run_at": "2026-12-02T16:34:06.758Z",
  "results": [
   {
    "id": "MOCK-MIG-01 GAS 遷移無錯誤",
@@ -45,7 +45,7 @@
   {
    "id": "MOCK-API-01 doGet 健康檢查不含秘密",
    "result": "PASS",
-   "detail": "{\"ok\":true,\"data\":{\"service\":\"pharmaquest\",\"api_version\":\"1\",\"release\":\"R1\",\"build\":\"f39eff106186\"},\"error\":null,\"request_id\":null,\"api_version\":\"1\"}"
+   "detail": "{\"ok\":true,\"data\":{\"service\":\"pharmaquest\",\"api_version\":\"1\",\"release\":\"R1\",\"build\":\"7d5bfcb99320\"},\"error\":null,\"request_id\":null,\"api_version\":\"1\"}"
   },
   {
    "id": "MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）",

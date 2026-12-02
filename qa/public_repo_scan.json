@@ -1,6 +1,6 @@
 {
  "repo": "/home/claude/pharmaquest",
- "files_scanned": 81,
+ "files_scanned": 85,
  "forbidden_text_segments": 608,
  "drug_terms_checked": 16,
  "findings": [],

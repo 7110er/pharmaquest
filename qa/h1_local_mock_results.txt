@@ -6,7 +6,7 @@ PASS  MOCK-MIG-05 GAS 與 Python 遷移後每張分頁表頭逐欄相同｜31 �
 PASS  MOCK-MIG-06 GAS 與 Python 遷移後設定值相同｜46 項全同
 PASS  MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS｜78 項
 PASS  MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json｜3edd6037 vs 3edd6037
-PASS  MOCK-API-01 doGet 健康檢查不含秘密｜{"ok":true,"data":{"service":"pharmaquest","api_version":"1","release":"R1","build":"f39eff106186"},"error":null,"request_id":null,"api_version":"1"}
+PASS  MOCK-API-01 doGet 健康檢查不含秘密｜{"ok":true,"data":{"service":"pharmaquest","api_version":"1","release":"R1","build":"7d5bfcb99320"},"error":null,"request_id":null,"api_version":"1"}
 PASS  MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）｜30 項 PASS
 PASS  MOCK-UI-02 回報內容不含後端網址、授權碼、密鑰、sub 或 email｜scan
 PASS  MOCK-UI-03 頁面無主控台錯誤｜

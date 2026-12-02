@@ -15,7 +15,12 @@ const HMAC = crypto.randomBytes(32).toString('hex');
 const results = [];
 const rec = (id, ok, detail) => { results.push({ id, result: ok ? 'PASS' : 'FAIL', detail: String(detail || '') }); };
 const CASE = { case_id: 'TST-1', version: 1, family_id: 'TST', title: '測試病例（抽象）', station_ids: ['E1-PC2'], stem: ['抽象測試題幹'], author: '內部', initial_node: 'A',
-  nodes: [{ id: 'A', prompt: '請選擇', actions: [{ id: 'CHK', label: '查證甲', kind: 'check', feedback: '甲已查證', next: 'A', guard: { not: { done: 'CHK' } } }, { id: 'OK', label: '選項正確', kind: 'correct', feedback: '正確', next: 'END' }, { id: 'BAD', label: '選項錯誤', kind: 'critical', feedback: '錯誤', next: 'END' }] },
+  nodes: [{ id: 'A', prompt: '請選擇', actions: [{ id: 'CHK', label: '查證甲', kind: 'check', feedback: '甲已查證', next: 'A', guard: { not: { done: 'CHK' } } }, { id: 'OK', label: '選項正確', kind: 'correct', feedback: '正確', next: 'M' }, { id: 'BAD', label: '選項錯誤', kind: 'critical', feedback: '錯誤', next: 'END' }] },
+    // C02–C05 呈現型別（RQ-042）：動作代碼與計分不變，只改畫面
+    { id: 'M', ui: 'match', prompt: '核對', groups: { g1: '項目甲' }, actions: [{ id: 'M1', group: 'g1', slot: '相符', label: '相符', kind: 'correct', next: 'V' }, { id: 'M2', group: 'g1', slot: '不符', label: '不符', kind: 'error', feedback: '後果甲', next: 'V' }] },
+    { id: 'V', ui: 'conversation', speaker: '角色乙', line: '台詞乙', prompt: '回應', actions: [{ id: 'V1', label: '回應丙', kind: 'correct', next: 'B' }] },
+    { id: 'B', ui: 'board', prompt: '決策板', actions: [{ id: 'B1', slot: '欄一', label: '選項丁', kind: 'correct', next: 'T' }] },
+    { id: 'T', ui: 'timeline', prompt: '時間軸', groups: { t1: '時點一' }, actions: [{ id: 'T1', group: 't1', slot: '事件戊', label: '事件戊', kind: 'correct', next: 'END' }] },
     { id: 'END', terminal: true, text: '結束' }],
   rules: { required: [['CHK'], ['OK']], critical: ['BAD'] }, key: { required: ['查證甲', '選正確'], acceptable: [], critical: ['選錯誤'] }, sources: ['測試來源'] };
 
@@ -82,25 +87,59 @@ const CASE = { case_id: 'TST-1', version: 1, family_id: 'TST', title: '測試病
   rec('LEARN-04 拒絕時未建立人員紀錄', T('人員').rows.filter((r) => r[0]).length === 0, '');
   await page.check('#agree');
   await page.click('text=以 Google 帳號登入');
-  await page.waitForSelector('h1:has-text("我的練習")', { timeout: 20000 });
+  await page.waitForSelector('h1:has-text("今日值班")', { timeout: 20000 });
   await page.waitForSelector('.card');
   rec('LEARN-05 同意＋邀請碼登入成功並列出已發布病例', (await page.textContent('.cards')).includes('測試病例'), '');
-  await axe('LEARN-A11Y-02 我的練習 axe 0 違規');
+  await axe('LEARN-A11Y-02 今日值班 axe 0 違規');
+  rec('LEARN-14 今日值班列出新任務（RQ-041）', /新任務/.test(await page.textContent('.duty')), '');
 
-  // 4. 練習
+  // 4. 任務：簡報 → 查核（資料卡）→ 判斷 → 自評 → 任務報告
   await page.click('.card a.btn');
+  await page.waitForSelector('button:has-text("開始任務")');
+  await axe('LEARN-A11Y-04 任務簡報 axe 0 違規');
+  await page.click('button:has-text("開始任務")');
   await page.waitForSelector('button.choice');
   await page.click('button.choice:has-text("查證甲")');
+  rec('LEARN-15 查核後資料卡進入病人資料夾（C01）', (await page.$$eval('.folder .dcard.new', (n) => n.length)) === 1, '');
   await page.click('button.choice:has-text("選項正確")');
-  await page.waitForSelector('h2:has-text("結果")', { timeout: 20000 });
-  const res = await page.textContent('h2:has-text("結果")');
+  await page.waitForSelector('.bench.ui-match');
+  rec('LEARN-20 C02 核對台：依項目分列、選項分欄', (await page.textContent('.bench .mrow-k')) === '項目甲', '');
+  await page.click('.bench button:has-text("相符")');
+  await page.waitForSelector('.bubble');
+  rec('LEARN-21 C04 對話：顯示說話者與台詞', /角色乙：台詞乙/.test(await page.textContent('.bubble')), '');
+  await page.click('button.choice:has-text("回應丙")');
+  await page.waitForSelector('.board');
+  rec('LEARN-22 C03 決策板：依欄位分欄', /欄一/.test(await page.textContent('.board')), '');
+  await page.click('.board button:has-text("選項丁")');
+  await page.waitForSelector('.bench.ui-timeline');
+  rec('LEARN-23 C05 時間軸：依時點分列', (await page.textContent('.bench .mrow-k')) === '時點一', '');
+  await axe('LEARN-A11Y-07 互動元件 axe 0 違規');
+  await page.click('.bench button:has-text("事件戊")');
+  await page.waitForSelector('.conf');
+  await page.click('.conf button:has-text("4")');
+  await page.waitForSelector('h1:has-text("任務報告")', { timeout: 20000 });
+  const res = await page.textContent('.report-t');
   rec('LEARN-06 完成後由伺服器計分顯示「完成全部必要行動」', /完成全部必要行動/.test(res), res);
   rec('LEARN-07 嘗試紀錄 1 筆、狀態 PASS', T('嘗試').rows.filter((r) => r[0]).length === 1 && T('嘗試').rows[0][T('嘗試').col('status')] === 'PASS', '');
-  await axe('LEARN-A11Y-03 結果頁 axe 0 違規');
+  const snap = JSON.parse(T('嘗試').rows[0][T('嘗試').col('context_snapshot')] || '{}');
+  rec('LEARN-16 星等由伺服器重播計算並寫入，自評 4 分一併保存（RQ-067）', snap.stars >= 1 && snap.confidence === 4, JSON.stringify(snap));
+  rec('LEARN-17 任務報告含覆盤步驟（RQ-065）', (await page.$$eval('.debrief li', (n) => n.length)) === 6, '');
+  await axe('LEARN-A11Y-03 任務報告 axe 0 違規');
+
+  // 4b. 探索地圖與我的成長
+  await page.click('.gtabs >> text=探索地圖').catch(async () => { await page.goto(page.url().replace(/#.*$/, '#explore')); });
+  await page.evaluate(() => { location.hash = 'explore'; });
+  await page.waitForSelector('.island', { timeout: 20000 });
+  rec('LEARN-18 探索地圖標示已完成學習站（UI01 真實站狀態）', (await page.$$eval('.cube.st-done', (n) => n.length)) >= 1, '');
+  await axe('LEARN-A11Y-05 探索地圖 axe 0 違規');
+  await page.evaluate(() => { location.hash = 'growth'; });
+  await page.waitForSelector('.kpi', { timeout: 20000 });
+  const gtxt = await page.textContent('#view');
+  rec('LEARN-19 我的成長顯示 K04 四軸與自評校準（分子分母）', /K04-進度/.test(gtxt) && /自評過 1 次/.test(gtxt) && /尚未開放/.test(gtxt), '');
+  await axe('LEARN-A11Y-06 我的成長 axe 0 違規');
 
   // 5. 匯出、刪除
-  await page.click('text=回我的練習');
-  await page.click('text=我的紀錄與資料');
+  await page.evaluate(() => { location.hash = 'records'; });
   await page.waitForSelector('text=匯出我的資料');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("匯出我的資料")')]);
   const exported = fs.readFileSync(await dl.path(), 'utf8');

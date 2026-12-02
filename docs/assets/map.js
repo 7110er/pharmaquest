@@ -11,6 +11,15 @@ export const DOMAIN_STYLE = {
 };
 const domainOf = (code) => code.replace(/\d+$/, '');
 
+// 站點狀態：公開示範一律「準備中」；學員端傳入 opts.status（sid → {state:'open'|'done', stars}）
+export function stationState(sid, opts) {
+  const st = opts && opts.status && opts.status[sid];
+  if (!st) return { state: 'locked', label: '準備中', stars: 0 };
+  const stars = Math.max(0, Math.min(3, st.stars || 0));
+  if (st.state === 'done') return { state: 'done', label: `已完成・${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, stars };
+  return { state: 'open', label: '可練習', stars };
+}
+
 function s(tag, attrs, ...kids) {
   const n = document.createElementNS(SVGNS, tag);
   for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) n.setAttribute(k, String(v));
@@ -52,8 +61,9 @@ export function renderArchipelago(catalog, onSelect, opts) {
   catalog.epas.forEach((e, i) => {
     const [gx, gy] = (compact ? LAYOUT_COMPACT : LAYOUT)[i];
     const stations = catalog.stations.filter((x) => x.epa === e.epa);
-    const g = s('g', { class: 'island', tabindex: 0, role: 'button', 'data-epa': e.epa,
-      'aria-label': `EPA ${e.epa} ${e.title}，${stations.length} 個學習站，全部準備中` });
+    const openN = stations.filter((x) => stationState(x.station_id, opts).state !== 'locked').length;
+    const g = s('g', { class: `island${openN ? ' has-open' : ''}`, tabindex: 0, role: 'button', 'data-epa': e.epa,
+      'aria-label': `EPA ${e.epa} ${e.title}，${stations.length} 個學習站，${openN ? openN + ' 站可練習' : '全部準備中'}` });
     const base = prism(gx, gy, 3, 3, DEPTH, -DEPTH);
     g.append(s('polygon', { points: pts(base.left), class: 'land-l' }));
     g.append(s('polygon', { points: pts(base.right), class: 'land-r' }));
@@ -63,11 +73,16 @@ export function renderArchipelago(catalog, onSelect, opts) {
       const cx = gx + 0.22 + (k % 3) * 0.95, cy = gy + 0.22 + Math.floor(k / 3) * 0.95;
       const c = prism(cx, cy, CUBE, CUBE, CUBE_H + (st.release_batch === 1 ? 6 : 0), 0);
       const cls = DOMAIN_STYLE[domainOf(st.competency)].cls;
-      const cube = s('g', { class: `cube ${cls}` },
+      const ss = stationState(st.station_id, opts);
+      const cube = s('g', { class: `cube ${cls} st-${ss.state}` },
         s('polygon', { points: pts(c.left), class: 'c-l' }),
         s('polygon', { points: pts(c.right), class: 'c-r' }),
         s('polygon', { points: pts(c.top), class: 'c-t' }));
-      cube.append(s('title', {}, document.createTextNode(`${st.station_id}（第 ${st.release_batch} 批・準備中）`)));
+      cube.append(s('title', {}, document.createTextNode(`${st.station_id}（第 ${st.release_batch} 批・${ss.label}）`)));
+      if (ss.state !== 'locked') {
+        const [bx, by] = iso(cx + CUBE / 2, cy + CUBE / 2);
+        cube.append(s('circle', { cx: bx, cy: by - CUBE_H - 22, r: 7, class: `beacon b-${ss.state}` }));
+      }
       if (st.release_batch === 1) {
         const [fx, fy] = iso(cx + CUBE / 2, cy + CUBE / 2);
         const topY = fy - (CUBE_H + 6);
@@ -101,7 +116,7 @@ export function renderArchipelago(catalog, onSelect, opts) {
   return svg;
 }
 
-export function renderCompetencyGrid(catalog, onSelect) {
+export function renderCompetencyGrid(catalog, onSelect, opts) {
   const wrap = document.createElement('div');
   wrap.className = 'route-wrap';
   wrap.setAttribute('role', 'region');
@@ -159,10 +174,11 @@ export function renderCompetencyGrid(catalog, onSelect) {
       if (idx.has(sid)) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'node';
+        const ss = stationState(sid, opts);
+        b.className = `node st-${ss.state}`;
         b.dataset.station = sid;
-        b.setAttribute('aria-label', `${sid}：EPA ${e.epa} ${e.title} × ${c.code} ${c.name}，準備中`);
-        b.textContent = sid.split('-')[0];
+        b.setAttribute('aria-label', `${sid}：EPA ${e.epa} ${e.title} × ${c.code} ${c.name}，${ss.label}`);
+        b.textContent = sid.split('-')[0] + (ss.state === 'done' ? '★' : ss.state === 'open' ? '●' : '');
         b.addEventListener('click', () => {
           wrap.querySelectorAll('.node[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
           b.setAttribute('aria-pressed', 'true');
@@ -183,4 +199,40 @@ export function renderCompetencyGrid(catalog, onSelect) {
   t.append(tb);
   wrap.append(t);
   return wrap;
+}
+
+// 窄螢幕的能力航線（RQ-024）：每項次核心能力一張卡，卡內列出對應學習站按鈕；與矩陣同一份資料
+export function renderCompetencyCards(catalog, onSelect, opts) {
+  const ul = document.createElement('ul');
+  ul.className = 'route-cards';
+  const idx = new Set(catalog.stations.map((x) => x.station_id));
+  catalog.competencies.forEach((c) => {
+    const d = domainOf(c.code);
+    const li = document.createElement('li');
+    li.className = `route-card ${DOMAIN_STYLE[d].cls}`;
+    const h = document.createElement('h2');
+    h.className = 'rc-t';
+    h.textContent = `${c.code} ${c.name}`;
+    const sub = document.createElement('p');
+    sub.className = 'muted';
+    sub.textContent = DOMAIN_STYLE[d].label;
+    const row = document.createElement('div');
+    row.className = 'rc-row';
+    catalog.epas.forEach((e) => {
+      const sid = `E${e.epa}-${c.code}`;
+      if (!idx.has(sid)) return;
+      const ss = stationState(sid, opts);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `node st-${ss.state}`;
+      b.dataset.station = sid;
+      b.textContent = `EPA ${e.epa}` + (ss.state === 'done' ? ' ★' : ss.state === 'open' ? ' ●' : '');
+      b.setAttribute('aria-label', `${sid}：EPA ${e.epa} ${e.title}，${ss.label}`);
+      b.addEventListener('click', () => onSelect(sid));
+      row.append(b);
+    });
+    li.append(h, sub, row);
+    ul.append(li);
+  });
+  return ul;
 }

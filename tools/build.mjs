@@ -28,6 +28,8 @@ function copyExact(src, dst) {
 
 copyExact('engine/core.js', 'docs/engine/core.js');
 copyExact('engine/core.js', 'gas/EngineCore.gs');
+copyExact('engine/game.js', 'docs/engine/game.js');
+copyExact('engine/game.js', 'gas/GameCore.gs');
 copyExact('engine/catalog.js', 'gas/CatalogCore.gs');
 
 const schema = fs.readFileSync(path.join(ROOT, 'schema/console_schema_v0.6.json'), 'utf8');
@@ -44,7 +46,7 @@ fs.writeFileSync(path.join(ROOT, 'gas/PreviewAssets.gs'), `// 由 tools/build.mj
 log.push({ generate: 'gas/PreviewAssets.gs', engine_sha256: sha(engineSrc) });
 
 // 5. 單檔後端：H1 只需貼上一個檔案（@OnlyCurrentDoc 限制只存取綁定的試算表）
-const BUNDLE_ORDER = ['Build.gs', 'Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'LearnerCore.gs', 'Api.gs', 'Auth.gs', 'Learner.gs', 'Admin.gs', 'Migrate.gs', 'Seed.gs', 'PreviewAssets.gs', 'Preview.gs'];
+const BUNDLE_ORDER = ['Build.gs', 'Schema.gs', 'EngineCore.gs', 'GameCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'LearnerCore.gs', 'Api.gs', 'Auth.gs', 'Learner.gs', 'Admin.gs', 'Migrate.gs', 'Seed.gs', 'PreviewAssets.gs', 'Preview.gs'];
 // 建置識別：除 Build.gs 外全部後端原始碼與前端資產的雜湊（前 12 碼）；前後端各帶一份，部署版本不一致時前端可偵測（RQ-061）
 const buildInputs = BUNDLE_ORDER.filter((f) => f !== 'Build.gs').map((f) => fs.readFileSync(path.join(ROOT, 'gas', f), 'utf8'))
   .concat(['docs/assets/app.js', 'docs/assets/learn.js', 'docs/index.html'].filter((f) => fs.existsSync(path.join(ROOT, f))).map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')));

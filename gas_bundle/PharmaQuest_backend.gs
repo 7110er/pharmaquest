@@ -3,7 +3,7 @@
 
 // ===== Build.gs =====
 // 由 tools/build.mjs 產生；請勿手改。
-var PQ_BUILD_SHA = 'f39eff106186';
+var PQ_BUILD_SHA = '7d5bfcb99320';
 
 // ===== Schema.gs =====
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
@@ -1148,6 +1148,176 @@ var PQ_SCHEMA = {
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+// ===== GameCore.gs =====
+/*
+ * 藥師里程島 PharmaQuest — 遊戲層純函式（星等、覆盤、間隔複習、今日值班、個人指標）
+ *
+ * 與 engine/core.js 同一套規則：瀏覽器（docs/engine/game.js → globalThis.PQGame）、
+ * Apps Script（gas/GameCore.gs，由 tools/build.mjs 原樣複製）、Node 測試共用同一份檔案。
+ * 不得使用 DOM、fetch、SpreadsheetApp 等環境專屬 API；不得使用 ES module 語法。
+ *
+ * 規則來源：藍圖 R0.1→R3 增補規格 RQ-041、043、064、065、066、067、074，§7 K04–K06（個人卡）。
+ * 用途限制（Bootstrap 禁止事項、C-1）：本檔輸出只供學員本人畫面，不得用於信賴授權、里程碑等級、完訓或考核。
+ * 星等規則採施工計畫 v1 之 D2 建議案（待 Sean 裁決，STAR_RULE_VERSION 標示版本）。
+ */
+(function (root) {
+  'use strict';
+
+  var GAME_VERSION = '0.1.0';
+  var STAR_RULE_VERSION = 'D2-draft-1';
+  var DAY = 86400000;
+  // 間隔複習：連續通過 k 次後，下次在 INTERVALS[k] 天後到期（RQ-066）；未通過者隔 1 天
+  var INTERVALS = [1, 3, 7, 14, 30];
+  // 動作類別：哪些算錯誤選擇、哪些算查核、哪些是求助或待釐清
+  var ERROR_KINDS = { error: 1, critical: 1 };
+  var CHECK_KINDS = { check: 1 };
+  var HELP_KINDS = { help: 1 };          // RQ-074：合理求助是能力證據，不扣星、不算錯
+  var CLARIFY_KINDS = { clarify: 1 };    // RQ-064：待釐清為獨立答案型態
+
+  function actionIndex(caseDef) {
+    var idx = {};
+    (caseDef.nodes || []).forEach(function (n) {
+      (n.actions || []).forEach(function (a) { idx[a.id] = { a: a, node: n }; });
+    });
+    return idx;
+  }
+
+  // 星等：★ 完成全部必要行動且無重大錯誤；★★ 且未選任何錯誤選項；★★★ 且做過病例中所有查核
+  // score 為 PQEngine.scoreAttempt 的結果（伺服器重播），不接受前端自報
+  function stars(caseDef, actions, score) {
+    var idx = actionIndex(caseDef);
+    var pass = !!score && score.result === 'PASS';
+    var chosen = (actions || []).map(function (id) { return idx[id] ? idx[id].a : null; }).filter(Boolean);
+    var clean = pass && !chosen.some(function (a) { return ERROR_KINDS[a.kind]; });
+    var allChecks = Object.keys(idx).filter(function (k) { return CHECK_KINDS[idx[k].a.kind]; });
+    var done = {};
+    (actions || []).forEach(function (id) { done[id] = 1; });
+    var thorough = clean && allChecks.every(function (id) { return done[id]; });
+    var helped = chosen.some(function (a) { return HELP_KINDS[a.kind]; });
+    return { stars: pass ? (clean ? (thorough ? 3 : 2) : 1) : 0, pass: pass, clean: clean, thorough: thorough, helped: helped, rule_version: STAR_RULE_VERSION };
+  }
+
+  // 覆盤（RQ-065）：逐步列出所在情境、你的選擇、後果，以及當下其他可接受的做法
+  function debrief(caseDef, actions) {
+    var idx = actionIndex(caseDef);
+    var steps = [];
+    var firstMiss = -1;
+    (actions || []).forEach(function (id, i) {
+      var hit = idx[id];
+      if (!hit) { steps.push({ i: i, id: id, label: id, kind: 'unknown' }); return; }
+      var a = hit.a, n = hit.node;
+      var better = (n.actions || []).filter(function (b) { return b.id !== id && (b.kind === 'correct' || b.kind === 'acceptable'); }).map(function (b) { return b.label || b.id; });
+      var miss = !!ERROR_KINDS[a.kind];
+      if (miss && firstMiss < 0) firstMiss = i;
+      steps.push({ i: i, id: id, node: n.id, prompt: n.prompt || '', label: a.label || id, kind: a.kind || '', feedback: a.feedback || '',
+        miss: miss, critical: a.kind === 'critical', help: !!HELP_KINDS[a.kind], clarify: !!CLARIFY_KINDS[a.kind], alternatives: miss ? better : [] });
+    });
+    return { steps: steps, first_miss: firstMiss };
+  }
+
+  // 每個病例的複習狀態（RQ-066）。attempts：[{case_key, result, at(ms)}]，同一人
+  function reviewState(attempts, caseKey, nowMs) {
+    var mine = attempts.filter(function (a) { return a.case_key === caseKey && a.at; }).sort(function (x, y) { return x.at - y.at; });
+    if (!mine.length) return { case_key: caseKey, attempted: false, due: false, streak: 0 };
+    var streak = 0;
+    for (var i = mine.length - 1; i >= 0; i--) { if (mine[i].result === 'PASS') streak++; else break; }
+    var last = mine[mine.length - 1];
+    // 未通過：隔 1 天；連續通過 1／2／3／4+ 次：隔 3／7／14／30 天
+    var wait = streak === 0 ? INTERVALS[0] : INTERVALS[Math.min(streak, INTERVALS.length - 1)];
+    var dueAt = last.at + wait * DAY;
+    return { case_key: caseKey, attempted: true, streak: streak, last_at: last.at, last_result: last.result, due_at: dueAt, due: nowMs >= dueAt, overdue_days: Math.max(0, Math.floor((nowMs - dueAt) / DAY)) };
+  }
+
+  // 今日值班（RQ-041）：最多 3 件，順序＝到期複習 → 尚未練過的開放病例 → 可再拿星的病例
+  function dutyPlan(cases, attempts, bestStars, nowMs, limit) {
+    var max = limit || 3;
+    var out = [];
+    var seen = {};
+    var push = function (c, why, kind) { if (out.length < max && !seen[c.case_key]) { seen[c.case_key] = 1; out.push({ case_key: c.case_key, title: c.title, station_ids: c.station_ids || [], reason: why, kind: kind }); } };
+    var rs = cases.map(function (c) { return { c: c, r: reviewState(attempts, c.case_key, nowMs) }; });
+    rs.filter(function (x) { return x.r.attempted && x.r.due; }).sort(function (a, b) { return a.r.due_at - b.r.due_at; })
+      .forEach(function (x) { push(x.c, x.r.last_result === 'PASS' ? '到了複習時間：隔一段時間再做一次，記得更牢' : '上次沒有完成全部必要行動，再試一次', 'review'); });
+    rs.filter(function (x) { return !x.r.attempted; }).forEach(function (x) { push(x.c, '新任務：還沒練過', 'new'); });
+    rs.filter(function (x) { return x.r.attempted && (bestStars[x.c.case_key] || 0) < 3; }).forEach(function (x) { push(x.c, '目前最佳 ' + (bestStars[x.c.case_key] || 0) + ' 星，可再挑戰', 'improve'); });
+    return out;
+  }
+
+  // 個人指標卡（§7：R1 個人首頁 K04／K05／K06）。只給本人；不做排名、不做群體比較
+  // input：{cases:[{case_key, station_ids}], attempts:[{case_key, result, at, stars}], login_days:[ms...], first_login:ms, now:ms}
+  function personalCards(input) {
+    var now = input.now;
+    var cases = input.cases || [];
+    var atts = (input.attempts || []).filter(function (a) { return a.at; });
+    var openStations = {};
+    cases.forEach(function (c) { (c.station_ids || []).forEach(function (s) { openStations[s] = 1; }); });
+    var stDone = {};
+    var best = {};
+    atts.forEach(function (a) {
+      best[a.case_key] = Math.max(best[a.case_key] || 0, a.stars || 0);
+      if (a.result === 'PASS') cases.forEach(function (c) { if (c.case_key === a.case_key) (c.station_ids || []).forEach(function (s) { stDone[s] = 1; }); });
+    });
+    var nOpen = Object.keys(openStations).length;
+    var attempted = cases.filter(function (c) { return atts.some(function (a) { return a.case_key === c.case_key; }); });
+    var evid = attempted.filter(function (c) { return (best[c.case_key] || 0) >= 2; });
+    var rs = attempted.map(function (c) { return reviewState(atts, c.case_key, now); });
+    var onTime = rs.filter(function (r) { return !r.due || r.overdue_days === 0; });
+    var card = function (id, title, num, den, note, status) {
+      return { id: id, title: title, numerator: num, denominator: den, value: den ? num / den : null, note: note, status: status || (den ? 'VALID' : 'NO_DATA') };
+    };
+    var k04 = [
+      card('K04-進度', '已完成的開放學習站', Object.keys(stDone).length, nOpen, '完成＝該站至少一個病例完成全部必要行動'),
+      card('K04-證據', '達 2 星以上的病例', evid.length, attempted.length, '2 星＝完成且未選錯誤選項'),
+      card('K04-複習', '複習未逾期的病例', onTime.length, rs.length, '依間隔 1／3／7／14／30 天排程'),
+      card('K04-任務', '任務卡', 0, 0, '任務卡於 R2 開放', 'NOT_ENABLED')
+    ];
+    // K05（本站 R1 近似定義 K05-R1a）：首次送出已滿 14 日的病例中，14 日內達成 PASS 的比例
+    var mature = [], matureOk = 0;
+    cases.forEach(function (c) {
+      var mine = atts.filter(function (a) { return a.case_key === c.case_key; }).sort(function (x, y) { return x.at - y.at; });
+      if (!mine.length || now - mine[0].at < 14 * DAY) return;
+      mature.push(c.case_key);
+      if (mine.some(function (a) { return a.result === 'PASS' && a.at - mine[0].at <= 14 * DAY; })) matureOk++;
+    });
+    var k05 = card('K05', '14 日內完成', matureOk, mature.length, '首次送出滿 14 日的病例才計入；未滿者為未成熟', mature.length ? 'VALID' : (attempted.length ? 'IMMATURE' : 'NO_DATA'));
+    // K06：首次登入後第 2–7 天是否回訪（成熟＝首次登入已滿 7 天）
+    var fl = input.first_login;
+    var k06;
+    if (!fl) k06 = card('K06', '第 2–7 天回訪', 0, 0, '', 'NO_DATA');
+    else if (now - fl < 7 * DAY) k06 = card('K06', '第 2–7 天回訪', 0, 0, '首次登入未滿 7 天', 'IMMATURE');
+    else {
+      var back = (input.login_days || []).some(function (t) { var d = Math.floor((t - fl) / DAY); return d >= 1 && d <= 6; });
+      k06 = card('K06', '第 2–7 天回訪', back ? 1 : 0, 1, '第 1 天＝首次登入當天');
+    }
+    return { k04: k04, k05: k05, k06: k06, best_stars: best };
+  }
+
+  // 信心校準（RQ-067）：作答前自評 1–5；回傳自評與結果的對照，只給本人看
+  function calibration(attempts) {
+    var rows = (attempts || []).filter(function (a) { return a.confidence >= 1 && a.confidence <= 5; });
+    var bins = [1, 2, 3, 4, 5].map(function (c) {
+      var r = rows.filter(function (a) { return Number(a.confidence) === c; });
+      return { confidence: c, n: r.length, pass: r.filter(function (a) { return a.result === 'PASS'; }).length };
+    });
+    var over = rows.filter(function (a) { return a.confidence >= 4 && a.result !== 'PASS'; }).length;
+    var under = rows.filter(function (a) { return a.confidence <= 2 && a.result === 'PASS'; }).length;
+    return { n: rows.length, bins: bins, overconfident: over, underconfident: under };
+  }
+
+  var api = {
+    GAME_VERSION: GAME_VERSION,
+    STAR_RULE_VERSION: STAR_RULE_VERSION,
+    INTERVALS: INTERVALS.slice(),
+    stars: stars,
+    debrief: debrief,
+    reviewState: reviewState,
+    dutyPlan: dutyPlan,
+    personalCards: personalCards,
+    calibration: calibration
+  };
+  root.PQGame = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 // ===== CatalogCore.gs =====
 /*
  * 公開目錄建置核心（白名單 DTO ＋ 發布前完整性檢查）
@@ -2142,15 +2312,45 @@ function pqMyAttempts_(personId) {
   return t.rows.filter(function (r) { return String(r[t.col('person_id')]) === personId; }).map(function (r) { return pqObj_(t, r); });
 }
 
+// 遊戲層用的嘗試摘要：{case_key, result, at(ms), stars, confidence}；星等與自評存在 context_snapshot（JSON）
+function pqGameAttempts_(mine) {
+  return mine.map(function (a) {
+    var snap = {};
+    try { snap = JSON.parse(String(a.context_snapshot || '{}')) || {}; } catch (e) { snap = {}; }
+    var at = a.completed_at instanceof Date ? a.completed_at.getTime() : Date.parse(String(a.completed_at || ''));
+    return { case_key: String(a.case_id) + '@' + String(a.version), result: String(a.status || ''), at: isFinite(at) ? at : 0, stars: Number(snap.stars || 0), confidence: Number(snap.confidence || 0) };
+  });
+}
+
+// 本人登入日（工作階段 issued_at），供 K06
+function pqLoginDays_(personId) {
+  var t = pqTbl_('工作階段');
+  return t.rows.filter(function (r) { return String(r[t.col('person_id')]) === personId && String(r[t.col('record_type')]) === 'session'; })
+    .map(function (r) { var v = r[t.col('issued_at')]; var ms = v instanceof Date ? v.getTime() : Date.parse(String(v || '')); return isFinite(ms) ? ms : 0; })
+    .filter(function (x) { return x > 0; });
+}
+
 var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) {
   var mine = pqMyAttempts_(who.personId);
-  var today = PQLearnerCore.ymd(Date.now());
+  var now = Date.now();
+  var today = PQLearnerCore.ymd(now);
+  var ga = pqGameAttempts_(mine);
   var cases = Object.keys(rel.cases).sort().map(function (k) {
     var c = rel.cases[k].c;
-    var att = mine.filter(function (a) { return String(a.case_id) + '@' + String(a.version) === k; });
-    return { case_key: k, title: c.title, station_ids: c.station_ids || [], attempts: att.length, passed: att.some(function (a) { return a.status === 'PASS'; }) };
+    var att = ga.filter(function (a) { return a.case_key === k; });
+    var best = att.reduce(function (m, a) { return Math.max(m, a.stars); }, 0);
+    var rv = PQGame.reviewState(ga, k, now);
+    return { case_key: k, title: c.title, station_ids: c.station_ids || [], attempts: att.length, passed: att.some(function (a) { return a.result === 'PASS'; }),
+      best_stars: best, review_due: rv.due, review_due_at: rv.due_at ? new Date(rv.due_at).toISOString() : '', streak: rv.streak || 0, node_count: (c.nodes || []).length };
   });
+  var bestStars = {};
+  cases.forEach(function (c) { bestStars[c.case_key] = c.best_stars; });
+  var fl = who.person['首次登入日'];
+  var flMs = fl instanceof Date ? fl.getTime() : Date.parse(String(fl || '') + 'T00:00:00+08:00');
+  var cards = PQGame.personalCards({ cases: cases, attempts: ga, login_days: pqLoginDays_(who.personId), first_login: isFinite(flMs) ? flMs : 0, now: now });
   return { nickname: who.person['暱稱'] || '', consent_version: String(who.person.consent_policy_version), release_id: rel.release_id, cases: cases,
+    duty: PQGame.dutyPlan(cases, ga, bestStars, now, 3), growth: { k04: cards.k04, k05: cards.k05, k06: cards.k06, calibration: PQGame.calibration(ga) },
+    game_version: PQGame.GAME_VERSION, star_rule_version: PQGame.STAR_RULE_VERSION,
     daily_cap: Number(ctx.settings.free_daily_attempt_cap || 30), used_today: mine.filter(function (a) { return pqDay_(a['開始日']) === today; }).length };
 });
 
@@ -2171,12 +2371,15 @@ var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
   try {
     var mine = pqMyAttempts_(who.personId);
     var dup = mine.filter(function (a) { return String(a.idempotency_key) === payload.idempotency_key; })[0];
-    if (dup) return { attempt_id: dup.attempt_id, result: dup.status, duplicate: true };
+    if (dup) { var ds = {}; try { ds = JSON.parse(String(dup.context_snapshot || '{}')) || {}; } catch (e) { ds = {}; } return { attempt_id: dup.attempt_id, result: dup.status, stars: Number(ds.stars || 0), duplicate: true }; }
     var now = Date.now(), today = PQLearnerCore.ymd(now);
     if (mine.filter(function (a) { return pqDay_(a['開始日']) === today; }).length >= Number(ctx.settings.free_daily_attempt_cap || 30)) return { __error: 'ERR_DAILY_CAP', message: '今日練習次數已達上限' };
     var sc = PQEngine.scoreAttempt(c, PQEngine.rulesFromCase(c), { case_id: c.case_id, case_version: c.version, actions: payload.actions });
     if (!sc.ok) return { __error: 'ERR_REPLAY', message: '作答紀錄與病例不符', data: { code: sc.error.code } };
     var score = sc.score;
+    var conf = payload.confidence === undefined || payload.confidence === null ? 0 : payload.confidence;
+    if (typeof conf !== 'number' || conf !== Math.floor(conf) || conf < 0 || conf > 5) return { __error: 'ERR_PAYLOAD', message: '自評格式錯誤' };
+    var st = PQGame.stars(c, payload.actions, score);
     var first = !mine.some(function (a) { return String(a.case_id) === String(c.case_id); });
     var id = 'AT-' + Utilities.getUuid().slice(0, 13);
     var t = pqTbl_('嘗試');
@@ -2186,18 +2389,21 @@ var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
       metric_version: '1', purpose: 'PRACTICE', scope: 'STATION', started_at: '', completed_at: new Date(now).toISOString(), status: score.result,
       first_family_exposure: first ? 'TRUE' : 'FALSE', participation_source: 'SELF', eligible_anchor_ids: score.required_passed.concat(score.required_failed).join(','),
       passed_anchor_ids: score.required_passed.join(','), critical_ids: score.critical_triggered.join(','), trace_json: JSON.stringify(payload.actions),
-      payload_hash: pqTagHash_(JSON.stringify(payload.actions)), commit_state: 'COMMITTED' });
-    return { attempt_id: id, result: score.result, required_passed: score.required_passed, required_failed: score.required_failed, critical_triggered: score.critical_triggered, engine_version: score.engine_version };
+      payload_hash: pqTagHash_(JSON.stringify(payload.actions)), commit_state: 'COMMITTED',
+      context_snapshot: JSON.stringify({ stars: st.stars, star_rule: st.rule_version, confidence: conf, helped: st.helped }) });
+    return { attempt_id: id, result: score.result, stars: st.stars, star_detail: st, required_passed: score.required_passed, required_failed: score.required_failed, critical_triggered: score.critical_triggered, engine_version: score.engine_version };
   } finally { lock.releaseLock(); }
 });
 
 var pqGetProgress_ = pqWithSession_(function (payload, ctx, who) {
-  return { attempts: pqMyAttempts_(who.personId).map(function (a) { return { attempt_id: a.attempt_id, case_id: a.case_id, version: a.version, result: a.status, completed_at: pqIso_(a.completed_at) }; }) };
+  var mine = pqMyAttempts_(who.personId);
+  var ga = pqGameAttempts_(mine);
+  return { attempts: mine.map(function (a, i) { return { attempt_id: a.attempt_id, case_id: a.case_id, version: a.version, result: a.status, completed_at: pqIso_(a.completed_at), stars: ga[i].stars, confidence: ga[i].confidence }; }) };
 });
 
 /* ---------- 我的資料：匯出、刪除（告知書第五項） ---------- */
 var PQ_EXPORT_PERSON = ['person_id', '角色', '方案', '首次登入日', '最近登入日', '暱稱', 'account_status', 'consent_at', 'consent_policy_version'];
-var PQ_EXPORT_ATTEMPT = ['attempt_id', 'case_id', 'version', '模式', '開始日', 'completed_at', 'status', 'passed_anchor_ids', 'critical_ids', 'trace_json', 'release_id'];
+var PQ_EXPORT_ATTEMPT = ['attempt_id', 'case_id', 'version', '模式', '開始日', 'completed_at', 'status', 'passed_anchor_ids', 'critical_ids', 'trace_json', 'release_id', 'context_snapshot'];
 
 var pqExportMyData_ = pqWithSession_(function (payload, ctx, who) {
   var pick = function (o, keys) { var r = {}; keys.forEach(function (k) { r[k] = o[k] instanceof Date ? o[k].toISOString() : o[k]; }); return r; };

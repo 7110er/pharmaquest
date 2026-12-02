@@ -64,7 +64,7 @@ Object.values(TABLES).forEach((rows) => rows.forEach((r) => SCHEMA.public_dto_wh
   rec('S2-UI-02 能力航線：55 站、65 格非對應（15×8）', nodes === 55 && voids === 65, `${nodes}／${voids}`);
   await page.goto(BASE + '#/list'); await page.waitForSelector('.tbl tbody tr');
   rec('S2-UI-03 清單：55 列', (await page.$$eval('.tbl tbody tr', (n) => n.length)) === 55, 'rows');
-  await page.goto(BASE + '#/codex/ms'); await page.waitForSelector('.ms');
+  await page.goto(BASE + '#/codex/ms'); await page.waitForSelector('.ms', { state: 'attached' });
   rec('S2-UI-04 圖鑑里程碑：143 項', (await page.$$eval('.ms', (n) => n.length)) === 143, 'ms');
   await page.goto(BASE + '#/codex/epa'); await page.waitForSelector('.card');
   rec('S2-UI-05 圖鑑 EPA：8 張', (await page.$$eval('.card', (n) => n.length)) === 8, 'epa');
@@ -72,6 +72,21 @@ Object.values(TABLES).forEach((rows) => rows.forEach((r) => SCHEMA.public_dto_wh
   rec('S2-UI-06 圖鑑次核心能力：15 張', (await page.$$eval('.card', (n) => n.length)) === 15, 'comp');
   const playable = await page.evaluate(() => document.querySelectorAll('[data-action="play"], a[href*="play"], button[data-case]').length);
   rec('S2-UI-07 未審站不可玩：任何畫面都沒有開始關卡的入口', playable === 0, String(playable));
+
+  // R0.1-B（RQ-025／027／028）：學習站直達、搜尋精確定位、非法網址
+  await page.goto(BASE + '#/station/E1-PC2'); await page.waitForSelector('h1:has-text("E1-PC2")');
+  rec('UI-R01B-01 學習站詳細頁可直達（RQ-025）', /用藥合理性評估|PC2/.test(await page.textContent('#view')), '');
+  await page.goto(BASE + '#/search?q=MS14'); await page.waitForSelector('.res a');
+  await page.click('.res a'); await page.waitForSelector('.focus-hit', { state: 'attached' });
+  rec('UI-R01B-02 搜尋結果精確定位到該里程碑（RQ-027）', (await page.getAttribute('.focus-hit', 'id')) === 'ms-14', await page.getAttribute('.focus-hit', 'id'));
+  await page.goto(BASE + '#/nowhere'); await page.waitForSelector('h1');
+  rec('UI-R01B-03 未知路由顯示找不到頁面而非地圖（RQ-028）', /找不到/.test(await page.textContent('h1')), await page.textContent('h1'));
+  await page.goto(BASE + '#/list?epa=99'); await page.waitForSelector('.tbl tbody tr');
+  rec('UI-R01B-04 非法篩選值被忽略並告知，不顯示 0 列（RQ-028）', /篩選值無效/.test(await page.textContent('#view')) && (await page.$$eval('.tbl tbody tr', (n) => n.length)) === 55, '');
+  const mobp = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await mobp.goto(BASE + "#/map?view=competency"); await mobp.waitForSelector(".route-card");
+  rec('UI-R01B-05 手機能力航線改為能力卡且 55 站皆可點（RQ-024）', (await mobp.$$eval(".route-card .node", (n) => n.length)) === 55, '');
+  await mobp.close();
 
   // consumer 突變測試：目錄少一站時，上方 consumer 檢查必須能偵測
   const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
