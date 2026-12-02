@@ -3,8 +3,8 @@
  "results": [
   {
    "check": "分頁總數",
-   "expected": 31,
-   "actual": 31,
+   "expected": 32,
+   "actual": 32,
    "result": "PASS"
   },
   {
@@ -1350,6 +1350,36 @@
    "result": "PASS"
   },
   {
+   "check": "邀請碼：新表欄位",
+   "expected": [
+    "code_id",
+    "code_fingerprint",
+    "發放對象",
+    "發放人",
+    "issued_at",
+    "expires_at",
+    "status",
+    "redeemed_at",
+    "bound_person_id",
+    "revoked_at",
+    "revoke_reason"
+   ],
+   "actual": [
+    "code_id",
+    "code_fingerprint",
+    "發放對象",
+    "發放人",
+    "issued_at",
+    "expires_at",
+    "status",
+    "redeemed_at",
+    "bound_person_id",
+    "revoked_at",
+    "revoke_reason"
+   ],
+   "result": "PASS"
+  },
+  {
    "check": "公式逐格保留（筆數）",
    "expected": 78,
    "actual": 78,
@@ -1507,6 +1537,66 @@
   },
   {
    "check": "設定 h1_probe_enabled 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 platform_owner_name 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 backup_admin_name 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 storage_approval_ref 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 golive_approved_by 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 golive_approved_at 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 org_code 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 invite_code_length 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 invite_valid_days 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 invite_fail_limit_per_account 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 invite_fail_limit_global 存在",
    "expected": true,
    "actual": true,
    "result": "PASS"

@@ -39,7 +39,7 @@ def main():
         tid = title.split(" ")[0]
         status = "PASS" if ok == "ok" and not skip else "FAIL" if ok == "not ok" else ("BLOCKED" if skip.startswith("BLOCKED") else "NA" if skip.startswith("NA") else "NOT_TESTED")
         rows.append({"test_id": tid, "gate": gate_of(tid), "release": "R0", "title": title, "status": status, "evidence_ref": "qa/node_tests.tap", "detail": skip or "", "fixture_version": "dev_structural_01@3／template sha256 b46738389a7e", "commit": a.commit})
-    for f, ev, kind in [("s8_ui_results.json", "qa/s8_ui_results.json", ""), ("h1_local_mock_results.json", "qa/h1_local_mock_results.json", "LOCAL_MOCK：")]:
+    for f, ev, kind in [("s8_ui_results.json", "qa/s8_ui_results.json", ""), ("h1_local_mock_results.json", "qa/h1_local_mock_results.json", "LOCAL_MOCK："), ("learn_ui_results.json", "qa/learn_ui_results.json", "LOCAL_MOCK 學員頁：")]:
         d = json.loads((QA / f).read_text(encoding="utf-8"))
         for r in d["results"]:
             tid = r["id"].split(" ")[0]
@@ -49,6 +49,7 @@ def main():
     mv = json.loads((QA / "migration_verify.json").read_text(encoding="utf-8"))
     rows.append({"test_id": "MIG-PY-VERIFY", "gate": "S10", "release": "R0", "title": f"Python 離線遷移結構驗證 {len(mv['results'])} 項", "status": mv["verdict"], "evidence_ref": "qa/migration_verify.json", "detail": "", "fixture_version": "template sha256 b46738389a7e", "commit": a.commit})
     for line in (QA / "mutation_check.txt").read_text(encoding="utf-8").splitlines():
+        if "  " not in line: continue
         st, rest = line.split("  ", 1)
         rows.append({"test_id": rest.split(" ")[0], "gate": "META", "release": "R0", "title": "突變測試 " + rest, "status": st, "evidence_ref": "qa/mutation_check.txt", "detail": "", "fixture_version": "", "commit": a.commit})
     ab = json.loads((QA / "appendix_b_check.json").read_text(encoding="utf-8"))

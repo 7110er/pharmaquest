@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  var ENGINE_VERSION = '0.1.0';
+  var ENGINE_VERSION = '0.2.0';
   var DEFAULT_MAX_STEPS = 200;
   var DEFAULT_MAX_VISITS = 5;
   var DEFAULT_MAX_STATES = 20000;
@@ -36,7 +36,9 @@
     NO_TERMINAL_REACHABLE: 'NO_TERMINAL_REACHABLE',
     STATE_SPACE_EXCEEDED: 'STATE_SPACE_EXCEEDED',
     UNKNOWN_GUARD: 'UNKNOWN_GUARD',
-    RULE_SCHEMA: 'RULE_SCHEMA'
+    RULE_SCHEMA: 'RULE_SCHEMA',
+    NO_REQUIRED_RULE: 'NO_REQUIRED_RULE',
+    NON_MONOTONIC_SAFETY: 'NON_MONOTONIC_SAFETY'
   };
 
   /* ---------- 小工具：純函式、無環境相依 ---------- */
@@ -69,7 +71,10 @@
 
   /* ---------- 守衛條件 ---------- */
 
-  // 語法：true | {all:[g]} | {any:[g]} | {not:g} | {flag:k, eq:v} | {done:actionId} | {visited:node, min:n}
+  // 語法：true | {all:[g]} | {any:[g]} | {not:g} | {flag:k, eq:v} | {ever:k, eq:v} | {done:actionId} | {visited:node, min:n}
+  // flag 看「目前值」（可被後續動作覆寫）；ever 看「曾經出現過的值」（單調，不可被覆寫，安全規準只能用 ever／done／visited）。
+  function everKey(k, v) { return k + '=' + canonical(v); }
+
   function evalGuard(g, state) {
     if (g === undefined || g === null || g === true) return true;
     if (g === false) return false;
@@ -81,14 +86,40 @@
       var v = Object.prototype.hasOwnProperty.call(state.flags, g.flag) ? state.flags[g.flag] : null;
       return Object.prototype.hasOwnProperty.call(g, 'eq') ? v === g.eq : v === true;
     }
+    if (typeof g.ever === 'string') return !!(state.ever || {})[everKey(g.ever, Object.prototype.hasOwnProperty.call(g, 'eq') ? g.eq : true)];
     if (typeof g.done === 'string') return state.done.indexOf(g.done) >= 0;
     if (typeof g.visited === 'string') return (state.visits[g.visited] || 0) >= (g.min || 1);
     throw new Error(ERR.UNKNOWN_GUARD);
   }
 
-  function checkGuardSyntax(g, path, errors) {
-    try { evalGuard(g, { flags: {}, done: [], visits: {} }); }
-    catch (e) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); }
+  function isPrim(v) { return v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0; }
+
+  // 逐節點檢查語法，不以「執行一次」代替（避免 any/all 短路藏住無效子條件）。
+  // opts.monotonic：只允許單調條件（done、visited、ever 及其 all/any/not 組合），供安全規準使用。
+  function checkGuardSyntax(g, path, errors, opts) {
+    opts = opts || {};
+    if (g === undefined || g === null) { if (opts.required) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':missing' }); return; }
+    if (g === true || g === false) return;
+    if (!isObj(g)) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }
+    var keys = Object.keys(g);
+    var form = ['all', 'any', 'not', 'flag', 'ever', 'done', 'visited'].filter(function (k) { return keys.indexOf(k) >= 0; });
+    if (form.length !== 1) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }
+    var f = form[0];
+    var allowed = { all: ['all'], any: ['any'], not: ['not'], flag: ['flag', 'eq'], ever: ['ever', 'eq'], done: ['done'], visited: ['visited', 'min'] }[f];
+    if (keys.some(function (k) { return allowed.indexOf(k) < 0; })) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }
+    if (f === 'all' || f === 'any') {
+      if (!Array.isArray(g[f]) || !g[f].length) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f }); return; }
+      g[f].forEach(function (x, i) {
+        if (x === undefined || x === null) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f + '[' + i + ']' }); return; }
+        checkGuardSyntax(x, path + ':' + f + '[' + i + ']', errors, { monotonic: opts.monotonic, required: true });
+      });
+      return;
+    }
+    if (f === 'not') { checkGuardSyntax(g.not, path + ':not', errors, { monotonic: opts.monotonic, required: true }); return; }
+    if (typeof g[f] !== 'string' || !g[f]) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f }); return; }
+    if ((f === 'flag' || f === 'ever') && Object.prototype.hasOwnProperty.call(g, 'eq') && !isPrim(g.eq)) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':eq' });
+    if (f === 'visited' && Object.prototype.hasOwnProperty.call(g, 'min') && !(Number.isInteger(g.min) && g.min >= 1)) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':min' });
+    if (f === 'flag' && opts.monotonic) errors.push({ code: ERR.NON_MONOTONIC_SAFETY, at: path });
   }
 
   /* ---------- 病例結構 ---------- */
@@ -109,11 +140,15 @@
     var start = initialNodeId(caseDef);
     var visits = {};
     visits[start] = 1;
+    var flags = clone(caseDef.flags_init || {});
+    var ever = {};
+    Object.keys(flags).forEach(function (k) { ever[everKey(k, flags[k])] = true; });
     return {
       case_id: caseDef.case_id,
       case_version: caseDef.version,
       node: start,
-      flags: clone(caseDef.flags_init || {}),
+      flags: flags,
+      ever: ever,
       done: [],
       visits: visits,
       steps: 0,
@@ -168,7 +203,8 @@
     if (state.steps + 1 > maxSteps) return fail(ERR.STEP_LIMIT, { max_steps: maxSteps });
 
     var s = clone(state);
-    if (action.set) Object.keys(action.set).forEach(function (k) { s.flags[k] = action.set[k]; });
+    if (!s.ever) s.ever = {};
+    if (action.set) Object.keys(action.set).forEach(function (k) { s.flags[k] = action.set[k]; s.ever[everKey(k, action.set[k])] = true; });
     if (s.done.indexOf(actionId) < 0) s.done.push(actionId);
     var r = resolveNext(action, s);
     if (!r.ok) return r;
@@ -191,8 +227,9 @@
     if (trace.case_version !== caseDef.version) {
       return fail(ERR.VERSION_MISMATCH, { expected: caseDef.version, got: trace.case_version });
     }
+    if (!Array.isArray(trace.actions) || trace.actions.some(function (a) { return typeof a !== 'string'; })) return fail(ERR.SCHEMA, { reason: 'actions' });
     var s = initState(caseDef);
-    var acts = trace.actions || [];
+    var acts = trace.actions;
     for (var i = 0; i < acts.length; i++) {
       var r = step(caseDef, s, acts[i]);
       if (!r.ok) { r.error.at_index = i; return r; }
@@ -212,7 +249,7 @@
   }
 
   function stateKey(s) {
-    return canonical({ n: s.node, f: s.flags, d: s.done.slice().sort(), v: s.visits });
+    return canonical({ n: s.node, f: s.flags, e: Object.keys(s.ever || {}).sort(), d: s.done.slice().sort(), v: s.visits });
   }
 
   /* ---------- 靜態驗證：可達狀態圖 ---------- */
@@ -224,15 +261,27 @@
     ['case_id', 'version', 'nodes'].forEach(function (k) {
       if (caseDef[k] === undefined) errors.push({ code: ERR.SCHEMA, at: k });
     });
-    var nodes = caseDef.nodes || [];
+    if (!Array.isArray(caseDef.nodes) || !caseDef.nodes.length) return { ok: false, errors: errors.concat([{ code: ERR.SCHEMA, at: 'nodes' }]), stats: {} };
+    var nodes = caseDef.nodes;
     var ids = {};
+    var aids = {};   // 動作代碼全病例唯一：done 為全域事件，跨節點同代碼會混淆證據
+    var shapeOk = true;
     nodes.forEach(function (n, i) {
-      if (!n || typeof n.id !== 'string') { errors.push({ code: ERR.SCHEMA, at: 'nodes[' + i + ']' }); return; }
+      if (!isObj(n) || typeof n.id !== 'string' || !n.id) { errors.push({ code: ERR.SCHEMA, at: 'nodes[' + i + ']' }); shapeOk = false; return; }
+      if (n.actions !== undefined && !Array.isArray(n.actions)) { errors.push({ code: ERR.SCHEMA, at: 'node:' + n.id + ':actions' }); shapeOk = false; return; }
+      (n.actions || []).forEach(function (a, j) {
+        if (!isObj(a) || typeof a.id !== 'string' || !a.id) { errors.push({ code: ERR.SCHEMA, at: 'node:' + n.id + ':actions[' + j + ']' }); shapeOk = false; }
+        else if (a.requires !== undefined && (!Array.isArray(a.requires) || a.requires.some(function (x) { return typeof x !== 'string'; }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':requires' }); shapeOk = false; }
+        else if (a.branches !== undefined && (!Array.isArray(a.branches) || a.branches.some(function (b) { return !isObj(b) || typeof b.next !== 'string'; }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':branches' }); shapeOk = false; }
+        else if (a.set !== undefined && (!isObj(a.set) || Object.keys(a.set).some(function (k) { return !isPrim(a.set[k]); }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':set' }); shapeOk = false; }
+      });
+    });
+    if (!shapeOk) return { ok: false, errors: errors, stats: {} };
+    nodes.forEach(function (n) {
       if (ids[n.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'node:' + n.id });
       ids[n.id] = true;
-      var aids = {};
       (n.actions || []).forEach(function (a) {
-        if (aids[a.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'action:' + n.id + '/' + a.id });
+        if (aids[a.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'action:' + a.id });
         aids[a.id] = true;
         checkGuardSyntax(a.guard, n.id + '/' + a.id, errors);
         if (typeof a.next !== 'string' && !Array.isArray(a.branches)) errors.push({ code: ERR.SCHEMA, at: 'action:' + n.id + '/' + a.id + ':next' });
@@ -241,6 +290,7 @@
         targets.forEach(function (t) { if (!ids[t] && !nodes.some(function (m) { return m && m.id === t; })) errors.push({ code: ERR.UNKNOWN_NODE, at: n.id + '/' + a.id + '->' + t }); });
       });
     });
+    nodes.forEach(function (n) { (n.actions || []).forEach(function (a) { (a.requires || []).forEach(function (q) { if (!aids[q]) errors.push({ code: ERR.UNKNOWN_ACTION, at: 'action:' + a.id + ':requires:' + q }); }); }); });
     var start = initialNodeId(caseDef);
     if (!start || !ids[start]) errors.push({ code: ERR.UNKNOWN_NODE, at: 'initial:' + start });
     if (errors.length) return { ok: false, errors: errors, stats: {} };
@@ -305,27 +355,52 @@
 
   // rule: {rule_id, version, kind: required|safety|acceptable, when: guard, critical?: bool}
   // 重大錯誤（safety 且 critical）觸發即未通過，不可被任何其他項目抵銷（簽核 3-3）。
+  // 規準至少要有一條必要項（沒有評量規準就不能判 PASS）；每條都必須有 when；安全規準只能用單調條件。
   function validateRules(rules) {
     var errors = [];
+    if (!Array.isArray(rules)) return { ok: false, errors: [{ code: ERR.RULE_SCHEMA, at: 'rules' }] };
     var keys = {};
-    (rules || []).forEach(function (r, i) {
-      if (!r || !r.rule_id || r.version === undefined || ['required', 'safety', 'acceptable'].indexOf(r.kind) < 0) {
+    var required = 0;
+    rules.forEach(function (r, i) {
+      if (!isObj(r) || typeof r.rule_id !== 'string' || !r.rule_id || r.version === undefined || ['required', 'safety', 'acceptable'].indexOf(r.kind) < 0) {
         errors.push({ code: ERR.RULE_SCHEMA, at: 'rules[' + i + ']' }); return;
       }
       var key = r.rule_id + '@' + r.version;
       if (keys[key]) errors.push({ code: ERR.DUPLICATE_ID, at: 'rule:' + key });
       keys[key] = true;
-      checkGuardSyntax(r.when, 'rule:' + key, errors);
+      if (r.kind === 'required') required++;
+      checkGuardSyntax(r.when, 'rule:' + key, errors, { required: true, monotonic: r.kind === 'safety' });
     });
+    if (!required) errors.push({ code: ERR.NO_REQUIRED_RULE, at: 'rules' });
     return { ok: errors.length === 0, errors: errors };
   }
 
-  function scoreAttempt(caseDef, rules, finalState) {
+  // 病例 JSON 的 rules（required：每組為「做到其中之一」的動作代碼；critical：選了即重大錯誤的動作代碼）轉為引擎規準。
+  // 瀏覽器、後端、審查預覽共用此函式，避免三處各自轉換。
+  function rulesFromCase(c) {
+    var src = (c && c.rules) || {};
+    var out = [];
+    (src.required || []).forEach(function (g, i) {
+      var list = Array.isArray(g) ? g : [g];
+      out.push({ rule_id: 'REQ' + (i + 1), version: 1, kind: 'required', when: list.length === 1 ? { done: list[0] } : { any: list.map(function (a) { return { done: a }; }) } });
+    });
+    (src.critical || []).forEach(function (a, i) {
+      var list = Array.isArray(a) ? a : [a];
+      out.push({ rule_id: 'CRIT' + (i + 1), version: 1, kind: 'safety', critical: true, when: list.length === 1 ? { done: list[0] } : { any: list.map(function (x) { return { done: x }; }) } });
+    });
+    return out;
+  }
+
+  // 不信任呼叫端給的狀態本體：一律以其動作序列從頭重播，以重播結果計分。
+  function scoreAttempt(caseDef, rules, given) {
     var v = validateRules(rules);
     if (!v.ok) return { ok: false, error: { code: ERR.RULE_SCHEMA, detail: v.errors } };
-    if (finalState.case_id !== caseDef.case_id || finalState.case_version !== caseDef.version) {
+    if (!isObj(given) || given.case_id !== caseDef.case_id || given.case_version !== caseDef.version) {
       return fail(ERR.VERSION_MISMATCH, {});
     }
+    var rp = replay(caseDef, { case_id: given.case_id, case_version: given.case_version, actions: given.actions });
+    if (!rp.ok) return rp;
+    var finalState = rp.state;
     var out = { required_passed: [], required_failed: [], critical_triggered: [], safety_triggered: [], acceptable_seen: [] };
     rules.forEach(function (r) {
       var hit = evalGuard(r.when, finalState);
@@ -360,6 +435,7 @@
     stateDigest: stateDigest,
     validateCase: validateCase,
     validateRules: validateRules,
+    rulesFromCase: rulesFromCase,
     scoreAttempt: scoreAttempt
   };
 

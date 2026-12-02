@@ -45,6 +45,7 @@ print(json.dumps({'headers':h,'settings':s},ensure_ascii=False))`, process.env.P
 
   // 3. 本機設定：用 mock 用戶端與本機回呼網址
   gas.setSetting('oauth_client_id', gas.google.clientId);
+  gas.setSetting('h1_probe_enabled', 'TRUE');   // H1 預演需開啟探針（正式控制台預設 FALSE）
   gas.setSetting('oauth_redirect_uri', `${BASE}oauth-callback.html`);
   const v = gas.verify();
   const vf = v.results.filter((r) => r.result === 'FAIL');

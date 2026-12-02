@@ -44,7 +44,16 @@ fs.writeFileSync(path.join(ROOT, 'gas/PreviewAssets.gs'), `// 由 tools/build.mj
 log.push({ generate: 'gas/PreviewAssets.gs', engine_sha256: sha(engineSrc) });
 
 // 5. 單檔後端：H1 只需貼上一個檔案（@OnlyCurrentDoc 限制只存取綁定的試算表）
-const BUNDLE_ORDER = ['Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'Api.gs', 'Auth.gs', 'Migrate.gs', 'Seed.gs', 'PreviewAssets.gs', 'Preview.gs'];
+const BUNDLE_ORDER = ['Build.gs', 'Schema.gs', 'EngineCore.gs', 'CatalogCore.gs', 'AuthCore.gs', 'LearnerCore.gs', 'Api.gs', 'Auth.gs', 'Learner.gs', 'Admin.gs', 'Migrate.gs', 'Seed.gs', 'PreviewAssets.gs', 'Preview.gs'];
+// 建置識別：除 Build.gs 外全部後端原始碼與前端資產的雜湊（前 12 碼）；前後端各帶一份，部署版本不一致時前端可偵測（RQ-061）
+const buildInputs = BUNDLE_ORDER.filter((f) => f !== 'Build.gs').map((f) => fs.readFileSync(path.join(ROOT, 'gas', f), 'utf8'))
+  .concat(['docs/assets/app.js', 'docs/assets/learn.js', 'docs/index.html'].filter((f) => fs.existsSync(path.join(ROOT, f))).map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')));
+const BUILD = sha(buildInputs.join('\n')).slice(0, 12);
+fs.writeFileSync(path.join(ROOT, 'gas/Build.gs'), `// 由 tools/build.mjs 產生；請勿手改。\nvar PQ_BUILD_SHA = '${BUILD}';\n`);
+const cfgPath = path.join(ROOT, 'docs/data/site_config.json');
+const prevCfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : {};
+fs.writeFileSync(cfgPath, JSON.stringify({ backend_url: prevCfg.backend_url || '', test_backend_url: prevCfg.test_backend_url || '', build: BUILD, engine_version: require('../engine/core.js').ENGINE_VERSION }, null, 1) + '\n');
+log.push({ build: BUILD });
 const present = fs.readdirSync(path.join(ROOT, 'gas')).filter((f) => f.endsWith('.gs')).sort();
 if (JSON.stringify([...BUNDLE_ORDER].sort()) !== JSON.stringify(present)) throw new Error('gas/*.gs 與打包清單不一致：' + present.join(','));
 const parts = BUNDLE_ORDER.map((f) => `\n// ===== ${f} =====\n` + fs.readFileSync(path.join(ROOT, 'gas', f), 'utf8'));

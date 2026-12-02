@@ -1,11 +1,11 @@
 [
  {
   "copy": "engine/core.js -> docs/engine/core.js",
-  "sha256": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49"
+  "sha256": "86f329c4b6f30e19c4f113bcfdb69daf6498ae99417bb424a8f25edb5bd913b3"
  },
  {
   "copy": "engine/core.js -> gas/EngineCore.gs",
-  "sha256": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49"
+  "sha256": "86f329c4b6f30e19c4f113bcfdb69daf6498ae99417bb424a8f25edb5bd913b3"
  },
  {
   "copy": "engine/catalog.js -> gas/CatalogCore.gs",
@@ -13,27 +13,34 @@
  },
  {
   "generate": "gas/Schema.gs",
-  "schema_sha256": "48c68d6238bfac2f4f11a5b31e2514bc75bd42aa02a385545af8549f833fd566"
+  "schema_sha256": "c5042afed76bace041e6d76356821c90eddde3f1d570b98565b4add9591b336c"
  },
  {
   "generate": "gas/PreviewAssets.gs",
-  "engine_sha256": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49"
+  "engine_sha256": "86f329c4b6f30e19c4f113bcfdb69daf6498ae99417bb424a8f25edb5bd913b3"
+ },
+ {
+  "build": "6bfe0516f3d2"
  },
  {
   "bundle": "gas_bundle/PharmaQuest_backend.gs",
   "files": [
+   "Build.gs",
    "Schema.gs",
    "EngineCore.gs",
    "CatalogCore.gs",
    "AuthCore.gs",
+   "LearnerCore.gs",
    "Api.gs",
    "Auth.gs",
+   "Learner.gs",
+   "Admin.gs",
    "Migrate.gs",
    "Seed.gs",
    "PreviewAssets.gs",
    "Preview.gs"
   ],
-  "sha256": "b21b3a289a7b8c8fc35ed412077398c7a8b038f57c76772a7f7328c6e23a6442"
+  "sha256": "c4c34cc6e8e9437620a105255c74c05610c501bde805517bbe5b748fde26cb59"
  },
  {
   "catalog": "docs/data/public_catalog.json",

@@ -130,7 +130,8 @@ test('GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本�
   assert.equal(call('[1]').error.code, 'ERR_BAD_REQUEST');
   assert.equal(call(JSON.stringify({ api_version: '1', action: 'eval' })).error.code, 'ERR_UNKNOWN_ACTION');
   assert.equal(call(JSON.stringify({ api_version: '9', action: 'publicInfo' })).error.code, 'ERR_API_VERSION');
-  assert.equal(call(JSON.stringify({ api_version: '1', action: 'login' })).error.code, 'ERR_NOT_AVAILABLE');
+  // login 自 R1 起已實作並受上線閘門控制（見 r1_learner R1-01）；此處改以仍未實作的 R2 動作驗證
+  assert.equal(call(JSON.stringify({ api_version: '1', action: 'getTeacherCase' })).error.code, 'ERR_NOT_AVAILABLE');
   assert.equal(call(JSON.stringify({ api_version: '1', action: 'publicInfo', payload: { a: { b: { c: { d: 1 } } } } })).error.code, 'ERR_TOO_DEEP');
 });
 

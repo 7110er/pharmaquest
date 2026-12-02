@@ -12,6 +12,15 @@ function onOpen() {
     .addSeparator()
     .addItem('4. 載入病例草稿（從工作表1）', 'pqMenuLoadCases')
     .addItem('5. 病例預覽（審查用）', 'pqMenuPreview')
+    .addSeparator()
+    .addItem('6. 產生邀請碼', 'pqMenuMakeInvites')
+    .addItem('7. 撤銷邀請碼／停用帳號', 'pqMenuRevokeInvite')
+    .addItem('8. 登錄病例審查結果', 'pqMenuRecordReview')
+    .addItem('9. 發布練習病例', 'pqMenuPublish')
+    .addItem('10. 上線前檢核', 'pqMenuGateCheck')
+    .addSeparator()
+    .addItem('11. 安裝每日清除排程', 'pqMenuInstallPurge')
+    .addItem('12. 立即執行清除', 'pqMenuPurgeNow')
     .addToUi();
 }
 

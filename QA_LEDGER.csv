@@ -1,4 +1,15 @@
 ﻿test_id,gate,release,title,status,evidence_ref,detail,fixture_version,commit
+R01-01,-,R0,R01-01 沒有任何必要規準不得判 PASS（RQ-011）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-02,-,R0,R01-02 規準缺 when 即拒絕（RQ-013）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-03,-,R0,R01-03 all/any 短路不得藏住無效子條件（RQ-013）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-04,-,R0,R01-04 安全規準不得用可被覆寫的 flag；改用 ever 後，覆寫也無法洗掉重大錯誤（RQ-012）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-05,-,R0,R01-05 動作代碼須全病例唯一（RQ-015）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-06,-,R0,R01-06 重播的動作序列必須是字串陣列,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-07,-,R0,R01-07 validateRules 對非陣列回傳錯誤而不拋例外,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-08,-,R0,R01-08 計分不信任呼叫端狀態：偽造的終點狀態以重播結果為準,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-09,-,R0,R01-09 畸形病例以受控錯誤回報，不拋例外（RQ-014）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-10,-,R0,R01-10 requires 指向不存在的動作即拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R01-11,-,R0,R01-11 rulesFromCase：必要項為「其一即可」、重大錯誤為選了即觸發,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 S5-01,S5,R0,S5-01 合法病例：可達狀態圖無錯誤、所有節點可達、至少一個終點,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 S5-02,S5,R0,S5-02 未知 action 被拒絕且不前進,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 S5-03,S5,R0,S5-03 非法順序（requires 未滿足）明示錯誤，不默默回上一節點,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
@@ -37,6 +48,18 @@ GAS-02,S7,R0,GAS-02 共用核心三份逐位元相同（engine／docs／gas）,P
 GAS-03,S7,R0,GAS-03 同一輸入在瀏覽器版與 Apps Script 版核心得到相同結果,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 GAS-04,S7,R0,GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本不符、尚未開放的 R1 動作,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 GAS-05,S7,R0,GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-01,-,R0,R1-01 預設關閉：publicInfo 顯示未開放，登入與 challenge 一律拒絕，不寫入任何列,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-02,-,R0,R1-02 病例核准：同一人兼兩角色、審查人＝作者、審查人＝平台負責人一律拒絕,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-03,-,R0,R1-03 核准後內容被改動即不提供（版本指紋），且不納入發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-04,-,R0,R1-04 全部條件成立才開放；任一條件撤回即關閉,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-05,-,R0,R1-05 未同意或無有效邀請碼：拒絕且不建立人員列；錯碼 5 次即限流,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-06,-,R0,R1-06 有效邀請碼一次性兌換；email 不寫入任何分頁；同碼他人不能再用；老使用者免碼,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-07,-,R0,R1-07 練習：病例不含內部欄位；伺服器重播計分；偽造動作拒絕；重送不重複；每日上限,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-08,-,R0,R1-08 工作階段：閒置逾時、auth_epoch 遞增、登出、撤銷邀請碼即停用,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-09,-,R0,R1-09 匯出不含 email；刪除後人員、嘗試、工作階段皆清空，稽核不留 person_id,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-10,-,R0,R1-10 保存期限：最後使用超過 365 日的使用者與 30 日前的登入紀錄被清除,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-11,-,R0,R1-11 型態混淆與舊 iat（RQ-004、RQ-006）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+R1-12,-,R0,R1-12 邀請碼產生與正規化,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 S1-01,S1,R0,S1-01 實際控制台資料通過全部完整性檢查；數量 15／143／8／34／55／55,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 S1-02,S1,R0,S1-02 里程碑編號重複 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 S1-03,S1,R0,S1-03 里程碑能力代碼錯誤 → 拒發布,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
@@ -86,30 +109,46 @@ S8-KB-03,S8,R0,S8-KB-03 第一個 Tab 為「跳到主要內容」,PASS,qa/s8_ui_
 S8-KB-04,S8,R0,S8-KB-04 核心按鈕目標尺寸 ≥ 44×44 px,PASS,qa/s8_ui_results.json,ok,public_catalog 3edd6037,WORKTREE
 S8-PRIV-01,S8,R0,S8-PRIV-01 瀏覽全部畫面後 localStorage／sessionStorage／IndexedDB／Cookie 皆為空,PASS,qa/s8_ui_results.json,"{""ls"":0,""ss"":0,""cookie"":"""",""idb"":0}",public_catalog 3edd6037,WORKTREE
 S8-A11Y-01,S8,R0,S8-A11Y-01 axe-core WCAG 2.2 A/AA 自動規則 0 違規（8 畫面 × 2 寬度）,PASS,qa/s8_ui_results.json,0,public_catalog 3edd6037,WORKTREE
-S8-PERF-01,S8,R0,S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）,PASS,qa/s8_ui_results.json,1244 ms,public_catalog 3edd6037,WORKTREE
+S8-PERF-01,S8,R0,S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）,PASS,qa/s8_ui_results.json,1220 ms,public_catalog 3edd6037,WORKTREE
 S8-PERF-02,S8,R0,S8-PERF-02 實驗室 CLS ≤ 0.1,PASS,qa/s8_ui_results.json,0,public_catalog 3edd6037,WORKTREE
-S8-PERF-03,S8,R0,S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）,PASS,qa/s8_ui_results.json,66.7 KiB,public_catalog 3edd6037,WORKTREE
+S8-PERF-03,S8,R0,S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）,PASS,qa/s8_ui_results.json,90.5 KiB,public_catalog 3edd6037,WORKTREE
 S8-NT,S8,R0,INP（需真實互動，實驗室無法代表）,NOT_TESTED,,需真人或實機,,WORKTREE
 S8-NT,S8,R0,實際使用數據（field）LCP／INP／CLS,NOT_TESTED,,需真人或實機,,WORKTREE
 S8-NT,S8,R0,螢幕報讀器實機（NVDA／VoiceOver）,NOT_TESTED,,需真人或實機,,WORKTREE
 S8-NT,S8,R0,真人試玩（H2 手冊附觀察表）,NOT_TESTED,,需真人或實機,,WORKTREE
 S8-NT,S8,R0,Safari／iOS／Android 實機,NOT_TESTED,,需真人或實機,,WORKTREE
-MOCK-MIG-01,S10,R0,LOCAL_MOCK：MOCK-MIG-01 GAS 遷移無錯誤,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":6,""update_setting"":4,""add_setting"":22,""remove_example_row"":2}",public_catalog 3edd6037,WORKTREE
-MOCK-MIG-02,S10,R0,LOCAL_MOCK：MOCK-MIG-02 GAS 試跑與執行的變更數相同,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":6,""update_setting"":4,""add_setting"":22,""remove_example_row"":2}",public_catalog 3edd6037,WORKTREE
+MOCK-MIG-01,S10,R0,LOCAL_MOCK：MOCK-MIG-01 GAS 遷移無錯誤,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":7,""update_setting"":4,""add_setting"":32,""remove_example_row"":2}",public_catalog 3edd6037,WORKTREE
+MOCK-MIG-02,S10,R0,LOCAL_MOCK：MOCK-MIG-02 GAS 試跑與執行的變更數相同,PASS,qa/h1_local_mock_results.json,"{""append_row"":6,""add_column"":192,""add_sheet"":7,""update_setting"":4,""add_setting"":32,""remove_example_row"":2}",public_catalog 3edd6037,WORKTREE
 MOCK-MIG-03,S10,R0,LOCAL_MOCK：MOCK-MIG-03 GAS 重跑零變更,PASS,qa/h1_local_mock_results.json,0,public_catalog 3edd6037,WORKTREE
-MOCK-MIG-04,S10,R0,LOCAL_MOCK：MOCK-MIG-04 GAS 與 Python 遷移後分頁集合相同,PASS,qa/h1_local_mock_results.json,31 vs 31,public_catalog 3edd6037,WORKTREE
+MOCK-MIG-04,S10,R0,LOCAL_MOCK：MOCK-MIG-04 GAS 與 Python 遷移後分頁集合相同,PASS,qa/h1_local_mock_results.json,32 vs 32,public_catalog 3edd6037,WORKTREE
 MOCK-MIG-05,S10,R0,LOCAL_MOCK：MOCK-MIG-05 GAS 與 Python 遷移後每張分頁表頭逐欄相同,PASS,qa/h1_local_mock_results.json,31 張全同,public_catalog 3edd6037,WORKTREE
-MOCK-MIG-06,S10,R0,LOCAL_MOCK：MOCK-MIG-06 GAS 與 Python 遷移後設定值相同,PASS,qa/h1_local_mock_results.json,34 項全同,public_catalog 3edd6037,WORKTREE
-MOCK-VER-01,S10,R0,LOCAL_MOCK：MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS,PASS,qa/h1_local_mock_results.json,65 項,public_catalog 3edd6037,WORKTREE
+MOCK-MIG-06,S10,R0,LOCAL_MOCK：MOCK-MIG-06 GAS 與 Python 遷移後設定值相同,PASS,qa/h1_local_mock_results.json,44 項全同,public_catalog 3edd6037,WORKTREE
+MOCK-VER-01,S10,R0,LOCAL_MOCK：MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS,PASS,qa/h1_local_mock_results.json,76 項,public_catalog 3edd6037,WORKTREE
 MOCK-VER-02,S10,R0,LOCAL_MOCK：MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json,PASS,qa/h1_local_mock_results.json,3edd6037 vs 3edd6037,public_catalog 3edd6037,WORKTREE
-MOCK-API-01,S7,R0,LOCAL_MOCK：MOCK-API-01 doGet 健康檢查不含秘密,PASS,qa/h1_local_mock_results.json,"{""ok"":true,""data"":{""service"":""pharmaquest"",""api_version"":""1"",""release"":""R0""},""error"":null,""request_id"":null,""api_version"":""1""}",public_catalog 3edd6037,WORKTREE
+MOCK-API-01,S7,R0,LOCAL_MOCK：MOCK-API-01 doGet 健康檢查不含秘密,PASS,qa/h1_local_mock_results.json,"{""ok"":true,""data"":{""service"":""pharmaquest"",""api_version"":""1"",""release"":""R1"",""build"":""6bfe0516f3d2""},""error"":null,""request_id"":null,""api_version"":""1""}",public_catalog 3edd6037,WORKTREE
 MOCK-UI-01,S7,R0,LOCAL_MOCK：MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）,PASS,qa/h1_local_mock_results.json,30 項 PASS,public_catalog 3edd6037,WORKTREE
 MOCK-UI-02,S7,R0,LOCAL_MOCK：MOCK-UI-02 回報內容不含後端網址、授權碼、密鑰、sub 或 email,PASS,qa/h1_local_mock_results.json,scan,public_catalog 3edd6037,WORKTREE
 MOCK-UI-03,S7,R0,LOCAL_MOCK：MOCK-UI-03 頁面無主控台錯誤,PASS,qa/h1_local_mock_results.json,,public_catalog 3edd6037,WORKTREE
 MOCK-PRIV-01,S7,R0,LOCAL_MOCK：MOCK-PRIV-01 探針未寫入人員分頁,PASS,qa/h1_local_mock_results.json,1,public_catalog 3edd6037,WORKTREE
 MOCK-PRIV-02,S7,R0,LOCAL_MOCK：MOCK-PRIV-02 工作階段分頁只有 challenge 列，且無 sub／email,PASS,qa/h1_local_mock_results.json,3 列,public_catalog 3edd6037,WORKTREE
-MIG-PY-VERIFY,S10,R0,Python 離線遷移結構驗證 87 項,PASS,qa/migration_verify.json,,template sha256 b46738389a7e,WORKTREE
-M1,META,R0,突變測試 M1 守衛恆真：10 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+LEARN-01,-,R0,LOCAL_MOCK 學員頁：LEARN-01 未簽核前顯示「尚未開放」且無登入按鈕,PASS,qa/learn_ui_results.json,練習功能尚未開放,public_catalog 3edd6037,WORKTREE
+LEARN-02,-,R0,LOCAL_MOCK 學員頁：LEARN-02 登入前先顯示告知書（含聯絡信箱與第 2 版）,PASS,qa/learn_ui_results.json,1008 字,public_catalog 3edd6037,WORKTREE
+LEARN-A11Y-01,-,R0,LOCAL_MOCK 學員頁：LEARN-A11Y-01 登入頁 axe 0 違規,PASS,qa/learn_ui_results.json,0 違規,public_catalog 3edd6037,WORKTREE
+LEARN-03,-,R0,LOCAL_MOCK 學員頁：LEARN-03 未勾同意時拒絕並提示,PASS,qa/learn_ui_results.json,請先勾選「我已閱讀並同意」再登入。,public_catalog 3edd6037,WORKTREE
+LEARN-04,-,R0,LOCAL_MOCK 學員頁：LEARN-04 拒絕時未建立人員紀錄,PASS,qa/learn_ui_results.json,,public_catalog 3edd6037,WORKTREE
+LEARN-05,-,R0,LOCAL_MOCK 學員頁：LEARN-05 同意＋邀請碼登入成功並列出已發布病例,PASS,qa/learn_ui_results.json,,public_catalog 3edd6037,WORKTREE
+LEARN-A11Y-02,-,R0,LOCAL_MOCK 學員頁：LEARN-A11Y-02 我的練習 axe 0 違規,PASS,qa/learn_ui_results.json,0 違規,public_catalog 3edd6037,WORKTREE
+LEARN-06,-,R0,LOCAL_MOCK 學員頁：LEARN-06 完成後由伺服器計分顯示「完成全部必要行動」,PASS,qa/learn_ui_results.json,結果：完成全部必要行動,public_catalog 3edd6037,WORKTREE
+LEARN-07,-,R0,LOCAL_MOCK 學員頁：LEARN-07 嘗試紀錄 1 筆、狀態 PASS,PASS,qa/learn_ui_results.json,,public_catalog 3edd6037,WORKTREE
+LEARN-A11Y-03,-,R0,LOCAL_MOCK 學員頁：LEARN-A11Y-03 結果頁 axe 0 違規,PASS,qa/learn_ui_results.json,0 違規,public_catalog 3edd6037,WORKTREE
+LEARN-08,-,R0,LOCAL_MOCK 學員頁：LEARN-08 匯出檔含學習紀錄與免責聲明、不含 email,PASS,qa/learn_ui_results.json,1082 位元組,public_catalog 3edd6037,WORKTREE
+LEARN-09,-,R0,LOCAL_MOCK 學員頁：LEARN-09 刪除後人員與嘗試清空,PASS,qa/learn_ui_results.json,,public_catalog 3edd6037,WORKTREE
+LEARN-10,-,R0,LOCAL_MOCK 學員頁：LEARN-10 個人相關分頁皆無 email 或 Google sub 原值,PASS,qa/learn_ui_results.json,,public_catalog 3edd6037,WORKTREE
+LEARN-11,-,R0,LOCAL_MOCK 學員頁：LEARN-11 前後端版本不一致時暫停登入（RQ-061）,PASS,qa/learn_ui_results.json,系統更新中,public_catalog 3edd6037,WORKTREE
+LEARN-12,-,R0,LOCAL_MOCK 學員頁：LEARN-12 頁面無主控台錯誤,PASS,qa/learn_ui_results.json,,public_catalog 3edd6037,WORKTREE
+LEARN-13,-,R0,LOCAL_MOCK 學員頁：LEARN-13 正式 CSP 下可連後端（不繞過 CSP）,PASS,qa/learn_ui_results.json,登入練習,public_catalog 3edd6037,WORKTREE
+MIG-PY-VERIFY,S10,R0,Python 離線遷移結構驗證 98 項,PASS,qa/migration_verify.json,,template sha256 b46738389a7e,WORKTREE
+M1,META,R0,突變測試 M1 守衛恆真：7 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
 M2,META,R0,突變測試 M2 重大錯誤可被抵銷：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
 M3,META,R0,突變測試 M3 死路不報錯：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
 M4,META,R0,突變測試 M4 版本不檢查：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
@@ -117,9 +156,15 @@ M5,META,R0,突變測試 M5 Level 分布不檢查：1 項測試轉為失敗,PASS,
 M6,META,R0,突變測試 M6 洩漏偵測失效：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
 M7,META,R0,突變測試 M7 nonce 不檢查：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
 M8,META,R0,突變測試 M8 已用 state 可重用：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
-M9,META,R0,突變測試 M9 瀏覽器版核心與 GAS 版不一致：3 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+File,META,R0,"突變測試 File ""<stdin>"", line 4, in <module>",,qa/mutation_check.txt,,,WORKTREE
+M9,META,R0,突變測試 M9 瀏覽器版核心與 GAS 版不一致：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+M10,META,R0,突變測試 M10 上線閘門恆開：2 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+M11,META,R0,突變測試 M11 審查人可兼作者：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+M12,META,R0,突變測試 M12 邀請碼可重複使用：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+M13,META,R0,突變測試 M13 閒置不逾時：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
+M14,META,R0,突變測試 M14 計分信任呼叫端狀態：1 項測試轉為失敗,PASS,qa/mutation_check.txt,,,WORKTREE
 APPB-PDF,S8,R0,附件 B 與簽核單 PDF 逐字比對,PASS,qa/appendix_b_check.json,PDF sha256 cefe27ca90ce,,WORKTREE
-SCAN-REPO,S1,R0,公開儲存庫洩漏掃描（65 檔、608 段禁止文字、16 個藥名）,PASS,qa/public_repo_scan.json,0 筆發現,,WORKTREE
+SCAN-REPO,S1,R0,公開儲存庫洩漏掃描（81 檔、608 段禁止文字、16 個藥名）,PASS,qa/public_repo_scan.json,0 筆發現,,WORKTREE
 SCAN-HIST-01,S1,R0.1,Git 歷史秘密掃描（12 個提交）,PASS,qa/history_scan.json,無須輪替,,WORKTREE
 SIGNOFF-A1,S7,R0.1,簽核動作：SIGNOFF-A1,NOT_TESTED,qa/signoff_actions.json,待平台負責人將 h1_probe_enabled 改為 FALSE；驗收：以私人測試頁呼叫 authChallenge 應回 ERR_NOT_AVAILABLE（程式實際錯誤碼；RQ-073 原寫 ERR_DISABLED 為誤植，已更正），並比對關閉前後「工作階段」列數與執行紀錄,,WORKTREE
 SIGNOFF-A2-404,S7,R0.1,簽核動作：SIGNOFF-A2-404,NOT_TESTED,qa/signoff_actions.json,推送後以無痕視窗開啟 /pharmaquest/connect.html 與 /pharmaquest/assets/connect.js 應為 404；本工作環境無法連線 github.io，須人工確認,,WORKTREE

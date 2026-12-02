@@ -1,9 +1,13 @@
 /** @OnlyCurrentDoc */
 // 藥師里程島 後端單檔（由 tools/build.mjs 自 gas/*.gs 依序合併產生；請勿手改，改 gas/ 後重新建置）
 
+// ===== Build.gs =====
+// 由 tools/build.mjs 產生；請勿手改。
+var PQ_BUILD_SHA = '6bfe0516f3d2';
+
 // ===== Schema.gs =====
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: 48c68d6238bfac2f4f11a5b31e2514bc75bd42aa02a385545af8549f833fd566
+// schema sha256: c5042afed76bace041e6d76356821c90eddde3f1d570b98565b4add9591b336c
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -423,6 +427,22 @@ var PQ_SCHEMA = {
         "資格說明",
         "啟用狀態"
       ]
+    },
+    "邀請碼": {
+      "writer": "system",
+      "columns": [
+        "code_id",
+        "code_fingerprint",
+        "發放對象",
+        "發放人",
+        "issued_at",
+        "expires_at",
+        "status",
+        "redeemed_at",
+        "bound_person_id",
+        "revoked_at",
+        "revoke_reason"
+      ]
     }
   },
   "settings": {
@@ -556,8 +576,58 @@ var PQ_SCHEMA = {
       },
       {
         "key": "h1_probe_enabled",
-        "value": "TRUE",
-        "note": "H1 連通與登入探針開關；H1 通過並回報後改為 FALSE"
+        "value": "FALSE",
+        "note": "H1 連通與登入探針開關；H1 已於 2026-12-01 通過，預設 FALSE。重測時暫開、測完立即關閉"
+      },
+      {
+        "key": "platform_owner_name",
+        "value": "",
+        "note": "平台負責人姓名（C1；主任書面任命後填）；病例發布者，不得兼任審查人【待填，擋上線】"
+      },
+      {
+        "key": "backup_admin_name",
+        "value": "",
+        "note": "備援管理者姓名（C2）；不得為平台負責人本人【待填，擋上線】"
+      },
+      {
+        "key": "storage_approval_ref",
+        "value": "",
+        "note": "院方同意資料存放於 Google 雲端之書面文號或日期（C6）【待填，擋上線】"
+      },
+      {
+        "key": "golive_approved_by",
+        "value": "",
+        "note": "「可否開放登入」核准人（藥劑科主任＋院方個資窗口，C13）【待填，擋上線】"
+      },
+      {
+        "key": "golive_approved_at",
+        "value": "",
+        "note": "核准日期 YYYY-MM-DD（C13）【待填，擋上線】"
+      },
+      {
+        "key": "org_code",
+        "value": "TYGH",
+        "note": "機構代碼（人員分頁）"
+      },
+      {
+        "key": "invite_code_length",
+        "value": "12",
+        "note": "邀請碼長度（Crockford Base32，12 碼＝60 位元；可改 26 碼＝130 位元）"
+      },
+      {
+        "key": "invite_valid_days",
+        "value": "30",
+        "note": "邀請碼有效天數（B1）"
+      },
+      {
+        "key": "invite_fail_limit_per_account",
+        "value": "5",
+        "note": "同一帳號 1 小時內邀請碼輸入錯誤上限（B1）"
+      },
+      {
+        "key": "invite_fail_limit_global",
+        "value": "50",
+        "note": "全平台 1 小時內邀請碼輸入錯誤上限，超過即暫停兌換（B1）"
       }
     ]
   },
@@ -636,7 +706,7 @@ var PQ_SCHEMA = {
 (function (root) {
   'use strict';
 
-  var ENGINE_VERSION = '0.1.0';
+  var ENGINE_VERSION = '0.2.0';
   var DEFAULT_MAX_STEPS = 200;
   var DEFAULT_MAX_VISITS = 5;
   var DEFAULT_MAX_STATES = 20000;
@@ -661,7 +731,9 @@ var PQ_SCHEMA = {
     NO_TERMINAL_REACHABLE: 'NO_TERMINAL_REACHABLE',
     STATE_SPACE_EXCEEDED: 'STATE_SPACE_EXCEEDED',
     UNKNOWN_GUARD: 'UNKNOWN_GUARD',
-    RULE_SCHEMA: 'RULE_SCHEMA'
+    RULE_SCHEMA: 'RULE_SCHEMA',
+    NO_REQUIRED_RULE: 'NO_REQUIRED_RULE',
+    NON_MONOTONIC_SAFETY: 'NON_MONOTONIC_SAFETY'
   };
 
   /* ---------- 小工具：純函式、無環境相依 ---------- */
@@ -694,7 +766,10 @@ var PQ_SCHEMA = {
 
   /* ---------- 守衛條件 ---------- */
 
-  // 語法：true | {all:[g]} | {any:[g]} | {not:g} | {flag:k, eq:v} | {done:actionId} | {visited:node, min:n}
+  // 語法：true | {all:[g]} | {any:[g]} | {not:g} | {flag:k, eq:v} | {ever:k, eq:v} | {done:actionId} | {visited:node, min:n}
+  // flag 看「目前值」（可被後續動作覆寫）；ever 看「曾經出現過的值」（單調，不可被覆寫，安全規準只能用 ever／done／visited）。
+  function everKey(k, v) { return k + '=' + canonical(v); }
+
   function evalGuard(g, state) {
     if (g === undefined || g === null || g === true) return true;
     if (g === false) return false;
@@ -706,14 +781,40 @@ var PQ_SCHEMA = {
       var v = Object.prototype.hasOwnProperty.call(state.flags, g.flag) ? state.flags[g.flag] : null;
       return Object.prototype.hasOwnProperty.call(g, 'eq') ? v === g.eq : v === true;
     }
+    if (typeof g.ever === 'string') return !!(state.ever || {})[everKey(g.ever, Object.prototype.hasOwnProperty.call(g, 'eq') ? g.eq : true)];
     if (typeof g.done === 'string') return state.done.indexOf(g.done) >= 0;
     if (typeof g.visited === 'string') return (state.visits[g.visited] || 0) >= (g.min || 1);
     throw new Error(ERR.UNKNOWN_GUARD);
   }
 
-  function checkGuardSyntax(g, path, errors) {
-    try { evalGuard(g, { flags: {}, done: [], visits: {} }); }
-    catch (e) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); }
+  function isPrim(v) { return v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0; }
+
+  // 逐節點檢查語法，不以「執行一次」代替（避免 any/all 短路藏住無效子條件）。
+  // opts.monotonic：只允許單調條件（done、visited、ever 及其 all/any/not 組合），供安全規準使用。
+  function checkGuardSyntax(g, path, errors, opts) {
+    opts = opts || {};
+    if (g === undefined || g === null) { if (opts.required) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':missing' }); return; }
+    if (g === true || g === false) return;
+    if (!isObj(g)) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }
+    var keys = Object.keys(g);
+    var form = ['all', 'any', 'not', 'flag', 'ever', 'done', 'visited'].filter(function (k) { return keys.indexOf(k) >= 0; });
+    if (form.length !== 1) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }
+    var f = form[0];
+    var allowed = { all: ['all'], any: ['any'], not: ['not'], flag: ['flag', 'eq'], ever: ['ever', 'eq'], done: ['done'], visited: ['visited', 'min'] }[f];
+    if (keys.some(function (k) { return allowed.indexOf(k) < 0; })) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }
+    if (f === 'all' || f === 'any') {
+      if (!Array.isArray(g[f]) || !g[f].length) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f }); return; }
+      g[f].forEach(function (x, i) {
+        if (x === undefined || x === null) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f + '[' + i + ']' }); return; }
+        checkGuardSyntax(x, path + ':' + f + '[' + i + ']', errors, { monotonic: opts.monotonic, required: true });
+      });
+      return;
+    }
+    if (f === 'not') { checkGuardSyntax(g.not, path + ':not', errors, { monotonic: opts.monotonic, required: true }); return; }
+    if (typeof g[f] !== 'string' || !g[f]) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f }); return; }
+    if ((f === 'flag' || f === 'ever') && Object.prototype.hasOwnProperty.call(g, 'eq') && !isPrim(g.eq)) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':eq' });
+    if (f === 'visited' && Object.prototype.hasOwnProperty.call(g, 'min') && !(Number.isInteger(g.min) && g.min >= 1)) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':min' });
+    if (f === 'flag' && opts.monotonic) errors.push({ code: ERR.NON_MONOTONIC_SAFETY, at: path });
   }
 
   /* ---------- 病例結構 ---------- */
@@ -734,11 +835,15 @@ var PQ_SCHEMA = {
     var start = initialNodeId(caseDef);
     var visits = {};
     visits[start] = 1;
+    var flags = clone(caseDef.flags_init || {});
+    var ever = {};
+    Object.keys(flags).forEach(function (k) { ever[everKey(k, flags[k])] = true; });
     return {
       case_id: caseDef.case_id,
       case_version: caseDef.version,
       node: start,
-      flags: clone(caseDef.flags_init || {}),
+      flags: flags,
+      ever: ever,
       done: [],
       visits: visits,
       steps: 0,
@@ -793,7 +898,8 @@ var PQ_SCHEMA = {
     if (state.steps + 1 > maxSteps) return fail(ERR.STEP_LIMIT, { max_steps: maxSteps });
 
     var s = clone(state);
-    if (action.set) Object.keys(action.set).forEach(function (k) { s.flags[k] = action.set[k]; });
+    if (!s.ever) s.ever = {};
+    if (action.set) Object.keys(action.set).forEach(function (k) { s.flags[k] = action.set[k]; s.ever[everKey(k, action.set[k])] = true; });
     if (s.done.indexOf(actionId) < 0) s.done.push(actionId);
     var r = resolveNext(action, s);
     if (!r.ok) return r;
@@ -816,8 +922,9 @@ var PQ_SCHEMA = {
     if (trace.case_version !== caseDef.version) {
       return fail(ERR.VERSION_MISMATCH, { expected: caseDef.version, got: trace.case_version });
     }
+    if (!Array.isArray(trace.actions) || trace.actions.some(function (a) { return typeof a !== 'string'; })) return fail(ERR.SCHEMA, { reason: 'actions' });
     var s = initState(caseDef);
-    var acts = trace.actions || [];
+    var acts = trace.actions;
     for (var i = 0; i < acts.length; i++) {
       var r = step(caseDef, s, acts[i]);
       if (!r.ok) { r.error.at_index = i; return r; }
@@ -837,7 +944,7 @@ var PQ_SCHEMA = {
   }
 
   function stateKey(s) {
-    return canonical({ n: s.node, f: s.flags, d: s.done.slice().sort(), v: s.visits });
+    return canonical({ n: s.node, f: s.flags, e: Object.keys(s.ever || {}).sort(), d: s.done.slice().sort(), v: s.visits });
   }
 
   /* ---------- 靜態驗證：可達狀態圖 ---------- */
@@ -849,15 +956,27 @@ var PQ_SCHEMA = {
     ['case_id', 'version', 'nodes'].forEach(function (k) {
       if (caseDef[k] === undefined) errors.push({ code: ERR.SCHEMA, at: k });
     });
-    var nodes = caseDef.nodes || [];
+    if (!Array.isArray(caseDef.nodes) || !caseDef.nodes.length) return { ok: false, errors: errors.concat([{ code: ERR.SCHEMA, at: 'nodes' }]), stats: {} };
+    var nodes = caseDef.nodes;
     var ids = {};
+    var aids = {};   // 動作代碼全病例唯一：done 為全域事件，跨節點同代碼會混淆證據
+    var shapeOk = true;
     nodes.forEach(function (n, i) {
-      if (!n || typeof n.id !== 'string') { errors.push({ code: ERR.SCHEMA, at: 'nodes[' + i + ']' }); return; }
+      if (!isObj(n) || typeof n.id !== 'string' || !n.id) { errors.push({ code: ERR.SCHEMA, at: 'nodes[' + i + ']' }); shapeOk = false; return; }
+      if (n.actions !== undefined && !Array.isArray(n.actions)) { errors.push({ code: ERR.SCHEMA, at: 'node:' + n.id + ':actions' }); shapeOk = false; return; }
+      (n.actions || []).forEach(function (a, j) {
+        if (!isObj(a) || typeof a.id !== 'string' || !a.id) { errors.push({ code: ERR.SCHEMA, at: 'node:' + n.id + ':actions[' + j + ']' }); shapeOk = false; }
+        else if (a.requires !== undefined && (!Array.isArray(a.requires) || a.requires.some(function (x) { return typeof x !== 'string'; }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':requires' }); shapeOk = false; }
+        else if (a.branches !== undefined && (!Array.isArray(a.branches) || a.branches.some(function (b) { return !isObj(b) || typeof b.next !== 'string'; }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':branches' }); shapeOk = false; }
+        else if (a.set !== undefined && (!isObj(a.set) || Object.keys(a.set).some(function (k) { return !isPrim(a.set[k]); }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':set' }); shapeOk = false; }
+      });
+    });
+    if (!shapeOk) return { ok: false, errors: errors, stats: {} };
+    nodes.forEach(function (n) {
       if (ids[n.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'node:' + n.id });
       ids[n.id] = true;
-      var aids = {};
       (n.actions || []).forEach(function (a) {
-        if (aids[a.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'action:' + n.id + '/' + a.id });
+        if (aids[a.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'action:' + a.id });
         aids[a.id] = true;
         checkGuardSyntax(a.guard, n.id + '/' + a.id, errors);
         if (typeof a.next !== 'string' && !Array.isArray(a.branches)) errors.push({ code: ERR.SCHEMA, at: 'action:' + n.id + '/' + a.id + ':next' });
@@ -866,6 +985,7 @@ var PQ_SCHEMA = {
         targets.forEach(function (t) { if (!ids[t] && !nodes.some(function (m) { return m && m.id === t; })) errors.push({ code: ERR.UNKNOWN_NODE, at: n.id + '/' + a.id + '->' + t }); });
       });
     });
+    nodes.forEach(function (n) { (n.actions || []).forEach(function (a) { (a.requires || []).forEach(function (q) { if (!aids[q]) errors.push({ code: ERR.UNKNOWN_ACTION, at: 'action:' + a.id + ':requires:' + q }); }); }); });
     var start = initialNodeId(caseDef);
     if (!start || !ids[start]) errors.push({ code: ERR.UNKNOWN_NODE, at: 'initial:' + start });
     if (errors.length) return { ok: false, errors: errors, stats: {} };
@@ -930,27 +1050,52 @@ var PQ_SCHEMA = {
 
   // rule: {rule_id, version, kind: required|safety|acceptable, when: guard, critical?: bool}
   // 重大錯誤（safety 且 critical）觸發即未通過，不可被任何其他項目抵銷（簽核 3-3）。
+  // 規準至少要有一條必要項（沒有評量規準就不能判 PASS）；每條都必須有 when；安全規準只能用單調條件。
   function validateRules(rules) {
     var errors = [];
+    if (!Array.isArray(rules)) return { ok: false, errors: [{ code: ERR.RULE_SCHEMA, at: 'rules' }] };
     var keys = {};
-    (rules || []).forEach(function (r, i) {
-      if (!r || !r.rule_id || r.version === undefined || ['required', 'safety', 'acceptable'].indexOf(r.kind) < 0) {
+    var required = 0;
+    rules.forEach(function (r, i) {
+      if (!isObj(r) || typeof r.rule_id !== 'string' || !r.rule_id || r.version === undefined || ['required', 'safety', 'acceptable'].indexOf(r.kind) < 0) {
         errors.push({ code: ERR.RULE_SCHEMA, at: 'rules[' + i + ']' }); return;
       }
       var key = r.rule_id + '@' + r.version;
       if (keys[key]) errors.push({ code: ERR.DUPLICATE_ID, at: 'rule:' + key });
       keys[key] = true;
-      checkGuardSyntax(r.when, 'rule:' + key, errors);
+      if (r.kind === 'required') required++;
+      checkGuardSyntax(r.when, 'rule:' + key, errors, { required: true, monotonic: r.kind === 'safety' });
     });
+    if (!required) errors.push({ code: ERR.NO_REQUIRED_RULE, at: 'rules' });
     return { ok: errors.length === 0, errors: errors };
   }
 
-  function scoreAttempt(caseDef, rules, finalState) {
+  // 病例 JSON 的 rules（required：每組為「做到其中之一」的動作代碼；critical：選了即重大錯誤的動作代碼）轉為引擎規準。
+  // 瀏覽器、後端、審查預覽共用此函式，避免三處各自轉換。
+  function rulesFromCase(c) {
+    var src = (c && c.rules) || {};
+    var out = [];
+    (src.required || []).forEach(function (g, i) {
+      var list = Array.isArray(g) ? g : [g];
+      out.push({ rule_id: 'REQ' + (i + 1), version: 1, kind: 'required', when: list.length === 1 ? { done: list[0] } : { any: list.map(function (a) { return { done: a }; }) } });
+    });
+    (src.critical || []).forEach(function (a, i) {
+      var list = Array.isArray(a) ? a : [a];
+      out.push({ rule_id: 'CRIT' + (i + 1), version: 1, kind: 'safety', critical: true, when: list.length === 1 ? { done: list[0] } : { any: list.map(function (x) { return { done: x }; }) } });
+    });
+    return out;
+  }
+
+  // 不信任呼叫端給的狀態本體：一律以其動作序列從頭重播，以重播結果計分。
+  function scoreAttempt(caseDef, rules, given) {
     var v = validateRules(rules);
     if (!v.ok) return { ok: false, error: { code: ERR.RULE_SCHEMA, detail: v.errors } };
-    if (finalState.case_id !== caseDef.case_id || finalState.case_version !== caseDef.version) {
+    if (!isObj(given) || given.case_id !== caseDef.case_id || given.case_version !== caseDef.version) {
       return fail(ERR.VERSION_MISMATCH, {});
     }
+    var rp = replay(caseDef, { case_id: given.case_id, case_version: given.case_version, actions: given.actions });
+    if (!rp.ok) return rp;
+    var finalState = rp.state;
     var out = { required_passed: [], required_failed: [], critical_triggered: [], safety_triggered: [], acceptable_seen: [] };
     rules.forEach(function (r) {
       var hit = evalGuard(r.when, finalState);
@@ -985,6 +1130,7 @@ var PQ_SCHEMA = {
     stateDigest: stateDigest,
     validateCase: validateCase,
     validateRules: validateRules,
+    rulesFromCase: rulesFromCase,
     scoreAttempt: scoreAttempt
   };
 
@@ -1214,29 +1360,40 @@ var PQAuthCore = (function () {
   var B64URL_43 = /^[A-Za-z0-9_-]{43}$/;           // 32 bytes base64url（Web Crypto 產生）
   var CODE_RE = /^[A-Za-z0-9\/_.\-]{10,512}$/;      // Google 授權碼字元集
   var VERIFIER_RE = /^[A-Za-z0-9\-._~]{43,128}$/;  // RFC 7636
+  var CANONICAL_ISS = 'https://accounts.google.com';
+  var IAT_MAX_AGE_SEC = 600;   // 授權碼剛交換取得的 ID token，簽發時間不得早於 10 分鐘（RQ-006）
+
+  // 型態嚴格：只接受字串，避免陣列等型態經 RegExp.test 隱式轉字串而通過（RQ-004）
+  function str(x, re) { return typeof x === 'string' && re.test(x); }
+  function plainObj(p) { return p !== null && typeof p === 'object' && !Array.isArray(p); }
+
+  // 兩種合法 issuer 拼法正規化為同一值，person_id 才不會因拼法不同而分裂（RQ-005）
+  function canonicalIssuer(iss) { return ISSUERS.indexOf(iss) >= 0 ? CANONICAL_ISS : null; }
 
   function checkChallengeInput(p) {
-    if (!p || typeof p !== 'object') return 'ERR_PAYLOAD';
-    if (!B64URL_43.test(p.state || '')) return 'ERR_STATE_FORMAT';
-    if (!B64URL_43.test(p.nonce || '')) return 'ERR_NONCE_FORMAT';
+    if (!plainObj(p)) return 'ERR_PAYLOAD';
+    if (!str(p.state, B64URL_43)) return 'ERR_STATE_FORMAT';
+    if (!str(p.nonce, B64URL_43)) return 'ERR_NONCE_FORMAT';
     return null;
   }
 
   function checkProbeInput(p) {
-    if (!p || typeof p !== 'object') return 'ERR_PAYLOAD';
-    if (!B64URL_43.test(p.state || '')) return 'ERR_STATE_FORMAT';
-    if (!CODE_RE.test(p.code || '')) return 'ERR_CODE_FORMAT';
-    if (!VERIFIER_RE.test(p.code_verifier || '')) return 'ERR_VERIFIER_FORMAT';
+    if (!plainObj(p)) return 'ERR_PAYLOAD';
+    if (!str(p.state, B64URL_43)) return 'ERR_STATE_FORMAT';
+    if (!str(p.code, CODE_RE)) return 'ERR_CODE_FORMAT';
+    if (!str(p.code_verifier, VERIFIER_RE)) return 'ERR_VERIFIER_FORMAT';
     return null;
   }
 
   // record：工作階段分頁中的一列（物件）。回傳 null 表示可消耗，否則為錯誤碼。
-  function checkChallengeRecord(record, nowMs) {
+  // currentEpoch：設定 auth_epoch；遞增即讓所有尚未完成的 challenge 與工作階段失效（RQ-007）
+  function checkChallengeRecord(record, nowMs, currentEpoch) {
     if (!record) return 'ERR_STATE_UNKNOWN';
     if (record.record_type !== 'challenge') return 'ERR_STATE_UNKNOWN';
     if (record.used_at) return 'ERR_STATE_USED';
     var exp = Date.parse(record.expires_at);
     if (!(exp > nowMs)) return 'ERR_STATE_EXPIRED';
+    if (currentEpoch !== undefined && String(record.auth_epoch) !== String(currentEpoch)) return 'ERR_STATE_EPOCH';
     return null;
   }
 
@@ -1249,14 +1406,15 @@ var PQAuthCore = (function () {
   // claims：ID token payload；expected：{aud, nonce_hash, now_sec, skew_sec}；hashFn：字串→sha256 hex
   function validateClaims(claims, expected, hashFn) {
     var skew = expected.skew_sec === undefined ? 300 : expected.skew_sec;
+    var maxAge = expected.iat_max_age_sec === undefined ? IAT_MAX_AGE_SEC : expected.iat_max_age_sec;
     var now = expected.now_sec;
-    var c = claims || {};
+    var c = plainObj(claims) ? claims : {};
     var checks = {
-      aud: c.aud === expected.aud,
+      aud: typeof c.aud === 'string' && c.aud === expected.aud,
       azp: c.azp === undefined || c.azp === expected.aud,
-      iss: ISSUERS.indexOf(c.iss) >= 0,
+      iss: canonicalIssuer(c.iss) !== null,
       exp: typeof c.exp === 'number' && c.exp + skew > now,
-      iat: typeof c.iat === 'number' && c.iat - skew <= now,
+      iat: typeof c.iat === 'number' && c.iat - skew <= now && c.iat >= now - maxAge - skew,
       nonce: typeof c.nonce === 'string' && hashFn(c.nonce) === expected.nonce_hash,
       sub: typeof c.sub === 'string' && c.sub.length > 0 && c.sub.length <= 255
     };
@@ -1266,6 +1424,7 @@ var PQAuthCore = (function () {
 
   return {
     ISSUERS: ISSUERS,
+    canonicalIssuer: canonicalIssuer,
     checkChallengeInput: checkChallengeInput,
     checkProbeInput: checkProbeInput,
     checkChallengeRecord: checkChallengeRecord,
@@ -1275,9 +1434,140 @@ var PQAuthCore = (function () {
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PQAuthCore;
 
+// ===== LearnerCore.gs =====
+/*
+ * 學員端核心純函式（不呼叫 Apps Script 服務，可在 Node 測試）
+ * - 上線閘門：所有條件都成立才開放登入；任一不成立即 fail-closed。
+ * - 邀請碼：產生、正規化（簽核 B1 丙）。
+ * - 工作階段有效性：絕對 60 分、閒置 30 分、撤銷、auth_epoch。
+ * - 病例核准規則：臨床審查人、教學審查人、作者、平台負責人四者互不相同（簽核 3-1、發布規則、B2）。
+ */
+var PQLearnerCore = (function () {
+  'use strict';
+  // Crockford Base32：不含 I、L、O、U，避免手抄混淆
+  var ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+  function s(x) { return x === undefined || x === null ? '' : String(x).trim(); }
+  function isTrue(x) { return s(x).toUpperCase() === 'TRUE'; }
+  function isFalse(x) { return s(x).toUpperCase() === 'FALSE'; }
+
+  /* ---------- 上線閘門 ---------- */
+  // settings：設定分頁；props：{client_secret:bool, hmac_key:bool}；rel：{release_id, servable_case_count}
+  function gateCheck(settings, props, rel) {
+    var st = settings || {}; var p = props || {}; var r = rel || {};
+    var items = [
+      ['G01', '維護模式已關閉（maintenance_mode＝FALSE）', isFalse(st.maintenance_mode)],
+      ['G02', '免費練習開關已開啟（free_tier_enabled＝TRUE）', isTrue(st.free_tier_enabled)],
+      ['G03', '登入測試開關已關閉（h1_probe_enabled＝FALSE）', isFalse(st.h1_probe_enabled)],
+      ['G04', 'OAuth 用戶端 ID 與用戶端密鑰已設定', !!s(st.oauth_client_id) && !!p.client_secret],
+      ['G05', '帳號代碼金鑰 PERSON_ID_HMAC_KEY 已設定（64 位十六進位）', !!p.hmac_key],
+      ['G06', '告知書聯絡信箱已填（C4）', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s(st.privacy_contact_email))],
+      ['G07', '告知書回覆期限已填（C4）', !!s(st.privacy_reply_workdays)],
+      ['G08', '告知書版本已由個資窗口核定（privacy_approved_version＝privacy_notice_version，C5）', !!s(st.privacy_notice_version) && s(st.privacy_approved_version) === s(st.privacy_notice_version)],
+      ['G09', '雲端存放書面核准文號已填（storage_approval_ref，C6）', !!s(st.storage_approval_ref)],
+      ['G10', '平台負責人姓名已填（platform_owner_name，C1）', !!s(st.platform_owner_name)],
+      ['G11', '備援管理者姓名已填且不同於平台負責人（backup_admin_name，C2）', !!s(st.backup_admin_name) && s(st.backup_admin_name) !== s(st.platform_owner_name)],
+      ['G12', '開放登入核准人與日期已填（golive_approved_by、golive_approved_at，C13）', !!s(st.golive_approved_by) && /^\d{4}-\d{2}-\d{2}$/.test(s(st.golive_approved_at))],
+      ['G13', '已發布練習病例至少 1 份且全部通過雙審與版本指紋（active_release_id）', !!s(st.active_release_id) && s(r.release_id) === s(st.active_release_id) && (r.servable_case_count || 0) >= 1]
+    ];
+    var unmet = items.filter(function (x) { return !x[2]; }).map(function (x) { return { id: x[0], label: x[1] }; });
+    return { open: unmet.length === 0, unmet: unmet, total: items.length };
+  }
+
+  /* ---------- 邀請碼 ---------- */
+  // bytes：0–255 整數陣列（呼叫端以亂數產生）；length：碼長（字元數）
+  function makeInviteCode(bytes, length) {
+    var bits = 0, acc = 0, out = '', i = 0;
+    while (out.length < length) {
+      if (bits < 5) {
+        if (i >= bytes.length) throw new Error('亂數位元組不足');
+        acc = (acc << 8) | (bytes[i++] & 255); bits += 8;
+      }
+      bits -= 5;
+      out += ALPHABET.charAt((acc >> bits) & 31);
+      acc &= (1 << bits) - 1;
+    }
+    return out;
+  }
+
+  function formatInvite(code) { return code.replace(/(.{4})(?=.)/g, '$1-'); }
+
+  // 使用者輸入 → 正規化（大寫、去空白與連字號、O→0、I/L→1）；不合法回 null
+  function normalizeInvite(input, length) {
+    if (typeof input !== 'string' || input.length > 64) return null;
+    var c = input.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (c.length !== length) return null;
+    for (var i = 0; i < c.length; i++) if (ALPHABET.indexOf(c.charAt(i)) < 0) return null;
+    return c;
+  }
+
+  /* ---------- 工作階段 ---------- */
+  function toMs(x) { if (x instanceof Date) return x.getTime(); var t = Date.parse(x); return isNaN(t) ? NaN : t; }
+
+  // rec：工作階段列（record_type＝session）；回傳 null 表示有效，否則錯誤碼
+  function sessionCheck(rec, nowMs, settings) {
+    if (!rec || rec.record_type !== 'session') return 'ERR_SESSION';
+    if (s(rec.revoked_at)) return 'ERR_SESSION_REVOKED';
+    if (String(rec.auth_epoch) !== s(settings.auth_epoch || '1')) return 'ERR_SESSION_REVOKED';
+    var exp = toMs(rec.expires_at);
+    if (!(exp > nowMs)) return 'ERR_SESSION_EXPIRED';
+    var idle = Number(settings.session_idle_minutes || 30) * 60000;
+    var last = toMs(rec.last_seen_at || rec.issued_at);
+    if (!(last + idle > nowMs)) return 'ERR_SESSION_IDLE';
+    return null;
+  }
+
+  /* ---------- 病例核准 ---------- */
+  // x：{author, clinical:{reviewer_id, name, cats, active}, education:{…}, owner}
+  function approvalCheck(x) {
+    var e = [];
+    var c = x.clinical || {}, d = x.education || {};
+    if (!c.reviewer_id || !c.name) e.push('找不到臨床審查人（審查者分頁）');
+    if (!d.reviewer_id || !d.name) e.push('找不到教學審查人（審查者分頁）');
+    if (e.length) return e;
+    if (!c.active) e.push('臨床審查人未啟用');
+    if (!d.active) e.push('教學審查人未啟用');
+    if (s(c.cats).indexOf('臨床') < 0) e.push('臨床審查人的「可擔任審查類別」未含「臨床」');
+    if (s(d.cats).indexOf('教學') < 0) e.push('教學審查人的「可擔任審查類別」未含「教學」');
+    var names = { '臨床審查人': s(c.name), '教學審查人': s(d.name), '作者': s(x.author), '平台負責人': s(x.owner) };
+    if (!names['作者']) e.push('作者必填（決定病例內容或接受修改建議的人）');
+    if (!names['平台負責人']) e.push('設定 platform_owner_name 未填');
+    var keys = Object.keys(names);
+    for (var i = 0; i < keys.length; i++) for (var j = i + 1; j < keys.length; j++) {
+      if (names[keys[i]] && names[keys[i]] === names[keys[j]]) e.push(keys[i] + '與' + keys[j] + '為同一人（' + names[keys[i]] + '）');
+    }
+    if (c.reviewer_id === d.reviewer_id) e.push('臨床與教學審查人為同一 reviewer_id');
+    return e;
+  }
+
+  /* ---------- 其他 ---------- */
+  function ymd(ms) { return new Date(ms + 8 * 3600000).toISOString().slice(0, 10); }   // 臺灣日期
+
+  // 給學員的病例：移除內部欄位
+  var INTERNAL = ['author', 'source_doc', 'review_status', 'status'];
+  function learnerCase(c) {
+    var o = {};
+    Object.keys(c).forEach(function (k) { if (INTERNAL.indexOf(k) < 0) o[k] = c[k]; });
+    return o;
+  }
+
+  return {
+    ALPHABET: ALPHABET,
+    gateCheck: gateCheck,
+    makeInviteCode: makeInviteCode,
+    formatInvite: formatInvite,
+    normalizeInvite: normalizeInvite,
+    sessionCheck: sessionCheck,
+    approvalCheck: approvalCheck,
+    ymd: ymd,
+    learnerCase: learnerCase
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = PQLearnerCore;
+
 // ===== Api.gs =====
 /*
- * 藥師里程島 後端入口（R0 + H1 連通測試）
+ * 藥師里程島 後端入口（R0 公開示範＋R1 學員練習；R1 功能受上線閘門控制，未全部簽核前一律關閉）
  * - doGet：只回健康狀態，不含任何秘密。
  * - doPost：單一 dispatcher；text/plain JSON；固定 envelope；allowlist；大小限制；驗證先於讀寫。
  * 主規格 §6.2；提示詞 §5、§6。
@@ -1297,11 +1587,19 @@ var PQ_ALLOWLIST = ['publicInfo', 'authChallenge', 'login', 'consent', 'logout',
 var PQ_HANDLERS = {
   publicInfo: function (payload, ctx) { return pqPublicInfo_(ctx); },
   authChallenge: function (payload, ctx) { return pqAuthChallenge_(payload, ctx); },
-  authProbe: function (payload, ctx) { return pqAuthProbe_(payload, ctx); }
+  authProbe: function (payload, ctx) { return pqAuthProbe_(payload, ctx); },
+  login: function (payload, ctx) { return pqLogin_(payload, ctx); },
+  logout: function (payload, ctx) { return pqLogout_(payload, ctx); },
+  getBootstrap: function (payload, ctx) { return pqGetBootstrap_(payload, ctx); },
+  getPracticeCase: function (payload, ctx) { return pqGetPracticeCase_(payload, ctx); },
+  submitAttempt: function (payload, ctx) { return pqSubmitAttempt_(payload, ctx); },
+  getProgress: function (payload, ctx) { return pqGetProgress_(payload, ctx); },
+  exportMyData: function (payload, ctx) { return pqExportMyData_(payload, ctx); },
+  deleteMyData: function (payload, ctx) { return pqDeleteMyData_(payload, ctx); }
 };
 
 function doGet() {
-  return pqJson_({ ok: true, data: { service: 'pharmaquest', api_version: PQ_API_VERSION, release: 'R0' }, error: null, request_id: null, api_version: PQ_API_VERSION });
+  return pqJson_({ ok: true, data: { service: 'pharmaquest', api_version: PQ_API_VERSION, release: 'R1', build: PQ_BUILD_SHA }, error: null, request_id: null, api_version: PQ_API_VERSION });
 }
 
 function doPost(e) {
@@ -1393,6 +1691,13 @@ function pqPublicInfo_(ctx) {
   info.maintenance_mode = s.maintenance_mode === 'TRUE';
   info.free_tier_enabled = s.free_tier_enabled === 'TRUE';
   info.summary_display_enabled = s.summary_display_enabled === 'TRUE';
+  info.build = PQ_BUILD_SHA;
+  // 上線閘門：只回是否開放與條件總數，不回未成立項目（細節只在管理選單顯示）
+  var gate = pqGate_(s);
+  info.login_open = gate.open;
+  info.gate_met = gate.total - gate.unmet.length;
+  info.gate_total = gate.total;
+  if (gate.open) info.privacy = { notice_version: s.privacy_notice_version, contact_email: s.privacy_contact_email, reply_workdays: s.privacy_reply_workdays, invite_code_length: Number(s.invite_code_length || 12) };
   info.server_time = new Date().toISOString();
   return info;
 }
@@ -1444,7 +1749,8 @@ function pqSessionsSheet_() {
 
 function pqAuthChallenge_(payload, ctx) {
   var s = ctx.settings;
-  if (!pqProbeEnabled_(s)) return { __error: 'ERR_NOT_AVAILABLE', message: '登入尚未開放' };
+  // H1 探針開啟，或上線閘門全部成立，才發 challenge
+  if (!pqProbeEnabled_(s) && !pqGate_(s).open) return { __error: 'ERR_NOT_AVAILABLE', message: '登入尚未開放' };
   var bad = PQAuthCore.checkChallengeInput(payload);
   if (bad) return { __error: bad, message: '參數格式錯誤' };
   if (!s.oauth_client_id) return { __error: 'ERR_CONFIG', message: '設定分頁缺 oauth_client_id' };
@@ -1490,7 +1796,7 @@ function pqAuthProbe_(payload, ctx) {
     if (rec) {
       ['issued_at', 'expires_at', 'used_at'].forEach(function (k) { if (rec[k] instanceof Date) rec[k] = rec[k].toISOString(); });
     }
-    var why = PQAuthCore.checkChallengeRecord(rec, Date.now());
+    var why = PQAuthCore.checkChallengeRecord(rec, Date.now(), s.auth_epoch || '1');
     if (why) { report.state = why; return { __error: why, message: 'state 無效', data: report }; }
     sh.getRange(rowIdx + 1, hdr.indexOf('used_at') + 1).setValue(new Date().toISOString());
   } finally { lock.releaseLock(); }
@@ -1523,7 +1829,7 @@ function pqAuthProbe_(payload, ctx) {
   report.scopes = String(body.scope || '').split(' ').filter(function (x) { return x; }).sort();
   // 4. person_id 可計算性（只回布林，不回值）
   if (report.config.hmac_key && v.ok) {
-    var sig = Utilities.computeHmacSha256Signature(claims.iss + '|' + claims.sub, hmacKey);
+    var sig = Utilities.computeHmacSha256Signature(PQAuthCore.canonicalIssuer(claims.iss) + '|' + claims.sub, hmacKey);
     report.person_id_computable = sig.length === 32;
   } else report.person_id_computable = false;
   // 權杖立即丟棄，不保存、不記錄
@@ -1560,6 +1866,579 @@ function pqPurgeChallenges_(sh) {
   }
 }
 
+// ===== Learner.gs =====
+/*
+ * 學員端（R1）：登入、告知同意、院內邀請碼、練習、我的資料
+ * - 一律先過上線閘門（PQLearnerCore.gateCheck）；任一條件未成立即回 ERR_NOT_AVAILABLE，不讀寫任何個人資料。
+ * - 未同意告知書或未持有效邀請碼者，不寫入任何紀錄（只消耗一次性 challenge）。
+ * - Google 回傳的 email 只在記憶體中暫態存在，不寫入任何分頁。
+ * - 工作階段權杖只存 SHA-256；絕對 60 分、閒置 30 分；auth_epoch 遞增即全部失效。
+ * - 練習計分以伺服器端重播為準（不信任瀏覽器結果）。
+ */
+var PQ_SESSION_TOKEN_RE = /^[0-9a-f]{64}$/;
+var PQ_IDEM_RE = /^[A-Za-z0-9_-]{8,64}$/;
+var PQ_CASE_KEY_RE = /^[A-Za-z0-9_-]{1,40}@[0-9]{1,6}$/;
+
+/* ---------- 共用：分頁存取 ---------- */
+function pqTbl_(name) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh) throw new Error('缺少分頁 ' + name + '，請先執行遷移');
+  var v = sh.getDataRange().getValues();
+  var hdr = v[0].map(String);
+  return { sh: sh, hdr: hdr, rows: v.slice(1), col: function (h) { var i = hdr.indexOf(h); if (i < 0) throw new Error(name + ' 缺欄位 ' + h); return i; } };
+}
+function pqObj_(t, row) { var o = {}; t.hdr.forEach(function (h, i) { if (h) o[h] = row[i]; }); return o; }
+function pqAppend_(t, obj) { t.sh.appendRow(t.hdr.map(function (h) { return obj[h] === undefined ? '' : obj[h]; })); }
+function pqSetCell_(t, rowIdx0, h, v) { t.sh.getRange(rowIdx0 + 2, t.col(h) + 1).setValue(v); }
+function pqStatusCol_(t) { return t.hdr.filter(function (h) { return h.indexOf('狀態') === 0; })[0]; }
+function pqIso_(x) { return x instanceof Date ? x.toISOString() : String(x || ''); }
+// 試算表會把 YYYY-MM-DD 自動轉為日期；比較前一律正規化回臺灣日期字串
+function pqDay_(x) { return x instanceof Date ? PQLearnerCore.ymd(x.getTime()) : String(x || '').slice(0, 10); }
+
+function pqProps_() {
+  var p = PropertiesService.getScriptProperties();
+  var key = p.getProperty('PERSON_ID_HMAC_KEY') || '';
+  return { secret: p.getProperty('OAUTH_CLIENT_SECRET') || '', hmacKey: key, flags: { client_secret: !!p.getProperty('OAUTH_CLIENT_SECRET'), hmac_key: /^[0-9a-f]{64}$/.test(key) } };
+}
+
+function pqHmacHex_(text, key) {
+  return Utilities.computeHmacSha256Signature(text, key).map(function (b) { var v = (b + 256) % 256; return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+}
+
+/* ---------- 已發布病例 ---------- */
+// 回傳 {release_id, cases:{key:{c, row}}, servable_case_count}；每份病例於讀取時重新核對核准規則與版本指紋
+function pqActiveRelease_(s) {
+  var out = { release_id: '', cases: {}, servable_case_count: 0, rejected: [] };
+  var rid = String(s.active_release_id || '').trim();
+  if (!rid) return out;
+  var rel = pqTbl_('發布');
+  var relStatus = pqStatusCol_(rel);
+  var relRow = null;
+  rel.rows.forEach(function (r) { if (String(r[rel.col('release_id')]) === rid && /已發布/.test(String(r[rel.col(relStatus)]))) relRow = r; });
+  if (!relRow) return out;
+  out.release_id = rid;
+  var keys = String(relRow[rel.col('包含case_id（逗號分隔）')] || '').split(',').map(function (x) { return x.trim(); }).filter(String);
+  var cases = pqTbl_('病例'), rv = pqTbl_('審查者');
+  var cst = pqStatusCol_(cases);
+  var reviewers = {};
+  rv.rows.forEach(function (r) { var o = pqObj_(rv, r); if (o.reviewer_id) reviewers[String(o.reviewer_id)] = o; });
+  cases.rows.forEach(function (r) {
+    var o = pqObj_(cases, r);
+    var key = String(o.case_version_key);
+    if (keys.indexOf(key) < 0) return;
+    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(cst)]));
+    if (why) { out.rejected.push(key + '：' + why); return; }
+    out.cases[key] = { c: JSON.parse(o['內容JSON']), row: o };
+    out.servable_case_count++;
+  });
+  return out;
+}
+
+function pqCaseServable_(o, reviewers, s, status) {
+  if (!/已核准|已發布/.test(status)) return '狀態不是已核准';
+  if (String(o['分區(練習/保留)'] || '練習').indexOf('練習') < 0) return '不在練習區';
+  if (!o['內容JSON']) return '無內容';
+  if (String(o.review_hash) !== 'sha256:' + pqSha256Hex_(String(o['內容JSON']))) return '內容與核准時的版本指紋不符';
+  var c = reviewers[String(o.clinical_reviewer_id)] || {}, d = reviewers[String(o.education_reviewer_id)] || {};
+  var errs = PQLearnerCore.approvalCheck({
+    author: o.author_id, owner: s.platform_owner_name,
+    clinical: { reviewer_id: c.reviewer_id, name: c['姓名'], cats: c['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(c['啟用狀態'])) },
+    education: { reviewer_id: d.reviewer_id, name: d['姓名'], cats: d['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(d['啟用狀態'])) }
+  });
+  if (errs.length) return errs[0];
+  var cdef;
+  try { cdef = JSON.parse(o['內容JSON']); } catch (e) { return '內容JSON 無法解析'; }
+  if (!PQEngine.validateCase(cdef).ok) return '病例結構驗證未通過';
+  if (!PQEngine.validateRules(PQEngine.rulesFromCase(cdef)).ok) return '評量規準驗證未通過';
+  return null;
+}
+
+function pqGate_(s, rel) {
+  var p = pqProps_();
+  return PQLearnerCore.gateCheck(s, p.flags, rel || pqActiveRelease_(s));
+}
+
+/* ---------- 登入 ---------- */
+function pqLogin_(payload, ctx) {
+  var s = ctx.settings;
+  var rel = pqActiveRelease_(s);
+  if (!pqGate_(s, rel).open) return { __error: 'ERR_NOT_AVAILABLE', message: '登入尚未開放' };
+  var bad = PQAuthCore.checkProbeInput(payload);
+  if (bad) return { __error: bad, message: '參數格式錯誤' };
+  if (payload.consent_version !== undefined && typeof payload.consent_version !== 'string') return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
+  if (payload.invite_code !== undefined && typeof payload.invite_code !== 'string') return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
+  var p = pqProps_();
+
+  // 1. 消耗 challenge
+  var rec = pqConsumeChallenge_(payload.state, s);
+  if (rec.__error) return rec;
+  // 2. 交換授權碼（直接向 Google 權杖端點，TLS；不接受瀏覽器提供的 ID token）
+  var resp = UrlFetchApp.fetch(PQ_TOKEN_ENDPOINT, {
+    method: 'post', muteHttpExceptions: true, followRedirects: false,
+    payload: { code: payload.code, client_id: s.oauth_client_id, client_secret: p.secret, redirect_uri: s.oauth_redirect_uri,
+      grant_type: 'authorization_code', code_verifier: payload.code_verifier }
+  });
+  var body;
+  try { body = JSON.parse(resp.getContentText()); } catch (x) { body = {}; }
+  if (resp.getResponseCode() !== 200 || typeof body.id_token !== 'string') return { __error: 'ERR_TOKEN_EXCHANGE', message: '登入失敗，請重新登入' };
+  var claims;
+  try {
+    claims = PQAuthCore.base64UrlJsonPart(body.id_token.split('.')[1], function (b64) { return Utilities.newBlob(Utilities.base64DecodeWebSafe(b64)).getDataAsString('UTF-8'); });
+  } catch (x) { return { __error: 'ERR_ID_TOKEN_PARSE', message: '登入失敗，請重新登入' }; }
+  var v = PQAuthCore.validateClaims(claims, { aud: s.oauth_client_id, nonce_hash: rec.nonce_hash, now_sec: Math.floor(Date.now() / 1000) }, pqTagHash_);
+  if (!v.ok) return { __error: 'ERR_CLAIMS', message: '登入驗證未通過' };
+  var personId = 'p1_' + pqHmacHex_(PQAuthCore.canonicalIssuer(claims.iss) + '|' + claims.sub, p.hmacKey);
+  body = null; claims = null;   // 權杖與 email 立即丟棄
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ppl = pqTbl_('人員');
+    var idx = -1;
+    for (var i = 0; i < ppl.rows.length; i++) if (String(ppl.rows[i][ppl.col('person_id')]) === personId) { idx = i; break; }
+    var now = Date.now();
+    var current = String(s.privacy_notice_version || '');
+    if (idx >= 0) {
+      var person = pqObj_(ppl, ppl.rows[idx]);
+      if (String(person.account_status) !== 'ACTIVE') return { __error: 'ERR_ACCOUNT_DISABLED', message: '帳號已停用，請洽平台負責人' };
+      if (String(person.consent_policy_version) !== current) {
+        if (payload.consent_version !== current) return { __error: 'ERR_NEED_CONSENT', message: '告知書已更新，請閱讀並同意後再登入', data: { consent_version: current } };
+        pqSetCell_(ppl, idx, 'consent_policy_version', current); pqSetCell_(ppl, idx, '同意版本', current); pqSetCell_(ppl, idx, 'consent_at', new Date(now).toISOString());
+      }
+      pqSetCell_(ppl, idx, '最近登入日', PQLearnerCore.ymd(now));
+      return pqNewSession_(personId, s, person['暱稱'], false);
+    }
+    // 新使用者：先同意、再驗邀請碼；任一不成立都不寫入任何紀錄
+    if (payload.consent_version !== current) return { __error: 'ERR_NEED_CONSENT', message: '請先閱讀並同意告知書', data: { consent_version: current } };
+    var len = Number(s.invite_code_length || 12);
+    var code = PQLearnerCore.normalizeInvite(payload.invite_code || '', len);
+    var limited = pqInviteRateLimited_(personId, s);
+    if (limited) return limited;
+    var redeemed = code ? pqRedeemInvite_(code, personId, p.hmacKey, now) : false;
+    if (!redeemed) { pqInviteFail_(personId); return { __error: 'ERR_INVITE_INVALID', message: '邀請碼無效、已使用或已過期' }; }
+    pqAppend_(ppl, { person_id: personId, '角色': '學員', '方案': '免費', '機構代碼': s.org_code || 'TYGH', '首次登入日': PQLearnerCore.ymd(now), '最近登入日': PQLearnerCore.ymd(now),
+      '同意版本': current, '暱稱': '', identity_key_version: '1', account_status: 'ACTIVE', consent_at: new Date(now).toISOString(), consent_policy_version: current, deleted_at: '' });
+    return pqNewSession_(personId, s, '', true);
+  } finally { lock.releaseLock(); }
+}
+
+function pqConsumeChallenge_(state, s) {
+  var sh = pqSessionsSheet_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var all = sh.getDataRange().getValues();
+    var hdr = all[0];
+    var h = pqTagHash_(state);
+    var rowIdx = -1;
+    for (var i = 1; i < all.length; i++) if (all[i][hdr.indexOf('session_hash')] === h) { rowIdx = i; break; }
+    var rec = rowIdx > 0 ? pqRowObj_(hdr, all[rowIdx]) : null;
+    if (rec) ['issued_at', 'expires_at', 'used_at'].forEach(function (k) { if (rec[k] instanceof Date) rec[k] = rec[k].toISOString(); });
+    var why = PQAuthCore.checkChallengeRecord(rec, Date.now(), s.auth_epoch || '1');
+    if (why) return { __error: why, message: '登入逾時或已使用，請重新登入' };
+    sh.getRange(rowIdx + 1, hdr.indexOf('used_at') + 1).setValue(new Date().toISOString());
+    return rec;
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- 邀請碼兌換：一次性、原子（呼叫端已持鎖） ---------- */
+function pqRedeemInvite_(code, personId, hmacKey, now) {
+  var t = pqTbl_('邀請碼');
+  var fp = 'hmac:' + pqHmacHex_('invite|' + code, hmacKey);
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = pqObj_(t, t.rows[i]);
+    if (String(o.code_fingerprint) !== fp) continue;
+    if (String(o.status) !== '未使用') return false;
+    var exp = o.expires_at instanceof Date ? o.expires_at.getTime() : Date.parse(o.expires_at);
+    if (!(exp > now)) { pqSetCell_(t, i, 'status', '已過期'); return false; }
+    pqSetCell_(t, i, 'status', '已使用'); pqSetCell_(t, i, 'redeemed_at', new Date(now).toISOString()); pqSetCell_(t, i, 'bound_person_id', personId);
+    return true;
+  }
+  return false;
+}
+
+function pqInviteRateLimited_(personId, s) {
+  var c = CacheService.getScriptCache();
+  var per = Number(c.get('invfail:' + personId) || 0), all = Number(c.get('invfail:global') || 0);
+  if (per >= Number(s.invite_fail_limit_per_account || 5)) return { __error: 'ERR_RATE_LIMITED', message: '嘗試次數過多，請 1 小時後再試' };
+  if (all >= Number(s.invite_fail_limit_global || 50)) return { __error: 'ERR_RATE_LIMITED', message: '系統暫停兌換邀請碼，請 1 小時後再試' };
+  return null;
+}
+function pqInviteFail_(personId) {
+  var c = CacheService.getScriptCache();
+  c.put('invfail:' + personId, String(Number(c.get('invfail:' + personId) || 0) + 1), 3600);
+  c.put('invfail:global', String(Number(c.get('invfail:global') || 0) + 1), 3600);
+}
+
+/* ---------- 工作階段 ---------- */
+function pqNewSession_(personId, s, nickname, isNew) {
+  var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toLowerCase();
+  var now = Date.now();
+  var exp = now + Number(s.session_minutes || 60) * 60000;
+  var t = pqTbl_('工作階段');
+  pqAppend_(t, { record_type: 'session', session_hash: pqTagHash_(token), person_id: personId, auth_epoch: s.auth_epoch || '1',
+    issued_at: new Date(now).toISOString(), expires_at: new Date(exp).toISOString(), last_seen_at: new Date(now).toISOString(), key_version: '1', consent_scope: 'LEARNER' });
+  return { session_token: token, expires_at: new Date(exp).toISOString(), idle_minutes: Number(s.session_idle_minutes || 30), nickname: nickname || '', new_account: !!isNew };
+}
+
+// 驗證工作階段；成功回 {person, personId, sessRow}，失敗回 {__error}
+function pqRequireSession_(payload, s) {
+  if (!payload || typeof payload.session_token !== 'string' || !PQ_SESSION_TOKEN_RE.test(payload.session_token)) return { __error: 'ERR_SESSION', message: '請重新登入' };
+  var t = pqTbl_('工作階段');
+  var h = pqTagHash_(payload.session_token);
+  var idx = -1;
+  for (var i = 0; i < t.rows.length; i++) if (t.rows[i][t.col('session_hash')] === h) { idx = i; break; }
+  if (idx < 0) return { __error: 'ERR_SESSION', message: '請重新登入' };
+  var rec = pqObj_(t, t.rows[idx]);
+  var now = Date.now();
+  var why = PQLearnerCore.sessionCheck(rec, now, s);
+  if (why) return { __error: why, message: '登入已逾時，請重新登入' };
+  var ppl = pqTbl_('人員');
+  var person = null;
+  for (var j = 0; j < ppl.rows.length; j++) if (String(ppl.rows[j][ppl.col('person_id')]) === String(rec.person_id)) { person = pqObj_(ppl, ppl.rows[j]); break; }
+  if (!person || String(person.account_status) !== 'ACTIVE') return { __error: 'ERR_ACCOUNT_DISABLED', message: '帳號已停用' };
+  var last = rec.last_seen_at instanceof Date ? rec.last_seen_at.getTime() : Date.parse(rec.last_seen_at);
+  if (!(now - last < 60000)) pqSetCell_(t, idx, 'last_seen_at', new Date(now).toISOString());
+  return { person: person, personId: String(rec.person_id), sessIdx: idx, sessTbl: t };
+}
+
+// 包裝：閘門＋工作階段，再執行 fn
+function pqWithSession_(fn) {
+  return function (payload, ctx) {
+    var s = ctx.settings;
+    var rel = pqActiveRelease_(s);
+    if (!pqGate_(s, rel).open) return { __error: 'ERR_NOT_AVAILABLE', message: '登入尚未開放' };
+    var who = pqRequireSession_(payload, s);
+    if (who.__error) return who;
+    return fn(payload, ctx, who, rel);
+  };
+}
+
+var pqLogout_ = pqWithSession_(function (payload, ctx, who) {
+  pqSetCell_(who.sessTbl, who.sessIdx, 'revoked_at', new Date().toISOString());
+  return { logged_out: true };
+});
+
+/* ---------- 練習 ---------- */
+function pqMyAttempts_(personId) {
+  var t = pqTbl_('嘗試');
+  return t.rows.filter(function (r) { return String(r[t.col('person_id')]) === personId; }).map(function (r) { return pqObj_(t, r); });
+}
+
+var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) {
+  var mine = pqMyAttempts_(who.personId);
+  var today = PQLearnerCore.ymd(Date.now());
+  var cases = Object.keys(rel.cases).sort().map(function (k) {
+    var c = rel.cases[k].c;
+    var att = mine.filter(function (a) { return String(a.case_id) + '@' + String(a.version) === k; });
+    return { case_key: k, title: c.title, station_ids: c.station_ids || [], attempts: att.length, passed: att.some(function (a) { return a.status === 'PASS'; }) };
+  });
+  return { nickname: who.person['暱稱'] || '', consent_version: String(who.person.consent_policy_version), release_id: rel.release_id, cases: cases,
+    daily_cap: Number(ctx.settings.free_daily_attempt_cap || 30), used_today: mine.filter(function (a) { return pqDay_(a['開始日']) === today; }).length };
+});
+
+var pqGetPracticeCase_ = pqWithSession_(function (payload, ctx, who, rel) {
+  if (typeof payload.case_key !== 'string' || !PQ_CASE_KEY_RE.test(payload.case_key) || !rel.cases[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
+  return { case_key: payload.case_key, release_id: rel.release_id, case: PQLearnerCore.learnerCase(rel.cases[payload.case_key].c) };
+});
+
+var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
+  if (typeof payload.case_key !== 'string' || !rel.cases[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
+  if (typeof payload.idempotency_key !== 'string' || !PQ_IDEM_RE.test(payload.idempotency_key)) return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
+  if (!Array.isArray(payload.actions) || payload.actions.length > 200 || payload.actions.some(function (a) { return typeof a !== 'string' || a.length > 40; })) return { __error: 'ERR_PAYLOAD', message: '作答格式錯誤' };
+  var c = rel.cases[payload.case_key].c;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var mine = pqMyAttempts_(who.personId);
+    var dup = mine.filter(function (a) { return String(a.idempotency_key) === payload.idempotency_key; })[0];
+    if (dup) return { attempt_id: dup.attempt_id, result: dup.status, duplicate: true };
+    var now = Date.now(), today = PQLearnerCore.ymd(now);
+    if (mine.filter(function (a) { return pqDay_(a['開始日']) === today; }).length >= Number(ctx.settings.free_daily_attempt_cap || 30)) return { __error: 'ERR_DAILY_CAP', message: '今日練習次數已達上限' };
+    var sc = PQEngine.scoreAttempt(c, PQEngine.rulesFromCase(c), { case_id: c.case_id, case_version: c.version, actions: payload.actions });
+    if (!sc.ok) return { __error: 'ERR_REPLAY', message: '作答紀錄與病例不符', data: { code: sc.error.code } };
+    var score = sc.score;
+    var first = !mine.some(function (a) { return String(a.case_id) === String(c.case_id); });
+    var id = 'AT-' + Utilities.getUuid().slice(0, 13);
+    var t = pqTbl_('嘗試');
+    pqAppend_(t, { attempt_id: id, person_id: who.personId, '角色': '學員', '機構代碼': who.person['機構代碼'], '方案': '免費', case_id: c.case_id, family_id: c.family_id || '', version: c.version,
+      '模式': '練習', '是否首次': first ? 'TRUE' : 'FALSE', '是否未見': '', '主要站號': (c.station_ids || [])[0] || '', '安全必要項達成': score.required_failed.length === 0 ? 'TRUE' : 'FALSE',
+      '觸發安全規則': score.critical_triggered.join(','), '是否完成': score.completed ? 'TRUE' : 'FALSE', '開始日': today, idempotency_key: payload.idempotency_key, release_id: rel.release_id,
+      metric_version: '1', purpose: 'PRACTICE', scope: 'STATION', started_at: '', completed_at: new Date(now).toISOString(), status: score.result,
+      first_family_exposure: first ? 'TRUE' : 'FALSE', participation_source: 'SELF', eligible_anchor_ids: score.required_passed.concat(score.required_failed).join(','),
+      passed_anchor_ids: score.required_passed.join(','), critical_ids: score.critical_triggered.join(','), trace_json: JSON.stringify(payload.actions),
+      payload_hash: pqTagHash_(JSON.stringify(payload.actions)), commit_state: 'COMMITTED' });
+    return { attempt_id: id, result: score.result, required_passed: score.required_passed, required_failed: score.required_failed, critical_triggered: score.critical_triggered, engine_version: score.engine_version };
+  } finally { lock.releaseLock(); }
+});
+
+var pqGetProgress_ = pqWithSession_(function (payload, ctx, who) {
+  return { attempts: pqMyAttempts_(who.personId).map(function (a) { return { attempt_id: a.attempt_id, case_id: a.case_id, version: a.version, result: a.status, completed_at: pqIso_(a.completed_at) }; }) };
+});
+
+/* ---------- 我的資料：匯出、刪除（告知書第五項） ---------- */
+var PQ_EXPORT_PERSON = ['person_id', '角色', '方案', '首次登入日', '最近登入日', '暱稱', 'account_status', 'consent_at', 'consent_policy_version'];
+var PQ_EXPORT_ATTEMPT = ['attempt_id', 'case_id', 'version', '模式', '開始日', 'completed_at', 'status', 'passed_anchor_ids', 'critical_ids', 'trace_json', 'release_id'];
+
+var pqExportMyData_ = pqWithSession_(function (payload, ctx, who) {
+  var pick = function (o, keys) { var r = {}; keys.forEach(function (k) { r[k] = o[k] instanceof Date ? o[k].toISOString() : o[k]; }); return r; };
+  return { exported_at: new Date().toISOString(), notice: '本檔為您於藥師里程島的學習紀錄。學習紀錄不作為信賴授權、里程碑等級評定、完訓或任何考核的依據。',
+    person: pick(who.person, PQ_EXPORT_PERSON), attempts: pqMyAttempts_(who.personId).map(function (a) { return pick(a, PQ_EXPORT_ATTEMPT); }) };
+});
+
+var pqDeleteMyData_ = pqWithSession_(function (payload, ctx, who) {
+  if (payload.confirm !== 'DELETE') return { __error: 'ERR_CONFIRM', message: '請確認刪除' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return pqDeletePerson_(who.personId, 'SELF'); } finally { lock.releaseLock(); }
+});
+
+// 刪除一位使用者的全部列（人員、嘗試、進度、工作階段），並解除邀請碼綁定。呼叫端持鎖。
+function pqDeletePerson_(personId, reason) {
+  var counts = {};
+  [['嘗試', 'person_id'], ['進度', 'person_id'], ['工作階段', 'person_id'], ['人員', 'person_id']].forEach(function (x) {
+    var t = pqTbl_(x[0]); var ci = t.col(x[1]); var n = 0;
+    for (var i = t.rows.length - 1; i >= 0; i--) if (String(t.rows[i][ci]) === personId) { t.sh.deleteRow(i + 2); n++; }
+    counts[x[0]] = n;
+  });
+  var inv = pqTbl_('邀請碼');
+  for (var i = 0; i < inv.rows.length; i++) if (String(inv.rows[i][inv.col('bound_person_id')]) === personId) {
+    pqSetCell_(inv, i, 'bound_person_id', ''); pqSetCell_(inv, i, 'status', '已使用（帳號已刪除）');
+  }
+  var au = pqTbl_('稽核');
+  pqAppend_(au, { '時間': new Date().toISOString(), actor: reason, '動作': '刪除使用者資料', '對象': '（不記錄）', '結果': JSON.stringify(counts), action_code: 'DELETE_PERSON', result_code: 'OK', occurred_at: new Date().toISOString(), retention_class: 'AUDIT' });
+  return { deleted: counts };
+}
+
+/* ---------- 每日清除（保存期限，告知書第四項） ---------- */
+function pqPurgeExpired_() {
+  var s = pqSettings_();
+  var now = Date.now();
+  var keepDays = Number(s.retention_days || 365), logDays = Number(s.log_retention_days || 30);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var report = { persons: 0, sessions: 0, invites_expired: 0 };
+  try {
+    var ppl = pqTbl_('人員');
+    var stale = ppl.rows.map(function (r) { return pqObj_(ppl, r); }).filter(function (o) {
+      var last = Date.parse(pqDay_(o['最近登入日']) + 'T00:00:00+08:00');
+      return o.person_id && !isNaN(last) && last < now - keepDays * 86400000;
+    });
+    stale.forEach(function (o) { pqDeletePerson_(String(o.person_id), 'RETENTION'); report.persons++; });
+    var t = pqTbl_('工作階段');
+    for (var i = t.rows.length - 1; i >= 0; i--) {
+      var o = pqObj_(t, t.rows[i]);
+      var issued = o.issued_at instanceof Date ? o.issued_at.getTime() : Date.parse(o.issued_at);
+      var keep = o.record_type === 'challenge' ? 86400000 : logDays * 86400000;
+      if (!isNaN(issued) && issued < now - keep) { t.sh.deleteRow(i + 2); report.sessions++; }
+    }
+    var inv = pqTbl_('邀請碼');
+    for (var j = 0; j < inv.rows.length; j++) {
+      var x = pqObj_(inv, inv.rows[j]);
+      var exp = x.expires_at instanceof Date ? x.expires_at.getTime() : Date.parse(x.expires_at);
+      if (String(x.status) === '未使用' && exp < now) { pqSetCell_(inv, j, 'status', '已過期'); report.invites_expired++; }
+    }
+  } finally { lock.releaseLock(); }
+  return report;
+}
+
+// ===== Admin.gs =====
+/*
+ * 管理者選單（只能由能編輯控制台的人從試算表選單執行；網頁應用程式不提供這些功能）
+ * 6. 產生邀請碼　7. 撤銷邀請碼／停用帳號　8. 登錄病例審查結果　9. 發布練習病例
+ * 10. 上線前檢核　11. 安裝每日清除排程　12. 立即執行清除
+ * 規則依簽核：B1（院內邀請碼）、B2／3-1（審查人≠作者≠平台負責人）、發布規則（三人不同）、C13（分級 Gate）。
+ */
+function pqUi_() { return SpreadsheetApp.getUi(); }
+function pqAsk_(title, msg) {
+  var r = pqUi_().prompt(title, msg, pqUi_().ButtonSet.OK_CANCEL);
+  return r.getSelectedButton() === pqUi_().Button.OK ? String(r.getResponseText() || '').trim() : null;
+}
+function pqSay_(title, msg) { pqUi_().alert(title, msg, pqUi_().ButtonSet.OK); }
+
+/* ---------- 6. 產生邀請碼 ---------- */
+function pqMenuMakeInvites() {
+  var s = pqSettings_();
+  var p = pqProps_();
+  if (!p.flags.hmac_key) { pqSay_('無法產生', '指令碼屬性 PERSON_ID_HMAC_KEY 未設定或格式錯誤（須為 64 位十六進位）。'); return; }
+  var who = pqAsk_('產生邀請碼（1／2）', '請先核對對象具本院訓練資格。\n每行一位發放對象（姓名或職編），一次最多 30 位：');
+  if (!who) return;
+  var targets = who.split(/\n|,|、/).map(function (x) { return x.trim(); }).filter(String).slice(0, 30);
+  var issuer = pqAsk_('產生邀請碼（2／2）', '發放人姓名：');
+  if (!issuer) return;
+  var r = pqMakeInvites_(targets, issuer, s, p.hmacKey);
+  var html = '<div style="font:14px system-ui"><p><b>以下邀請碼只顯示這一次</b>，控制台只保存無法還原的指紋。請逐一交給本人，勿以群組訊息轉發。有效期限 ' + r.valid_days + ' 日。</p><table border="1" cellpadding="6" style="border-collapse:collapse">' +
+    '<tr><th>發放對象</th><th>邀請碼</th><th>code_id</th></tr>' +
+    r.items.map(function (x) { return '<tr><td>' + pqEsc_(x.target) + '</td><td style="font:16px monospace">' + x.code + '</td><td>' + x.code_id + '</td></tr>'; }).join('') + '</table></div>';
+  pqUi_().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(480), '邀請碼（關閉後無法再顯示）');
+}
+
+function pqEsc_(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+// 亂數來源：Utilities.getUuid()（v4，約 122 位元）→ SHA-256 擴展為位元組
+function pqRandomBytes_(n) {
+  var out = [];
+  while (out.length < n) Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid(), Utilities.Charset.UTF_8).forEach(function (b) { out.push((b + 256) % 256); });
+  return out.slice(0, n);
+}
+
+function pqMakeInvites_(targets, issuer, s, hmacKey) {
+  var len = Number(s.invite_code_length || 12);
+  var days = Number(s.invite_valid_days || 30);
+  var t = pqTbl_('邀請碼');
+  var now = Date.now();
+  var items = targets.map(function (target) {
+    var code = PQLearnerCore.makeInviteCode(pqRandomBytes_(Math.ceil(len * 5 / 8) + 1), len);
+    var id = 'INV-' + Utilities.getUuid().slice(0, 8);
+    pqAppend_(t, { code_id: id, code_fingerprint: 'hmac:' + pqHmacHex_('invite|' + code, hmacKey), '發放對象': target, '發放人': issuer,
+      issued_at: new Date(now).toISOString(), expires_at: new Date(now + days * 86400000).toISOString(), status: '未使用' });
+    return { target: target, code: PQLearnerCore.formatInvite(code), code_id: id };
+  });
+  return { items: items, valid_days: days };
+}
+
+/* ---------- 7. 撤銷邀請碼／停用帳號（離職當日撤權） ---------- */
+function pqMenuRevokeInvite() {
+  var id = pqAsk_('撤銷邀請碼／停用帳號', '輸入 code_id（INV- 開頭）：');
+  if (!id) return;
+  var why = pqAsk_('撤銷原因', '例如：離職、誤發、遺失：');
+  if (!why) return;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var r = pqRevokeInvite_(id, why); pqSay_('撤銷結果', r.ok ? '已撤銷 ' + id + (r.person ? '；綁定帳號已停用並登出全部工作階段' : '；尚未綁定帳號') : r.error); }
+  finally { lock.releaseLock(); }
+}
+
+function pqRevokeInvite_(codeId, reason) {
+  var t = pqTbl_('邀請碼');
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = pqObj_(t, t.rows[i]);
+    if (String(o.code_id) !== codeId) continue;
+    pqSetCell_(t, i, 'status', '已撤銷'); pqSetCell_(t, i, 'revoked_at', new Date().toISOString()); pqSetCell_(t, i, 'revoke_reason', reason);
+    var pid = String(o.bound_person_id || '');
+    if (pid) {
+      var ppl = pqTbl_('人員');
+      for (var j = 0; j < ppl.rows.length; j++) if (String(ppl.rows[j][ppl.col('person_id')]) === pid) pqSetCell_(ppl, j, 'account_status', 'REVOKED');
+      var ss = pqTbl_('工作階段');
+      for (var k = 0; k < ss.rows.length; k++) if (String(ss.rows[k][ss.col('person_id')]) === pid && !ss.rows[k][ss.col('revoked_at')]) pqSetCell_(ss, k, 'revoked_at', new Date().toISOString());
+    }
+    return { ok: true, person: !!pid };
+  }
+  return { ok: false, error: '找不到 ' + codeId };
+}
+
+/* ---------- 8. 登錄病例審查結果 ---------- */
+function pqMenuRecordReview() {
+  var key = pqAsk_('登錄病例審查結果（1／4）', '病例版本鍵（case_version_key，例如 ABC-1@1）：'); if (!key) return;
+  var author = pqAsk_('登錄病例審查結果（2／4）', '作者姓名（決定病例內容或接受修改建議的人）：'); if (!author) return;
+  var cl = pqAsk_('登錄病例審查結果（3／4）', '臨床審查人 reviewer_id（審查者分頁），兩人都已簽「可上線」才登錄：'); if (!cl) return;
+  var ed = pqAsk_('登錄病例審查結果（4／4）', '教學審查人 reviewer_id：'); if (!ed) return;
+  var r = pqRecordReview_(key, author, cl, ed);
+  pqSay_('登錄結果', r.ok ? key + ' 已標為「已核准」；版本指紋 ' + r.review_hash.slice(0, 19) + '…。內容之後若有任何修改，系統即不再提供此病例，須重新審查。' : '未登錄：\n' + r.errors.join('\n'));
+}
+
+function pqRecordReview_(key, author, clinicalId, educationId) {
+  var s = pqSettings_();
+  var cases = pqTbl_('病例'), rv = pqTbl_('審查者');
+  var rev = {};
+  rv.rows.forEach(function (r) { var o = pqObj_(rv, r); if (o.reviewer_id) rev[String(o.reviewer_id)] = o; });
+  var pick = function (id) { var o = rev[id] || {}; return { reviewer_id: o.reviewer_id, name: o['姓名'], cats: o['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(o['啟用狀態'])) }; };
+  var errs = PQLearnerCore.approvalCheck({ author: author, owner: s.platform_owner_name, clinical: pick(clinicalId), education: pick(educationId) });
+  var idx = -1;
+  for (var i = 0; i < cases.rows.length; i++) if (String(cases.rows[i][cases.col('case_version_key')]) === key) idx = i;
+  if (idx < 0) errs.push('找不到病例 ' + key);
+  var json = idx >= 0 ? String(cases.rows[idx][cases.col('內容JSON')]) : '';
+  if (idx >= 0) {
+    try {
+      var c = JSON.parse(json);
+      if (!PQEngine.validateCase(c).ok) errs.push('病例結構驗證未通過');
+      if (!PQEngine.validateRules(PQEngine.rulesFromCase(c)).ok) errs.push('評量規準驗證未通過（至少需 1 項必要行動）');
+    } catch (e) { errs.push('內容JSON 無法解析'); }
+  }
+  if (errs.length) return { ok: false, errors: errs };
+  var hash = 'sha256:' + pqSha256Hex_(json);
+  var now = new Date().toISOString();
+  pqSetCell_(cases, idx, pqStatusCol_(cases), '已核准');
+  pqSetCell_(cases, idx, 'author_id', author);
+  pqSetCell_(cases, idx, 'clinical_reviewer_id', clinicalId); pqSetCell_(cases, idx, 'education_reviewer_id', educationId);
+  pqSetCell_(cases, idx, '臨床審查人', pick(clinicalId).name); pqSetCell_(cases, idx, '教學審查人', pick(educationId).name);
+  pqSetCell_(cases, idx, 'clinical_review_at', now); pqSetCell_(cases, idx, 'education_review_at', now);
+  pqSetCell_(cases, idx, 'review_hash', hash);
+  return { ok: true, review_hash: hash };
+}
+
+/* ---------- 9. 發布練習病例 ---------- */
+function pqMenuPublish() {
+  var s = pqSettings_();
+  var plan = pqPublishPlan_(s);
+  if (!plan.keys.length) { pqSay_('無法發布', '沒有可發布的病例。\n' + plan.rejected.join('\n')); return; }
+  var ans = pqUi_().alert('發布練習病例', '將發布 ' + plan.keys.length + ' 份：\n' + plan.keys.join('\n') + (plan.rejected.length ? '\n\n不納入：\n' + plan.rejected.join('\n') : '') +
+    '\n\n發布者（平台負責人）：' + s.platform_owner_name + '。確定發布？', pqUi_().ButtonSet.OK_CANCEL);
+  if (ans !== pqUi_().Button.OK) return;
+  var r = pqPublish_(plan, s);
+  pqSay_('發布完成', '發布編號 ' + r.release_id + '；設定 active_release_id 已更新。學員端是否開放仍由「10. 上線前檢核」決定。');
+}
+
+function pqPublishPlan_(s) {
+  var cases = pqTbl_('病例'), rv = pqTbl_('審查者');
+  var st = pqStatusCol_(cases);
+  var reviewers = {};
+  rv.rows.forEach(function (r) { var o = pqObj_(rv, r); if (o.reviewer_id) reviewers[String(o.reviewer_id)] = o; });
+  var keys = [], rejected = [], hashes = [];
+  cases.rows.forEach(function (r) {
+    var o = pqObj_(cases, r);
+    if (!o.case_version_key || !/已核准|已發布/.test(String(r[cases.col(st)]))) return;
+    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(st)]));
+    if (why) rejected.push(o.case_version_key + '：' + why);
+    else { keys.push(String(o.case_version_key)); hashes.push(String(o.review_hash)); }
+  });
+  return { keys: keys, rejected: rejected, content_hash: 'sha256:' + pqSha256Hex_(hashes.join('|')) };
+}
+
+function pqPublish_(plan, s) {
+  var rel = pqTbl_('發布');
+  var id = 'REL-' + PQLearnerCore.ymd(Date.now()).replace(/-/g, '') + '-' + Utilities.getUuid().slice(0, 4);
+  var now = new Date().toISOString();
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var st = pqStatusCol_(rel);
+    for (var i = 0; i < rel.rows.length; i++) if (/已發布/.test(String(rel.rows[i][rel.col(st)]))) { pqSetCell_(rel, i, st, '停用'); pqSetCell_(rel, i, 'revoked_at', now); }
+    var o = { release_id: id, '發布日': PQLearnerCore.ymd(Date.now()), '包含case_id（逗號分隔）': plan.keys.join(','), '雜湊': plan.content_hash, '工程核准': s.platform_owner_name,
+      manifest_json: JSON.stringify({ cases: plan.keys }), schema_version: s.schema_version, engine_version: PQEngine.ENGINE_VERSION, metric_version: '1', content_hash: plan.content_hash, active_at: now, prior_release_id: s.active_release_id || '' };
+    o[st] = '已發布';
+    pqAppend_(rel, o);
+    var cs = pqTbl_('病例'), cst = pqStatusCol_(cs);
+    for (var j = 0; j < cs.rows.length; j++) if (plan.keys.indexOf(String(cs.rows[j][cs.col('case_version_key')])) >= 0) pqSetCell_(cs, j, cst, '已發布');
+    pqSetSetting_('active_release_id', id);
+  } finally { lock.releaseLock(); }
+  return { release_id: id };
+}
+
+function pqSetSetting_(key, value) {
+  var t = pqTbl_('設定');
+  var ki = t.hdr.indexOf('key') >= 0 ? t.hdr.indexOf('key') : 0, vi = t.hdr.indexOf('value') >= 0 ? t.hdr.indexOf('value') : 1;
+  for (var i = 0; i < t.rows.length; i++) if (String(t.rows[i][ki]) === key) { t.sh.getRange(i + 2, vi + 1).setNumberFormat('@').setValue(value); return; }
+  throw new Error('設定分頁缺 ' + key);
+}
+
+/* ---------- 10. 上線前檢核 ---------- */
+function pqMenuGateCheck() {
+  var s = pqSettings_();
+  var rel = pqActiveRelease_(s);
+  var g = pqGate_(s, rel);
+  var lines = [g.open ? '結果：全部成立，學員可登入（免費練習已開放）。' : '結果：未開放（' + g.unmet.length + '／' + g.total + ' 項未成立）。學員端顯示「尚未開放」。'];
+  g.unmet.forEach(function (u) { lines.push('✗ ' + u.id + ' ' + u.label); });
+  if (rel.rejected.length) { lines.push(''); lines.push('發布中但無法提供的病例：'); rel.rejected.forEach(function (x) { lines.push('・' + x); }); }
+  pqSay_('上線前檢核（C13 分級 Gate：免費練習）', lines.join('\n'));
+}
+
+/* ---------- 11、12. 保存期限清除 ---------- */
+function pqMenuInstallPurge() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pqPurgeExpired_') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('pqPurgeExpired_').timeBased().everyDays(1).atHour(3).create();
+  pqSay_('已安裝', '每日凌晨 3 點自動清除：學習紀錄超過保存天數、登入紀錄超過 30 日、過期邀請碼。');
+}
+function pqMenuPurgeNow() { var r = pqPurgeExpired_(); pqSay_('清除結果', '刪除使用者 ' + r.persons + ' 位、登入紀錄 ' + r.sessions + ' 筆、邀請碼標為過期 ' + r.invites_expired + ' 組。'); }
+
 // ===== Migrate.gs =====
 /*
  * 控制台遷移與驗證（選單「里程島管理」）
@@ -1575,6 +2454,15 @@ function onOpen() {
     .addSeparator()
     .addItem('4. 載入病例草稿（從工作表1）', 'pqMenuLoadCases')
     .addItem('5. 病例預覽（審查用）', 'pqMenuPreview')
+    .addSeparator()
+    .addItem('6. 產生邀請碼', 'pqMenuMakeInvites')
+    .addItem('7. 撤銷邀請碼／停用帳號', 'pqMenuRevokeInvite')
+    .addItem('8. 登錄病例審查結果', 'pqMenuRecordReview')
+    .addItem('9. 發布練習病例', 'pqMenuPublish')
+    .addItem('10. 上線前檢核', 'pqMenuGateCheck')
+    .addSeparator()
+    .addItem('11. 安裝每日清除排程', 'pqMenuInstallPurge')
+    .addItem('12. 立即執行清除', 'pqMenuPurgeNow')
     .addToUi();
 }
 
@@ -1825,9 +2713,9 @@ function pqSeedFromCells_() {
 
 // ===== PreviewAssets.gs =====
 // 由 tools/build.mjs 產生；請勿手改。
-// engine/core.js sha256: 31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49
-var PQ_ENGINE_SRC = "/*\n * 藥師里程島 PharmaQuest — 共用引擎核心（狀態機、守衛條件、規準判定）\n *\n * 同一份檔案同時供：\n *   1. 瀏覽器（docs/engine/core.js，以一般 <script> 載入，掛在 globalThis.PQEngine）\n *   2. Apps Script（gas/EngineCore.gs，由 tools/build.mjs 原樣複製）\n *   3. Node 測試（module.exports）\n * 不得使用 DOM、fetch、SpreadsheetApp、Utilities 等環境專屬 API；不得使用 ES module 語法。\n * tools/build.mjs 會比對三份的 sha256，不一致則建置失敗。\n */\n(function (root) {\n  'use strict';\n\n  var ENGINE_VERSION = '0.1.0';\n  var DEFAULT_MAX_STEPS = 200;\n  var DEFAULT_MAX_VISITS = 5;\n  var DEFAULT_MAX_STATES = 20000;\n\n  var ERR = {\n    UNKNOWN_ACTION: 'UNKNOWN_ACTION',\n    ACTION_NOT_ENABLED: 'ACTION_NOT_ENABLED',\n    REQUIRES_NOT_MET: 'REQUIRES_NOT_MET',\n    TERMINAL_STATE: 'TERMINAL_STATE',\n    STEP_LIMIT: 'STEP_LIMIT',\n    VISIT_LIMIT: 'VISIT_LIMIT',\n    BRANCH_CONFLICT: 'BRANCH_CONFLICT',\n    NO_BRANCH: 'NO_BRANCH',\n    UNKNOWN_NODE: 'UNKNOWN_NODE',\n    VERSION_MISMATCH: 'VERSION_MISMATCH',\n    STATE_MISMATCH: 'STATE_MISMATCH',\n    SCHEMA: 'SCHEMA',\n    DUPLICATE_ID: 'DUPLICATE_ID',\n    DEAD_END: 'DEAD_END',\n    TRAP_STATE: 'TRAP_STATE',\n    UNREACHABLE_NODE: 'UNREACHABLE_NODE',\n    NO_TERMINAL_REACHABLE: 'NO_TERMINAL_REACHABLE',\n    STATE_SPACE_EXCEEDED: 'STATE_SPACE_EXCEEDED',\n    UNKNOWN_GUARD: 'UNKNOWN_GUARD',\n    RULE_SCHEMA: 'RULE_SCHEMA'\n  };\n\n  /* ---------- 小工具：純函式、無環境相依 ---------- */\n\n  function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }\n\n  function clone(x) { return JSON.parse(JSON.stringify(x)); }\n\n  // 以鍵名排序的 canonical JSON，供雜湊與比較。\n  function canonical(x) {\n    if (Array.isArray(x)) return '[' + x.map(canonical).join(',') + ']';\n    if (isObj(x)) {\n      var keys = Object.keys(x).sort();\n      return '{' + keys.map(function (k) { return JSON.stringify(k) + ':' + canonical(x[k]); }).join(',') + '}';\n    }\n    return JSON.stringify(x === undefined ? null : x);\n  }\n\n  // FNV-1a 32-bit；僅作完整性比對，不作安全用途。\n  function digest(str) {\n    var h = 0x811c9dc5;\n    for (var i = 0; i < str.length; i++) {\n      h ^= str.charCodeAt(i);\n      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;\n    }\n    return ('00000000' + h.toString(16)).slice(-8);\n  }\n\n  function fail(code, detail) { return { ok: false, error: { code: code, detail: detail || null } }; }\n\n  /* ---------- 守衛條件 ---------- */\n\n  // 語法：true | {all:[g]} | {any:[g]} | {not:g} | {flag:k, eq:v} | {done:actionId} | {visited:node, min:n}\n  function evalGuard(g, state) {\n    if (g === undefined || g === null || g === true) return true;\n    if (g === false) return false;\n    if (!isObj(g)) throw new Error(ERR.UNKNOWN_GUARD);\n    if (g.all) return g.all.every(function (s) { return evalGuard(s, state); });\n    if (g.any) return g.any.some(function (s) { return evalGuard(s, state); });\n    if (Object.prototype.hasOwnProperty.call(g, 'not')) return !evalGuard(g.not, state);\n    if (typeof g.flag === 'string') {\n      var v = Object.prototype.hasOwnProperty.call(state.flags, g.flag) ? state.flags[g.flag] : null;\n      return Object.prototype.hasOwnProperty.call(g, 'eq') ? v === g.eq : v === true;\n    }\n    if (typeof g.done === 'string') return state.done.indexOf(g.done) >= 0;\n    if (typeof g.visited === 'string') return (state.visits[g.visited] || 0) >= (g.min || 1);\n    throw new Error(ERR.UNKNOWN_GUARD);\n  }\n\n  function checkGuardSyntax(g, path, errors) {\n    try { evalGuard(g, { flags: {}, done: [], visits: {} }); }\n    catch (e) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); }\n  }\n\n  /* ---------- 病例結構 ---------- */\n\n  function initialNodeId(caseDef) {\n    if (caseDef.initial_node) return caseDef.initial_node;\n    if (caseDef.initial_state && caseDef.initial_state.stage) return caseDef.initial_state.stage;\n    return null;\n  }\n\n  function indexNodes(caseDef) {\n    var map = {};\n    (caseDef.nodes || []).forEach(function (n) { map[n.id] = n; });\n    return map;\n  }\n\n  function initState(caseDef) {\n    var start = initialNodeId(caseDef);\n    var visits = {};\n    visits[start] = 1;\n    return {\n      case_id: caseDef.case_id,\n      case_version: caseDef.version,\n      node: start,\n      flags: clone(caseDef.flags_init || {}),\n      done: [],\n      visits: visits,\n      steps: 0,\n      actions: [],\n      terminal: !!(indexNodes(caseDef)[start] || {}).terminal\n    };\n  }\n\n  function findAction(node, actionId) {\n    var list = (node && node.actions) || [];\n    for (var i = 0; i < list.length; i++) if (list[i].id === actionId) return list[i];\n    return null;\n  }\n\n  function actionEnabled(action, state) {\n    if (action.requires && !action.requires.every(function (a) { return state.done.indexOf(a) >= 0; })) return false;\n    return evalGuard(action.guard, state);\n  }\n\n  function enabledActions(caseDef, state) {\n    if (state.terminal) return [];\n    var node = indexNodes(caseDef)[state.node];\n    return ((node && node.actions) || []).filter(function (a) { return actionEnabled(a, state); }).map(function (a) { return a.id; });\n  }\n\n  // 解析下一節點：單一 next，或 branches（守衛互斥，或以 priority 明確排序）。\n  function resolveNext(action, state) {\n    if (typeof action.next === 'string') return { ok: true, next: action.next };\n    var br = action.branches || [];\n    var matched = br.filter(function (b) { return evalGuard(b.guard, state); });\n    if (matched.length === 0) return fail(ERR.NO_BRANCH, { action: action.id });\n    if (matched.length === 1) return { ok: true, next: matched[0].next };\n    var withPri = matched.filter(function (b) { return typeof b.priority === 'number'; });\n    if (withPri.length !== matched.length) return fail(ERR.BRANCH_CONFLICT, { action: action.id, count: matched.length });\n    withPri.sort(function (a, b) { return a.priority - b.priority; });\n    if (withPri[0].priority === withPri[1].priority) return fail(ERR.BRANCH_CONFLICT, { action: action.id, priority: withPri[0].priority });\n    return { ok: true, next: withPri[0].next };\n  }\n\n  function step(caseDef, state, actionId) {\n    var nodes = indexNodes(caseDef);\n    if (state.terminal) return fail(ERR.TERMINAL_STATE, { node: state.node });\n    var node = nodes[state.node];\n    if (!node) return fail(ERR.UNKNOWN_NODE, { node: state.node });\n    var action = findAction(node, actionId);\n    if (!action) return fail(ERR.UNKNOWN_ACTION, { node: state.node, action: actionId });\n    if (action.requires && !action.requires.every(function (a) { return state.done.indexOf(a) >= 0; })) {\n      return fail(ERR.REQUIRES_NOT_MET, { action: actionId, requires: action.requires });\n    }\n    if (!evalGuard(action.guard, state)) return fail(ERR.ACTION_NOT_ENABLED, { action: actionId });\n    var maxSteps = caseDef.max_steps || DEFAULT_MAX_STEPS;\n    if (state.steps + 1 > maxSteps) return fail(ERR.STEP_LIMIT, { max_steps: maxSteps });\n\n    var s = clone(state);\n    if (action.set) Object.keys(action.set).forEach(function (k) { s.flags[k] = action.set[k]; });\n    if (s.done.indexOf(actionId) < 0) s.done.push(actionId);\n    var r = resolveNext(action, s);\n    if (!r.ok) return r;\n    var nextNode = nodes[r.next];\n    if (!nextNode) return fail(ERR.UNKNOWN_NODE, { node: r.next });\n    var maxVisits = nextNode.max_visits || caseDef.max_visits || DEFAULT_MAX_VISITS;\n    var v = (s.visits[r.next] || 0) + 1;\n    if (v > maxVisits) return fail(ERR.VISIT_LIMIT, { node: r.next, max_visits: maxVisits });\n    s.visits[r.next] = v;\n    s.node = r.next;\n    s.steps += 1;\n    s.actions.push(actionId);\n    s.terminal = !!nextNode.terminal;\n    return { ok: true, state: s };\n  }\n\n  // 重播：版本必須相符；任一步失敗即整體失敗（不默默回上一節點）。\n  function replay(caseDef, trace) {\n    if (!trace || trace.case_id !== caseDef.case_id) return fail(ERR.VERSION_MISMATCH, { reason: 'case_id' });\n    if (trace.case_version !== caseDef.version) {\n      return fail(ERR.VERSION_MISMATCH, { expected: caseDef.version, got: trace.case_version });\n    }\n    var s = initState(caseDef);\n    var acts = trace.actions || [];\n    for (var i = 0; i < acts.length; i++) {\n      var r = step(caseDef, s, acts[i]);\n      if (!r.ok) { r.error.at_index = i; return r; }\n      s = r.state;\n    }\n    return { ok: true, state: s };\n  }\n\n  function stateDigest(state) { return digest(canonical(state)); }\n\n  // 斷線恢復：以動作序列重播，比對保存的狀態雜湊，不信任保存的狀態本體。\n  function resume(caseDef, saved) {\n    var r = replay(caseDef, { case_id: saved.case_id, case_version: saved.case_version, actions: saved.actions });\n    if (!r.ok) return r;\n    if (saved.state_digest && saved.state_digest !== stateDigest(r.state)) return fail(ERR.STATE_MISMATCH, {});\n    return r;\n  }\n\n  function stateKey(s) {\n    return canonical({ n: s.node, f: s.flags, d: s.done.slice().sort(), v: s.visits });\n  }\n\n  /* ---------- 靜態驗證：可達狀態圖 ---------- */\n\n  function validateCase(caseDef, opts) {\n    opts = opts || {};\n    var errors = [];\n    if (!isObj(caseDef)) return { ok: false, errors: [{ code: ERR.SCHEMA, at: 'root' }], stats: {} };\n    ['case_id', 'version', 'nodes'].forEach(function (k) {\n      if (caseDef[k] === undefined) errors.push({ code: ERR.SCHEMA, at: k });\n    });\n    var nodes = caseDef.nodes || [];\n    var ids = {};\n    nodes.forEach(function (n, i) {\n      if (!n || typeof n.id !== 'string') { errors.push({ code: ERR.SCHEMA, at: 'nodes[' + i + ']' }); return; }\n      if (ids[n.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'node:' + n.id });\n      ids[n.id] = true;\n      var aids = {};\n      (n.actions || []).forEach(function (a) {\n        if (aids[a.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'action:' + n.id + '/' + a.id });\n        aids[a.id] = true;\n        checkGuardSyntax(a.guard, n.id + '/' + a.id, errors);\n        if (typeof a.next !== 'string' && !Array.isArray(a.branches)) errors.push({ code: ERR.SCHEMA, at: 'action:' + n.id + '/' + a.id + ':next' });\n        (a.branches || []).forEach(function (b, j) { checkGuardSyntax(b.guard, n.id + '/' + a.id + '#' + j, errors); });\n        var targets = typeof a.next === 'string' ? [a.next] : (a.branches || []).map(function (b) { return b.next; });\n        targets.forEach(function (t) { if (!ids[t] && !nodes.some(function (m) { return m && m.id === t; })) errors.push({ code: ERR.UNKNOWN_NODE, at: n.id + '/' + a.id + '->' + t }); });\n      });\n    });\n    var start = initialNodeId(caseDef);\n    if (!start || !ids[start]) errors.push({ code: ERR.UNKNOWN_NODE, at: 'initial:' + start });\n    if (errors.length) return { ok: false, errors: errors, stats: {} };\n\n    // 廣度優先遍歷所有可達狀態。\n    var maxStates = opts.max_states || DEFAULT_MAX_STATES;\n    var seen = {}; var order = []; var edges = {};\n    var s0 = initState(caseDef);\n    var queue = [s0]; seen[stateKey(s0)] = s0; order.push(stateKey(s0));\n    var nodeSeen = {}; nodeSeen[s0.node] = true;\n    var terminals = 0; var exceeded = false;\n    while (queue.length) {\n      var s = queue.shift(); var k = stateKey(s);\n      edges[k] = [];\n      if (s.terminal) { terminals++; continue; }\n      var node = indexNodes(caseDef)[s.node];\n      var any = false;\n      (node.actions || []).forEach(function (a) {\n        if (!actionEnabled(a, s)) return;\n        var r = step(caseDef, s, a.id);\n        if (!r.ok) {\n          // 達步數或造訪上限屬「有界迴圈」的正常截止，不視為錯誤；其他失敗為結構錯誤。\n          if (r.error.code === ERR.STEP_LIMIT || r.error.code === ERR.VISIT_LIMIT) return;\n          errors.push({ code: r.error.code, at: s.node + '/' + a.id, detail: r.error.detail });\n          return;\n        }\n        any = true;\n        var nk = stateKey(r.state);\n        edges[k].push(nk);\n        nodeSeen[r.state.node] = true;\n        if (!seen[nk]) {\n          if (order.length >= maxStates) { exceeded = true; return; }\n          seen[nk] = r.state; order.push(nk); queue.push(r.state);\n        }\n      });\n      if (!any) errors.push({ code: ERR.DEAD_END, at: s.node, detail: { done: s.done, flags: s.flags } });\n    }\n    if (exceeded) errors.push({ code: ERR.STATE_SPACE_EXCEEDED, at: 'max_states=' + maxStates });\n    nodes.forEach(function (n) { if (!nodeSeen[n.id]) errors.push({ code: ERR.UNREACHABLE_NODE, at: n.id }); });\n    if (terminals === 0) errors.push({ code: ERR.NO_TERMINAL_REACHABLE, at: start });\n\n    // 陷阱狀態：可達但無法再抵達任何終點（無出口迴圈）。\n    var canFinish = {};\n    order.forEach(function (key) { if (seen[key].terminal) canFinish[key] = true; });\n    var changed = true;\n    while (changed) {\n      changed = false;\n      order.forEach(function (key) {\n        if (canFinish[key]) return;\n        if ((edges[key] || []).some(function (t) { return canFinish[t]; })) { canFinish[key] = true; changed = true; }\n      });\n    }\n    var traps = order.filter(function (key) { return !canFinish[key] && (edges[key] || []).length > 0; });\n    if (traps.length) errors.push({ code: ERR.TRAP_STATE, at: traps.slice(0, 5).map(function (k) { return seen[k].node; }).join(','), detail: { count: traps.length } });\n\n    // 去重\n    var uniq = {}; errors = errors.filter(function (e) { var key = e.code + '|' + e.at; if (uniq[key]) return false; uniq[key] = true; return true; });\n    return { ok: errors.length === 0, errors: errors, stats: { reachable_states: order.length, terminal_states: terminals } };\n  }\n\n  /* ---------- 規準判定 ---------- */\n\n  // rule: {rule_id, version, kind: required|safety|acceptable, when: guard, critical?: bool}\n  // 重大錯誤（safety 且 critical）觸發即未通過，不可被任何其他項目抵銷（簽核 3-3）。\n  function validateRules(rules) {\n    var errors = [];\n    var keys = {};\n    (rules || []).forEach(function (r, i) {\n      if (!r || !r.rule_id || r.version === undefined || ['required', 'safety', 'acceptable'].indexOf(r.kind) < 0) {\n        errors.push({ code: ERR.RULE_SCHEMA, at: 'rules[' + i + ']' }); return;\n      }\n      var key = r.rule_id + '@' + r.version;\n      if (keys[key]) errors.push({ code: ERR.DUPLICATE_ID, at: 'rule:' + key });\n      keys[key] = true;\n      checkGuardSyntax(r.when, 'rule:' + key, errors);\n    });\n    return { ok: errors.length === 0, errors: errors };\n  }\n\n  function scoreAttempt(caseDef, rules, finalState) {\n    var v = validateRules(rules);\n    if (!v.ok) return { ok: false, error: { code: ERR.RULE_SCHEMA, detail: v.errors } };\n    if (finalState.case_id !== caseDef.case_id || finalState.case_version !== caseDef.version) {\n      return fail(ERR.VERSION_MISMATCH, {});\n    }\n    var out = { required_passed: [], required_failed: [], critical_triggered: [], safety_triggered: [], acceptable_seen: [] };\n    rules.forEach(function (r) {\n      var hit = evalGuard(r.when, finalState);\n      var key = r.rule_id + '@' + r.version;\n      if (r.kind === 'required') (hit ? out.required_passed : out.required_failed).push(key);\n      else if (r.kind === 'safety' && hit) { out.safety_triggered.push(key); if (r.critical) out.critical_triggered.push(key); }\n      else if (r.kind === 'acceptable' && hit) out.acceptable_seen.push(key);\n    });\n    var completed = !!finalState.terminal;\n    var result;\n    if (out.critical_triggered.length) result = 'FAIL_CRITICAL';\n    else if (!completed) result = 'INCOMPLETE';\n    else if (out.required_failed.length) result = 'FAIL_REQUIRED';\n    else result = 'PASS';\n    out.result = result;\n    out.completed = completed;\n    out.engine_version = ENGINE_VERSION;\n    return { ok: true, score: out };\n  }\n\n  var api = {\n    ENGINE_VERSION: ENGINE_VERSION,\n    ERR: ERR,\n    canonical: canonical,\n    digest: digest,\n    evalGuard: evalGuard,\n    initState: initState,\n    enabledActions: enabledActions,\n    step: step,\n    replay: replay,\n    resume: resume,\n    stateDigest: stateDigest,\n    validateCase: validateCase,\n    validateRules: validateRules,\n    scoreAttempt: scoreAttempt\n  };\n\n  root.PQEngine = api;\n  if (typeof module !== 'undefined' && module.exports) module.exports = api;\n})(typeof globalThis !== 'undefined' ? globalThis : this);\n";
-var PQ_PREVIEW_HTML = "<!DOCTYPE html>\n<html lang=\"zh-Hant-TW\">\n<head>\n<meta charset=\"utf-8\">\n<base target=\"_top\">\n<style>\n:root{--p:#1A365D;--a:#167D8D;--bg:#F5F7FA;--ink:#172B3A;--mu:#4A5D6E;--line:#D5DDE5}\n*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,\"Noto Sans TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink);background:var(--bg)}\nheader{display:flex;gap:12px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}\nheader h1{font-size:17px;margin:0;color:var(--p)}.tag{font-size:12px;background:#FFF3D6;color:#7A4E00;padding:2px 8px;border-radius:999px}\nselect,button,textarea{font:inherit}select{min-height:36px;padding:0 8px;border:1px solid #A9B7C4;border-radius:6px;max-width:420px}\n.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:12px}\n.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}\n.card h2{font-size:16px;margin:0 0 6px;color:var(--p)}.mu{color:var(--mu);font-size:13px}\n.stem p{margin:4px 0}.stem table{border-collapse:collapse;font-size:13px;margin:6px 0}.stem td{border:1px solid var(--line);padding:3px 6px}\n.prompt{font-weight:600;margin:10px 0 6px}\n.acts{display:flex;flex-direction:column;gap:6px}\n.acts button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid #A9B7C4;border-radius:6px;background:#fff;cursor:pointer}\n.acts button:hover{border-color:var(--a);background:#F0F8F9}.acts button.ck{border-style:dashed}\n.log{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}\n.ev{border-left:4px solid var(--line);padding:4px 8px;background:var(--bg);border-radius:0 6px 6px 0;font-size:14px}\n.k-correct{border-color:#2E7F4E}.k-acceptable{border-color:#167D8D}.k-partial{border-color:#B07A1E}.k-error{border-color:#A3262A}.k-critical{border-color:#7A0E12;background:#FDECEC}.k-bonus{border-color:#3C64A8}.k-check{border-color:#5B6B7D}.k-info{border-color:#9AA8B5}\n.badge{font-size:12px;font-weight:700;margin-right:6px}\n.res{font-size:16px;font-weight:700;margin:8px 0}.PASS{color:#1E5B34}.FAIL_CRITICAL{color:#7A0E12}.FAIL_REQUIRED,.INCOMPLETE{color:#8A1F23}\ndetails{margin-top:8px}summary{cursor:pointer;color:var(--p);font-weight:600}\nul{margin:4px 0;padding-left:20px}textarea{width:100%;min-height:70px;border:1px solid #A9B7C4;border-radius:6px;padding:6px}\n.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{min-height:36px;padding:0 14px;border:0;border-radius:6px;background:var(--a);color:#fff;cursor:pointer}.btn2{background:var(--p)}\n.err{color:#8A1F23}\n</style>\n</head>\n<body>\n<header>\n  <h1>病例預覽</h1><span class=\"tag\">審查用・DRAFT・不記錄作答</span>\n  <label class=\"mu\">病例 <select id=\"sel\"><option value=\"\">載入中…</option></select></label>\n  <button class=\"btn btn2\" id=\"restart\" type=\"button\">重新開始</button>\n</header>\n<div class=\"wrap\">\n  <section class=\"card\">\n    <h2 id=\"title\"></h2><p class=\"mu\" id=\"meta\"></p>\n    <div class=\"stem\" id=\"stem\"></div>\n    <div class=\"prompt\" id=\"prompt\"></div>\n    <div class=\"acts\" id=\"acts\"></div>\n    <div id=\"result\"></div>\n  </section>\n  <section class=\"card\">\n    <h2>作答軌跡與回饋</h2>\n    <div class=\"log\" id=\"log\"><p class=\"mu\">選擇動作後，回饋會依序出現在這裡。</p></div>\n    <details id=\"keybox\"><summary>顯示標準答案與來源（審查用）</summary><div id=\"key\"></div></details>\n    <details><summary>寫審查意見</summary>\n      <p class=\"mu\">寫入控制台「回報」分頁（類別：審查意見）。請勿填寫任何病人資料。</p>\n      <textarea id=\"cm\" maxlength=\"2000\"></textarea>\n      <div class=\"row\"><button class=\"btn\" id=\"send\" type=\"button\">送出意見</button><span id=\"cmmsg\" class=\"mu\"></span></div>\n    </details>\n  </section>\n</div>\n<script>\n/*__ENGINE__*/\n</script>\n<script>\n(function(){\n  var E = window.PQEngine, C = null, S = null, steps = [];\n  var KIND = {correct:'✓ 正確',acceptable:'✓ 可接受',partial:'△ 部分正確',error:'✗ 錯誤',critical:'✗✗ 重大錯誤',bonus:'＋ 加分',check:'🔎 查證',info:'・'};\n  function $(id){return document.getElementById(id);}\n  function el(t,c,txt){var n=document.createElement(t);if(c)n.className=c;if(txt!==undefined)n.textContent=txt;return n;}\n  function rules(c){var r=[];(c.rules.required||[]).forEach(function(g,i){r.push({rule_id:'REQ'+(i+1),version:1,kind:'required',when:{any:g.map(function(a){return{done:a};})}});});\n    (c.rules.critical||[]).forEach(function(a,i){r.push({rule_id:'CRIT'+(i+1),version:1,kind:'safety',critical:true,when:{done:a}});});return r;}\n  function node(id){for(var i=0;i<C.nodes.length;i++)if(C.nodes[i].id===id)return C.nodes[i];return null;}\n  function action(nid,aid){var n=node(nid);for(var i=0;i<n.actions.length;i++)if(n.actions[i].id===aid)return n.actions[i];return null;}\n  function renderStem(){var s=$('stem');s.innerHTML='';(C.stem||[]).forEach(function(p){s.appendChild(el('p','',p));});\n    if(C.stem_table){var t=el('table');C.stem_table.forEach(function(r){var tr=el('tr');r.split('｜').forEach(function(x){tr.appendChild(el('td','',x));});t.appendChild(tr);});s.appendChild(t);}\n    (C.stem_after||[]).forEach(function(p){s.appendChild(el('p','',p));});}\n  function renderKey(){var k=$('key');k.innerHTML='';\n    [['必要行動',C.key.required],['可接受的其他做法',C.key.acceptable],['重大錯誤',C.key.critical],['備註',C.key.note],['來源',C.sources]].forEach(function(x){if(!x[1]||!x[1].length)return;k.appendChild(el('p','mu',x[0]));var u=el('ul');x[1].forEach(function(t){u.appendChild(el('li','',t));});k.appendChild(u);});\n    k.appendChild(el('p','mu','審查狀態：'+(C.review_status||'')+'；轉換來源：'+(C.source_doc||'')));}\n  function render(){\n    var n=node(S.node);$('prompt').textContent=S.terminal?'':(n.prompt||'');var box=$('acts');box.innerHTML='';\n    if(S.terminal){finish(n);return;}\n    E.enabledActions(C,S).forEach(function(aid){var a=action(S.node,aid);var b=el('button',a.kind==='check'?'ck':'',a.label);b.type='button';b.onclick=function(){go(aid);};box.appendChild(b);});\n  }\n  function go(aid){var a=action(S.node,aid);var r=E.step(C,S,aid);\n    if(!r.ok){$('result').appendChild(el('p','err','引擎拒絕：'+r.error.code));return;}\n    S=r.state;steps.push(aid);var d=el('div','ev k-'+a.kind);d.appendChild(el('span','badge',KIND[a.kind]||''));var fb=a.feedback.replace(/^加分：/,'').replace(/。$/,'');d.appendChild(document.createTextNode(a.label.replace(/。$/,'')===fb?a.label:a.label+'｜'+a.feedback));\n    var log=$('log');if(steps.length===1)log.innerHTML='';log.appendChild(d);log.scrollTop=log.scrollHeight;render();}\n  function finish(n){var sc=E.scoreAttempt(C,rules(C),S);var r=$('result');r.innerHTML='';\n    if(!sc.ok){r.appendChild(el('p','err','判分失敗：'+sc.error.code));return;}\n    var s=sc.score;var lab={PASS:'通過',FAIL_CRITICAL:'未通過：觸發重大錯誤（不可抵銷）',FAIL_REQUIRED:'未通過：必要行動未完成',INCOMPLETE:'未完成'}[s.result];\n    r.appendChild(el('p','mu',n.text||''));r.appendChild(el('p','res '+s.result,'結果：'+lab));\n    r.appendChild(el('p','mu','必要行動完成 '+s.required_passed.length+'／'+(s.required_passed.length+s.required_failed.length)+'；重大錯誤 '+s.critical_triggered.length+'；引擎 '+s.engine_version+'；步數 '+steps.length));\n    $('keybox').open=true;}\n  function start(){S=E.initState(C);steps=[];$('log').innerHTML='<p class=\"mu\">選擇動作後，回饋會依序出現在這裡。</p>';$('result').innerHTML='';$('keybox').open=false;\n    $('title').textContent=C.case_id+'｜'+C.title;$('meta').textContent='關卡：'+(C.station_ids||[]).join('、')+'｜版本 v'+C.version+'｜'+C.status+'｜目的：'+(C.goal||'');\n    var v=E.validateCase(C);if(!v.ok){$('result').appendChild(el('p','err','結構驗證未通過：'+JSON.stringify(v.errors).slice(0,300)));}\n    renderStem();renderKey();render();}\n  function load(id){if(!id)return;google.script.run.withSuccessHandler(function(js){C=JSON.parse(js);start();}).withFailureHandler(function(e){$('result').textContent='讀取失敗：'+e.message;}).pqPreviewCase(id);}\n  $('sel').onchange=function(){load(this.value);};$('restart').onclick=function(){if(C)start();};\n  $('send').onclick=function(){var t=$('cm').value.trim();if(!C||!t){$('cmmsg').textContent='請先選病例並填寫意見';return;}\n    $('send').disabled=true;google.script.run.withSuccessHandler(function(){$('cmmsg').textContent='已寫入回報分頁';$('cm').value='';$('send').disabled=false;})\n      .withFailureHandler(function(e){$('cmmsg').textContent='失敗：'+e.message;$('send').disabled=false;}).pqPreviewComment(C.case_id,C.version,t,steps.join('>'));};\n  google.script.run.withSuccessHandler(function(list){var s=$('sel');s.innerHTML='<option value=\"\">請選擇病例</option>';\n    if(!list.length){s.innerHTML='<option value=\"\">尚無病例草稿（請先執行「載入病例草稿」）</option>';return;}\n    list.forEach(function(x){var o=el('option','',x.case_id+'｜'+x.title+'（'+x.status+'）');o.value=x.key;s.appendChild(o);});})\n    .withFailureHandler(function(e){$('sel').innerHTML='<option>讀取失敗：'+e.message+'</option>';}).pqPreviewList();\n})();\n</script>\n</body>\n</html>\n";
+// engine/core.js sha256: 86f329c4b6f30e19c4f113bcfdb69daf6498ae99417bb424a8f25edb5bd913b3
+var PQ_ENGINE_SRC = "/*\n * 藥師里程島 PharmaQuest — 共用引擎核心（狀態機、守衛條件、規準判定）\n *\n * 同一份檔案同時供：\n *   1. 瀏覽器（docs/engine/core.js，以一般 <script> 載入，掛在 globalThis.PQEngine）\n *   2. Apps Script（gas/EngineCore.gs，由 tools/build.mjs 原樣複製）\n *   3. Node 測試（module.exports）\n * 不得使用 DOM、fetch、SpreadsheetApp、Utilities 等環境專屬 API；不得使用 ES module 語法。\n * tools/build.mjs 會比對三份的 sha256，不一致則建置失敗。\n */\n(function (root) {\n  'use strict';\n\n  var ENGINE_VERSION = '0.2.0';\n  var DEFAULT_MAX_STEPS = 200;\n  var DEFAULT_MAX_VISITS = 5;\n  var DEFAULT_MAX_STATES = 20000;\n\n  var ERR = {\n    UNKNOWN_ACTION: 'UNKNOWN_ACTION',\n    ACTION_NOT_ENABLED: 'ACTION_NOT_ENABLED',\n    REQUIRES_NOT_MET: 'REQUIRES_NOT_MET',\n    TERMINAL_STATE: 'TERMINAL_STATE',\n    STEP_LIMIT: 'STEP_LIMIT',\n    VISIT_LIMIT: 'VISIT_LIMIT',\n    BRANCH_CONFLICT: 'BRANCH_CONFLICT',\n    NO_BRANCH: 'NO_BRANCH',\n    UNKNOWN_NODE: 'UNKNOWN_NODE',\n    VERSION_MISMATCH: 'VERSION_MISMATCH',\n    STATE_MISMATCH: 'STATE_MISMATCH',\n    SCHEMA: 'SCHEMA',\n    DUPLICATE_ID: 'DUPLICATE_ID',\n    DEAD_END: 'DEAD_END',\n    TRAP_STATE: 'TRAP_STATE',\n    UNREACHABLE_NODE: 'UNREACHABLE_NODE',\n    NO_TERMINAL_REACHABLE: 'NO_TERMINAL_REACHABLE',\n    STATE_SPACE_EXCEEDED: 'STATE_SPACE_EXCEEDED',\n    UNKNOWN_GUARD: 'UNKNOWN_GUARD',\n    RULE_SCHEMA: 'RULE_SCHEMA',\n    NO_REQUIRED_RULE: 'NO_REQUIRED_RULE',\n    NON_MONOTONIC_SAFETY: 'NON_MONOTONIC_SAFETY'\n  };\n\n  /* ---------- 小工具：純函式、無環境相依 ---------- */\n\n  function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }\n\n  function clone(x) { return JSON.parse(JSON.stringify(x)); }\n\n  // 以鍵名排序的 canonical JSON，供雜湊與比較。\n  function canonical(x) {\n    if (Array.isArray(x)) return '[' + x.map(canonical).join(',') + ']';\n    if (isObj(x)) {\n      var keys = Object.keys(x).sort();\n      return '{' + keys.map(function (k) { return JSON.stringify(k) + ':' + canonical(x[k]); }).join(',') + '}';\n    }\n    return JSON.stringify(x === undefined ? null : x);\n  }\n\n  // FNV-1a 32-bit；僅作完整性比對，不作安全用途。\n  function digest(str) {\n    var h = 0x811c9dc5;\n    for (var i = 0; i < str.length; i++) {\n      h ^= str.charCodeAt(i);\n      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;\n    }\n    return ('00000000' + h.toString(16)).slice(-8);\n  }\n\n  function fail(code, detail) { return { ok: false, error: { code: code, detail: detail || null } }; }\n\n  /* ---------- 守衛條件 ---------- */\n\n  // 語法：true | {all:[g]} | {any:[g]} | {not:g} | {flag:k, eq:v} | {ever:k, eq:v} | {done:actionId} | {visited:node, min:n}\n  // flag 看「目前值」（可被後續動作覆寫）；ever 看「曾經出現過的值」（單調，不可被覆寫，安全規準只能用 ever／done／visited）。\n  function everKey(k, v) { return k + '=' + canonical(v); }\n\n  function evalGuard(g, state) {\n    if (g === undefined || g === null || g === true) return true;\n    if (g === false) return false;\n    if (!isObj(g)) throw new Error(ERR.UNKNOWN_GUARD);\n    if (g.all) return g.all.every(function (s) { return evalGuard(s, state); });\n    if (g.any) return g.any.some(function (s) { return evalGuard(s, state); });\n    if (Object.prototype.hasOwnProperty.call(g, 'not')) return !evalGuard(g.not, state);\n    if (typeof g.flag === 'string') {\n      var v = Object.prototype.hasOwnProperty.call(state.flags, g.flag) ? state.flags[g.flag] : null;\n      return Object.prototype.hasOwnProperty.call(g, 'eq') ? v === g.eq : v === true;\n    }\n    if (typeof g.ever === 'string') return !!(state.ever || {})[everKey(g.ever, Object.prototype.hasOwnProperty.call(g, 'eq') ? g.eq : true)];\n    if (typeof g.done === 'string') return state.done.indexOf(g.done) >= 0;\n    if (typeof g.visited === 'string') return (state.visits[g.visited] || 0) >= (g.min || 1);\n    throw new Error(ERR.UNKNOWN_GUARD);\n  }\n\n  function isPrim(v) { return v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0; }\n\n  // 逐節點檢查語法，不以「執行一次」代替（避免 any/all 短路藏住無效子條件）。\n  // opts.monotonic：只允許單調條件（done、visited、ever 及其 all/any/not 組合），供安全規準使用。\n  function checkGuardSyntax(g, path, errors, opts) {\n    opts = opts || {};\n    if (g === undefined || g === null) { if (opts.required) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':missing' }); return; }\n    if (g === true || g === false) return;\n    if (!isObj(g)) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }\n    var keys = Object.keys(g);\n    var form = ['all', 'any', 'not', 'flag', 'ever', 'done', 'visited'].filter(function (k) { return keys.indexOf(k) >= 0; });\n    if (form.length !== 1) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }\n    var f = form[0];\n    var allowed = { all: ['all'], any: ['any'], not: ['not'], flag: ['flag', 'eq'], ever: ['ever', 'eq'], done: ['done'], visited: ['visited', 'min'] }[f];\n    if (keys.some(function (k) { return allowed.indexOf(k) < 0; })) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path }); return; }\n    if (f === 'all' || f === 'any') {\n      if (!Array.isArray(g[f]) || !g[f].length) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f }); return; }\n      g[f].forEach(function (x, i) {\n        if (x === undefined || x === null) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f + '[' + i + ']' }); return; }\n        checkGuardSyntax(x, path + ':' + f + '[' + i + ']', errors, { monotonic: opts.monotonic, required: true });\n      });\n      return;\n    }\n    if (f === 'not') { checkGuardSyntax(g.not, path + ':not', errors, { monotonic: opts.monotonic, required: true }); return; }\n    if (typeof g[f] !== 'string' || !g[f]) { errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':' + f }); return; }\n    if ((f === 'flag' || f === 'ever') && Object.prototype.hasOwnProperty.call(g, 'eq') && !isPrim(g.eq)) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':eq' });\n    if (f === 'visited' && Object.prototype.hasOwnProperty.call(g, 'min') && !(Number.isInteger(g.min) && g.min >= 1)) errors.push({ code: ERR.UNKNOWN_GUARD, at: path + ':min' });\n    if (f === 'flag' && opts.monotonic) errors.push({ code: ERR.NON_MONOTONIC_SAFETY, at: path });\n  }\n\n  /* ---------- 病例結構 ---------- */\n\n  function initialNodeId(caseDef) {\n    if (caseDef.initial_node) return caseDef.initial_node;\n    if (caseDef.initial_state && caseDef.initial_state.stage) return caseDef.initial_state.stage;\n    return null;\n  }\n\n  function indexNodes(caseDef) {\n    var map = {};\n    (caseDef.nodes || []).forEach(function (n) { map[n.id] = n; });\n    return map;\n  }\n\n  function initState(caseDef) {\n    var start = initialNodeId(caseDef);\n    var visits = {};\n    visits[start] = 1;\n    var flags = clone(caseDef.flags_init || {});\n    var ever = {};\n    Object.keys(flags).forEach(function (k) { ever[everKey(k, flags[k])] = true; });\n    return {\n      case_id: caseDef.case_id,\n      case_version: caseDef.version,\n      node: start,\n      flags: flags,\n      ever: ever,\n      done: [],\n      visits: visits,\n      steps: 0,\n      actions: [],\n      terminal: !!(indexNodes(caseDef)[start] || {}).terminal\n    };\n  }\n\n  function findAction(node, actionId) {\n    var list = (node && node.actions) || [];\n    for (var i = 0; i < list.length; i++) if (list[i].id === actionId) return list[i];\n    return null;\n  }\n\n  function actionEnabled(action, state) {\n    if (action.requires && !action.requires.every(function (a) { return state.done.indexOf(a) >= 0; })) return false;\n    return evalGuard(action.guard, state);\n  }\n\n  function enabledActions(caseDef, state) {\n    if (state.terminal) return [];\n    var node = indexNodes(caseDef)[state.node];\n    return ((node && node.actions) || []).filter(function (a) { return actionEnabled(a, state); }).map(function (a) { return a.id; });\n  }\n\n  // 解析下一節點：單一 next，或 branches（守衛互斥，或以 priority 明確排序）。\n  function resolveNext(action, state) {\n    if (typeof action.next === 'string') return { ok: true, next: action.next };\n    var br = action.branches || [];\n    var matched = br.filter(function (b) { return evalGuard(b.guard, state); });\n    if (matched.length === 0) return fail(ERR.NO_BRANCH, { action: action.id });\n    if (matched.length === 1) return { ok: true, next: matched[0].next };\n    var withPri = matched.filter(function (b) { return typeof b.priority === 'number'; });\n    if (withPri.length !== matched.length) return fail(ERR.BRANCH_CONFLICT, { action: action.id, count: matched.length });\n    withPri.sort(function (a, b) { return a.priority - b.priority; });\n    if (withPri[0].priority === withPri[1].priority) return fail(ERR.BRANCH_CONFLICT, { action: action.id, priority: withPri[0].priority });\n    return { ok: true, next: withPri[0].next };\n  }\n\n  function step(caseDef, state, actionId) {\n    var nodes = indexNodes(caseDef);\n    if (state.terminal) return fail(ERR.TERMINAL_STATE, { node: state.node });\n    var node = nodes[state.node];\n    if (!node) return fail(ERR.UNKNOWN_NODE, { node: state.node });\n    var action = findAction(node, actionId);\n    if (!action) return fail(ERR.UNKNOWN_ACTION, { node: state.node, action: actionId });\n    if (action.requires && !action.requires.every(function (a) { return state.done.indexOf(a) >= 0; })) {\n      return fail(ERR.REQUIRES_NOT_MET, { action: actionId, requires: action.requires });\n    }\n    if (!evalGuard(action.guard, state)) return fail(ERR.ACTION_NOT_ENABLED, { action: actionId });\n    var maxSteps = caseDef.max_steps || DEFAULT_MAX_STEPS;\n    if (state.steps + 1 > maxSteps) return fail(ERR.STEP_LIMIT, { max_steps: maxSteps });\n\n    var s = clone(state);\n    if (!s.ever) s.ever = {};\n    if (action.set) Object.keys(action.set).forEach(function (k) { s.flags[k] = action.set[k]; s.ever[everKey(k, action.set[k])] = true; });\n    if (s.done.indexOf(actionId) < 0) s.done.push(actionId);\n    var r = resolveNext(action, s);\n    if (!r.ok) return r;\n    var nextNode = nodes[r.next];\n    if (!nextNode) return fail(ERR.UNKNOWN_NODE, { node: r.next });\n    var maxVisits = nextNode.max_visits || caseDef.max_visits || DEFAULT_MAX_VISITS;\n    var v = (s.visits[r.next] || 0) + 1;\n    if (v > maxVisits) return fail(ERR.VISIT_LIMIT, { node: r.next, max_visits: maxVisits });\n    s.visits[r.next] = v;\n    s.node = r.next;\n    s.steps += 1;\n    s.actions.push(actionId);\n    s.terminal = !!nextNode.terminal;\n    return { ok: true, state: s };\n  }\n\n  // 重播：版本必須相符；任一步失敗即整體失敗（不默默回上一節點）。\n  function replay(caseDef, trace) {\n    if (!trace || trace.case_id !== caseDef.case_id) return fail(ERR.VERSION_MISMATCH, { reason: 'case_id' });\n    if (trace.case_version !== caseDef.version) {\n      return fail(ERR.VERSION_MISMATCH, { expected: caseDef.version, got: trace.case_version });\n    }\n    if (!Array.isArray(trace.actions) || trace.actions.some(function (a) { return typeof a !== 'string'; })) return fail(ERR.SCHEMA, { reason: 'actions' });\n    var s = initState(caseDef);\n    var acts = trace.actions;\n    for (var i = 0; i < acts.length; i++) {\n      var r = step(caseDef, s, acts[i]);\n      if (!r.ok) { r.error.at_index = i; return r; }\n      s = r.state;\n    }\n    return { ok: true, state: s };\n  }\n\n  function stateDigest(state) { return digest(canonical(state)); }\n\n  // 斷線恢復：以動作序列重播，比對保存的狀態雜湊，不信任保存的狀態本體。\n  function resume(caseDef, saved) {\n    var r = replay(caseDef, { case_id: saved.case_id, case_version: saved.case_version, actions: saved.actions });\n    if (!r.ok) return r;\n    if (saved.state_digest && saved.state_digest !== stateDigest(r.state)) return fail(ERR.STATE_MISMATCH, {});\n    return r;\n  }\n\n  function stateKey(s) {\n    return canonical({ n: s.node, f: s.flags, e: Object.keys(s.ever || {}).sort(), d: s.done.slice().sort(), v: s.visits });\n  }\n\n  /* ---------- 靜態驗證：可達狀態圖 ---------- */\n\n  function validateCase(caseDef, opts) {\n    opts = opts || {};\n    var errors = [];\n    if (!isObj(caseDef)) return { ok: false, errors: [{ code: ERR.SCHEMA, at: 'root' }], stats: {} };\n    ['case_id', 'version', 'nodes'].forEach(function (k) {\n      if (caseDef[k] === undefined) errors.push({ code: ERR.SCHEMA, at: k });\n    });\n    if (!Array.isArray(caseDef.nodes) || !caseDef.nodes.length) return { ok: false, errors: errors.concat([{ code: ERR.SCHEMA, at: 'nodes' }]), stats: {} };\n    var nodes = caseDef.nodes;\n    var ids = {};\n    var aids = {};   // 動作代碼全病例唯一：done 為全域事件，跨節點同代碼會混淆證據\n    var shapeOk = true;\n    nodes.forEach(function (n, i) {\n      if (!isObj(n) || typeof n.id !== 'string' || !n.id) { errors.push({ code: ERR.SCHEMA, at: 'nodes[' + i + ']' }); shapeOk = false; return; }\n      if (n.actions !== undefined && !Array.isArray(n.actions)) { errors.push({ code: ERR.SCHEMA, at: 'node:' + n.id + ':actions' }); shapeOk = false; return; }\n      (n.actions || []).forEach(function (a, j) {\n        if (!isObj(a) || typeof a.id !== 'string' || !a.id) { errors.push({ code: ERR.SCHEMA, at: 'node:' + n.id + ':actions[' + j + ']' }); shapeOk = false; }\n        else if (a.requires !== undefined && (!Array.isArray(a.requires) || a.requires.some(function (x) { return typeof x !== 'string'; }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':requires' }); shapeOk = false; }\n        else if (a.branches !== undefined && (!Array.isArray(a.branches) || a.branches.some(function (b) { return !isObj(b) || typeof b.next !== 'string'; }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':branches' }); shapeOk = false; }\n        else if (a.set !== undefined && (!isObj(a.set) || Object.keys(a.set).some(function (k) { return !isPrim(a.set[k]); }))) { errors.push({ code: ERR.SCHEMA, at: 'action:' + a.id + ':set' }); shapeOk = false; }\n      });\n    });\n    if (!shapeOk) return { ok: false, errors: errors, stats: {} };\n    nodes.forEach(function (n) {\n      if (ids[n.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'node:' + n.id });\n      ids[n.id] = true;\n      (n.actions || []).forEach(function (a) {\n        if (aids[a.id]) errors.push({ code: ERR.DUPLICATE_ID, at: 'action:' + a.id });\n        aids[a.id] = true;\n        checkGuardSyntax(a.guard, n.id + '/' + a.id, errors);\n        if (typeof a.next !== 'string' && !Array.isArray(a.branches)) errors.push({ code: ERR.SCHEMA, at: 'action:' + n.id + '/' + a.id + ':next' });\n        (a.branches || []).forEach(function (b, j) { checkGuardSyntax(b.guard, n.id + '/' + a.id + '#' + j, errors); });\n        var targets = typeof a.next === 'string' ? [a.next] : (a.branches || []).map(function (b) { return b.next; });\n        targets.forEach(function (t) { if (!ids[t] && !nodes.some(function (m) { return m && m.id === t; })) errors.push({ code: ERR.UNKNOWN_NODE, at: n.id + '/' + a.id + '->' + t }); });\n      });\n    });\n    nodes.forEach(function (n) { (n.actions || []).forEach(function (a) { (a.requires || []).forEach(function (q) { if (!aids[q]) errors.push({ code: ERR.UNKNOWN_ACTION, at: 'action:' + a.id + ':requires:' + q }); }); }); });\n    var start = initialNodeId(caseDef);\n    if (!start || !ids[start]) errors.push({ code: ERR.UNKNOWN_NODE, at: 'initial:' + start });\n    if (errors.length) return { ok: false, errors: errors, stats: {} };\n\n    // 廣度優先遍歷所有可達狀態。\n    var maxStates = opts.max_states || DEFAULT_MAX_STATES;\n    var seen = {}; var order = []; var edges = {};\n    var s0 = initState(caseDef);\n    var queue = [s0]; seen[stateKey(s0)] = s0; order.push(stateKey(s0));\n    var nodeSeen = {}; nodeSeen[s0.node] = true;\n    var terminals = 0; var exceeded = false;\n    while (queue.length) {\n      var s = queue.shift(); var k = stateKey(s);\n      edges[k] = [];\n      if (s.terminal) { terminals++; continue; }\n      var node = indexNodes(caseDef)[s.node];\n      var any = false;\n      (node.actions || []).forEach(function (a) {\n        if (!actionEnabled(a, s)) return;\n        var r = step(caseDef, s, a.id);\n        if (!r.ok) {\n          // 達步數或造訪上限屬「有界迴圈」的正常截止，不視為錯誤；其他失敗為結構錯誤。\n          if (r.error.code === ERR.STEP_LIMIT || r.error.code === ERR.VISIT_LIMIT) return;\n          errors.push({ code: r.error.code, at: s.node + '/' + a.id, detail: r.error.detail });\n          return;\n        }\n        any = true;\n        var nk = stateKey(r.state);\n        edges[k].push(nk);\n        nodeSeen[r.state.node] = true;\n        if (!seen[nk]) {\n          if (order.length >= maxStates) { exceeded = true; return; }\n          seen[nk] = r.state; order.push(nk); queue.push(r.state);\n        }\n      });\n      if (!any) errors.push({ code: ERR.DEAD_END, at: s.node, detail: { done: s.done, flags: s.flags } });\n    }\n    if (exceeded) errors.push({ code: ERR.STATE_SPACE_EXCEEDED, at: 'max_states=' + maxStates });\n    nodes.forEach(function (n) { if (!nodeSeen[n.id]) errors.push({ code: ERR.UNREACHABLE_NODE, at: n.id }); });\n    if (terminals === 0) errors.push({ code: ERR.NO_TERMINAL_REACHABLE, at: start });\n\n    // 陷阱狀態：可達但無法再抵達任何終點（無出口迴圈）。\n    var canFinish = {};\n    order.forEach(function (key) { if (seen[key].terminal) canFinish[key] = true; });\n    var changed = true;\n    while (changed) {\n      changed = false;\n      order.forEach(function (key) {\n        if (canFinish[key]) return;\n        if ((edges[key] || []).some(function (t) { return canFinish[t]; })) { canFinish[key] = true; changed = true; }\n      });\n    }\n    var traps = order.filter(function (key) { return !canFinish[key] && (edges[key] || []).length > 0; });\n    if (traps.length) errors.push({ code: ERR.TRAP_STATE, at: traps.slice(0, 5).map(function (k) { return seen[k].node; }).join(','), detail: { count: traps.length } });\n\n    // 去重\n    var uniq = {}; errors = errors.filter(function (e) { var key = e.code + '|' + e.at; if (uniq[key]) return false; uniq[key] = true; return true; });\n    return { ok: errors.length === 0, errors: errors, stats: { reachable_states: order.length, terminal_states: terminals } };\n  }\n\n  /* ---------- 規準判定 ---------- */\n\n  // rule: {rule_id, version, kind: required|safety|acceptable, when: guard, critical?: bool}\n  // 重大錯誤（safety 且 critical）觸發即未通過，不可被任何其他項目抵銷（簽核 3-3）。\n  // 規準至少要有一條必要項（沒有評量規準就不能判 PASS）；每條都必須有 when；安全規準只能用單調條件。\n  function validateRules(rules) {\n    var errors = [];\n    if (!Array.isArray(rules)) return { ok: false, errors: [{ code: ERR.RULE_SCHEMA, at: 'rules' }] };\n    var keys = {};\n    var required = 0;\n    rules.forEach(function (r, i) {\n      if (!isObj(r) || typeof r.rule_id !== 'string' || !r.rule_id || r.version === undefined || ['required', 'safety', 'acceptable'].indexOf(r.kind) < 0) {\n        errors.push({ code: ERR.RULE_SCHEMA, at: 'rules[' + i + ']' }); return;\n      }\n      var key = r.rule_id + '@' + r.version;\n      if (keys[key]) errors.push({ code: ERR.DUPLICATE_ID, at: 'rule:' + key });\n      keys[key] = true;\n      if (r.kind === 'required') required++;\n      checkGuardSyntax(r.when, 'rule:' + key, errors, { required: true, monotonic: r.kind === 'safety' });\n    });\n    if (!required) errors.push({ code: ERR.NO_REQUIRED_RULE, at: 'rules' });\n    return { ok: errors.length === 0, errors: errors };\n  }\n\n  // 病例 JSON 的 rules（required：每組為「做到其中之一」的動作代碼；critical：選了即重大錯誤的動作代碼）轉為引擎規準。\n  // 瀏覽器、後端、審查預覽共用此函式，避免三處各自轉換。\n  function rulesFromCase(c) {\n    var src = (c && c.rules) || {};\n    var out = [];\n    (src.required || []).forEach(function (g, i) {\n      var list = Array.isArray(g) ? g : [g];\n      out.push({ rule_id: 'REQ' + (i + 1), version: 1, kind: 'required', when: list.length === 1 ? { done: list[0] } : { any: list.map(function (a) { return { done: a }; }) } });\n    });\n    (src.critical || []).forEach(function (a, i) {\n      var list = Array.isArray(a) ? a : [a];\n      out.push({ rule_id: 'CRIT' + (i + 1), version: 1, kind: 'safety', critical: true, when: list.length === 1 ? { done: list[0] } : { any: list.map(function (x) { return { done: x }; }) } });\n    });\n    return out;\n  }\n\n  // 不信任呼叫端給的狀態本體：一律以其動作序列從頭重播，以重播結果計分。\n  function scoreAttempt(caseDef, rules, given) {\n    var v = validateRules(rules);\n    if (!v.ok) return { ok: false, error: { code: ERR.RULE_SCHEMA, detail: v.errors } };\n    if (!isObj(given) || given.case_id !== caseDef.case_id || given.case_version !== caseDef.version) {\n      return fail(ERR.VERSION_MISMATCH, {});\n    }\n    var rp = replay(caseDef, { case_id: given.case_id, case_version: given.case_version, actions: given.actions });\n    if (!rp.ok) return rp;\n    var finalState = rp.state;\n    var out = { required_passed: [], required_failed: [], critical_triggered: [], safety_triggered: [], acceptable_seen: [] };\n    rules.forEach(function (r) {\n      var hit = evalGuard(r.when, finalState);\n      var key = r.rule_id + '@' + r.version;\n      if (r.kind === 'required') (hit ? out.required_passed : out.required_failed).push(key);\n      else if (r.kind === 'safety' && hit) { out.safety_triggered.push(key); if (r.critical) out.critical_triggered.push(key); }\n      else if (r.kind === 'acceptable' && hit) out.acceptable_seen.push(key);\n    });\n    var completed = !!finalState.terminal;\n    var result;\n    if (out.critical_triggered.length) result = 'FAIL_CRITICAL';\n    else if (!completed) result = 'INCOMPLETE';\n    else if (out.required_failed.length) result = 'FAIL_REQUIRED';\n    else result = 'PASS';\n    out.result = result;\n    out.completed = completed;\n    out.engine_version = ENGINE_VERSION;\n    return { ok: true, score: out };\n  }\n\n  var api = {\n    ENGINE_VERSION: ENGINE_VERSION,\n    ERR: ERR,\n    canonical: canonical,\n    digest: digest,\n    evalGuard: evalGuard,\n    initState: initState,\n    enabledActions: enabledActions,\n    step: step,\n    replay: replay,\n    resume: resume,\n    stateDigest: stateDigest,\n    validateCase: validateCase,\n    validateRules: validateRules,\n    rulesFromCase: rulesFromCase,\n    scoreAttempt: scoreAttempt\n  };\n\n  root.PQEngine = api;\n  if (typeof module !== 'undefined' && module.exports) module.exports = api;\n})(typeof globalThis !== 'undefined' ? globalThis : this);\n";
+var PQ_PREVIEW_HTML = "<!DOCTYPE html>\n<html lang=\"zh-Hant-TW\">\n<head>\n<meta charset=\"utf-8\">\n<base target=\"_top\">\n<style>\n:root{--p:#1A365D;--a:#167D8D;--bg:#F5F7FA;--ink:#172B3A;--mu:#4A5D6E;--line:#D5DDE5}\n*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,\"Noto Sans TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink);background:var(--bg)}\nheader{display:flex;gap:12px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}\nheader h1{font-size:17px;margin:0;color:var(--p)}.tag{font-size:12px;background:#FFF3D6;color:#7A4E00;padding:2px 8px;border-radius:999px}\nselect,button,textarea{font:inherit}select{min-height:36px;padding:0 8px;border:1px solid #A9B7C4;border-radius:6px;max-width:420px}\n.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:12px}\n.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}\n.card h2{font-size:16px;margin:0 0 6px;color:var(--p)}.mu{color:var(--mu);font-size:13px}\n.stem p{margin:4px 0}.stem table{border-collapse:collapse;font-size:13px;margin:6px 0}.stem td{border:1px solid var(--line);padding:3px 6px}\n.prompt{font-weight:600;margin:10px 0 6px}\n.acts{display:flex;flex-direction:column;gap:6px}\n.acts button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid #A9B7C4;border-radius:6px;background:#fff;cursor:pointer}\n.acts button:hover{border-color:var(--a);background:#F0F8F9}.acts button.ck{border-style:dashed}\n.log{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}\n.ev{border-left:4px solid var(--line);padding:4px 8px;background:var(--bg);border-radius:0 6px 6px 0;font-size:14px}\n.k-correct{border-color:#2E7F4E}.k-acceptable{border-color:#167D8D}.k-partial{border-color:#B07A1E}.k-error{border-color:#A3262A}.k-critical{border-color:#7A0E12;background:#FDECEC}.k-bonus{border-color:#3C64A8}.k-check{border-color:#5B6B7D}.k-info{border-color:#9AA8B5}\n.badge{font-size:12px;font-weight:700;margin-right:6px}\n.res{font-size:16px;font-weight:700;margin:8px 0}.PASS{color:#1E5B34}.FAIL_CRITICAL{color:#7A0E12}.FAIL_REQUIRED,.INCOMPLETE{color:#8A1F23}\ndetails{margin-top:8px}summary{cursor:pointer;color:var(--p);font-weight:600}\nul{margin:4px 0;padding-left:20px}textarea{width:100%;min-height:70px;border:1px solid #A9B7C4;border-radius:6px;padding:6px}\n.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{min-height:36px;padding:0 14px;border:0;border-radius:6px;background:var(--a);color:#fff;cursor:pointer}.btn2{background:var(--p)}\n.err{color:#8A1F23}\n</style>\n</head>\n<body>\n<header>\n  <h1>病例預覽</h1><span class=\"tag\">審查用・DRAFT・不記錄作答</span>\n  <label class=\"mu\">病例 <select id=\"sel\"><option value=\"\">載入中…</option></select></label>\n  <button class=\"btn btn2\" id=\"restart\" type=\"button\">重新開始</button>\n</header>\n<div class=\"wrap\">\n  <section class=\"card\">\n    <h2 id=\"title\"></h2><p class=\"mu\" id=\"meta\"></p>\n    <div class=\"stem\" id=\"stem\"></div>\n    <div class=\"prompt\" id=\"prompt\"></div>\n    <div class=\"acts\" id=\"acts\"></div>\n    <div id=\"result\"></div>\n  </section>\n  <section class=\"card\">\n    <h2>作答軌跡與回饋</h2>\n    <div class=\"log\" id=\"log\"><p class=\"mu\">選擇動作後，回饋會依序出現在這裡。</p></div>\n    <details id=\"keybox\"><summary>顯示標準答案與來源（審查用）</summary><div id=\"key\"></div></details>\n    <details><summary>寫審查意見</summary>\n      <p class=\"mu\">寫入控制台「回報」分頁（類別：審查意見）。請勿填寫任何病人資料。</p>\n      <textarea id=\"cm\" maxlength=\"2000\"></textarea>\n      <div class=\"row\"><button class=\"btn\" id=\"send\" type=\"button\">送出意見</button><span id=\"cmmsg\" class=\"mu\"></span></div>\n    </details>\n  </section>\n</div>\n<script>\n/*__ENGINE__*/\n</script>\n<script>\n(function(){\n  var E = window.PQEngine, C = null, S = null, steps = [];\n  var KIND = {correct:'✓ 正確',acceptable:'✓ 可接受',partial:'△ 部分正確',error:'✗ 錯誤',critical:'✗✗ 重大錯誤',bonus:'＋ 加分',check:'🔎 查證',info:'・'};\n  function $(id){return document.getElementById(id);}\n  function el(t,c,txt){var n=document.createElement(t);if(c)n.className=c;if(txt!==undefined)n.textContent=txt;return n;}\n  function rules(c){return PQEngine.rulesFromCase(c);}\n  function node(id){for(var i=0;i<C.nodes.length;i++)if(C.nodes[i].id===id)return C.nodes[i];return null;}\n  function action(nid,aid){var n=node(nid);for(var i=0;i<n.actions.length;i++)if(n.actions[i].id===aid)return n.actions[i];return null;}\n  function renderStem(){var s=$('stem');s.innerHTML='';(C.stem||[]).forEach(function(p){s.appendChild(el('p','',p));});\n    if(C.stem_table){var t=el('table');C.stem_table.forEach(function(r){var tr=el('tr');r.split('｜').forEach(function(x){tr.appendChild(el('td','',x));});t.appendChild(tr);});s.appendChild(t);}\n    (C.stem_after||[]).forEach(function(p){s.appendChild(el('p','',p));});}\n  function renderKey(){var k=$('key');k.innerHTML='';\n    [['必要行動',C.key.required],['可接受的其他做法',C.key.acceptable],['重大錯誤',C.key.critical],['備註',C.key.note],['來源',C.sources]].forEach(function(x){if(!x[1]||!x[1].length)return;k.appendChild(el('p','mu',x[0]));var u=el('ul');x[1].forEach(function(t){u.appendChild(el('li','',t));});k.appendChild(u);});\n    k.appendChild(el('p','mu','審查狀態：'+(C.review_status||'')+'；轉換來源：'+(C.source_doc||'')));}\n  function render(){\n    var n=node(S.node);$('prompt').textContent=S.terminal?'':(n.prompt||'');var box=$('acts');box.innerHTML='';\n    if(S.terminal){finish(n);return;}\n    E.enabledActions(C,S).forEach(function(aid){var a=action(S.node,aid);var b=el('button',a.kind==='check'?'ck':'',a.label);b.type='button';b.onclick=function(){go(aid);};box.appendChild(b);});\n  }\n  function go(aid){var a=action(S.node,aid);var r=E.step(C,S,aid);\n    if(!r.ok){$('result').appendChild(el('p','err','引擎拒絕：'+r.error.code));return;}\n    S=r.state;steps.push(aid);var d=el('div','ev k-'+a.kind);d.appendChild(el('span','badge',KIND[a.kind]||''));var fb=a.feedback.replace(/^加分：/,'').replace(/。$/,'');d.appendChild(document.createTextNode(a.label.replace(/。$/,'')===fb?a.label:a.label+'｜'+a.feedback));\n    var log=$('log');if(steps.length===1)log.innerHTML='';log.appendChild(d);log.scrollTop=log.scrollHeight;render();}\n  function finish(n){var sc=E.scoreAttempt(C,rules(C),S);var r=$('result');r.innerHTML='';\n    if(!sc.ok){r.appendChild(el('p','err','判分失敗：'+sc.error.code));return;}\n    var s=sc.score;var lab={PASS:'通過',FAIL_CRITICAL:'未通過：觸發重大錯誤（不可抵銷）',FAIL_REQUIRED:'未通過：必要行動未完成',INCOMPLETE:'未完成'}[s.result];\n    r.appendChild(el('p','mu',n.text||''));r.appendChild(el('p','res '+s.result,'結果：'+lab));\n    r.appendChild(el('p','mu','必要行動完成 '+s.required_passed.length+'／'+(s.required_passed.length+s.required_failed.length)+'；重大錯誤 '+s.critical_triggered.length+'；引擎 '+s.engine_version+'；步數 '+steps.length));\n    $('keybox').open=true;}\n  function start(){S=E.initState(C);steps=[];$('log').innerHTML='<p class=\"mu\">選擇動作後，回饋會依序出現在這裡。</p>';$('result').innerHTML='';$('keybox').open=false;\n    $('title').textContent=C.case_id+'｜'+C.title;$('meta').textContent='關卡：'+(C.station_ids||[]).join('、')+'｜版本 v'+C.version+'｜'+C.status+'｜目的：'+(C.goal||'');\n    var v=E.validateCase(C);if(!v.ok){$('result').appendChild(el('p','err','結構驗證未通過：'+JSON.stringify(v.errors).slice(0,300)));}\n    renderStem();renderKey();render();}\n  function load(id){if(!id)return;google.script.run.withSuccessHandler(function(js){C=JSON.parse(js);start();}).withFailureHandler(function(e){$('result').textContent='讀取失敗：'+e.message;}).pqPreviewCase(id);}\n  $('sel').onchange=function(){load(this.value);};$('restart').onclick=function(){if(C)start();};\n  $('send').onclick=function(){var t=$('cm').value.trim();if(!C||!t){$('cmmsg').textContent='請先選病例並填寫意見';return;}\n    $('send').disabled=true;google.script.run.withSuccessHandler(function(){$('cmmsg').textContent='已寫入回報分頁';$('cm').value='';$('send').disabled=false;})\n      .withFailureHandler(function(e){$('cmmsg').textContent='失敗：'+e.message;$('send').disabled=false;}).pqPreviewComment(C.case_id,C.version,t,steps.join('>'));};\n  google.script.run.withSuccessHandler(function(list){var s=$('sel');s.innerHTML='<option value=\"\">請選擇病例</option>';\n    if(!list.length){s.innerHTML='<option value=\"\">尚無病例草稿（請先執行「載入病例草稿」）</option>';return;}\n    list.forEach(function(x){var o=el('option','',x.case_id+'｜'+x.title+'（'+x.status+'）');o.value=x.key;s.appendChild(o);});})\n    .withFailureHandler(function(e){$('sel').innerHTML='<option>讀取失敗：'+e.message+'</option>';}).pqPreviewList();\n})();\n</script>\n</body>\n</html>\n";
 
 // ===== Preview.gs =====
 /*

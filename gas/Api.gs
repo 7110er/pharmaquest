@@ -1,5 +1,5 @@
 /*
- * 藥師里程島 後端入口（R0 + H1 連通測試）
+ * 藥師里程島 後端入口（R0 公開示範＋R1 學員練習；R1 功能受上線閘門控制，未全部簽核前一律關閉）
  * - doGet：只回健康狀態，不含任何秘密。
  * - doPost：單一 dispatcher；text/plain JSON；固定 envelope；allowlist；大小限制；驗證先於讀寫。
  * 主規格 §6.2；提示詞 §5、§6。
@@ -19,11 +19,19 @@ var PQ_ALLOWLIST = ['publicInfo', 'authChallenge', 'login', 'consent', 'logout',
 var PQ_HANDLERS = {
   publicInfo: function (payload, ctx) { return pqPublicInfo_(ctx); },
   authChallenge: function (payload, ctx) { return pqAuthChallenge_(payload, ctx); },
-  authProbe: function (payload, ctx) { return pqAuthProbe_(payload, ctx); }
+  authProbe: function (payload, ctx) { return pqAuthProbe_(payload, ctx); },
+  login: function (payload, ctx) { return pqLogin_(payload, ctx); },
+  logout: function (payload, ctx) { return pqLogout_(payload, ctx); },
+  getBootstrap: function (payload, ctx) { return pqGetBootstrap_(payload, ctx); },
+  getPracticeCase: function (payload, ctx) { return pqGetPracticeCase_(payload, ctx); },
+  submitAttempt: function (payload, ctx) { return pqSubmitAttempt_(payload, ctx); },
+  getProgress: function (payload, ctx) { return pqGetProgress_(payload, ctx); },
+  exportMyData: function (payload, ctx) { return pqExportMyData_(payload, ctx); },
+  deleteMyData: function (payload, ctx) { return pqDeleteMyData_(payload, ctx); }
 };
 
 function doGet() {
-  return pqJson_({ ok: true, data: { service: 'pharmaquest', api_version: PQ_API_VERSION, release: 'R0' }, error: null, request_id: null, api_version: PQ_API_VERSION });
+  return pqJson_({ ok: true, data: { service: 'pharmaquest', api_version: PQ_API_VERSION, release: 'R1', build: PQ_BUILD_SHA }, error: null, request_id: null, api_version: PQ_API_VERSION });
 }
 
 function doPost(e) {
@@ -115,6 +123,13 @@ function pqPublicInfo_(ctx) {
   info.maintenance_mode = s.maintenance_mode === 'TRUE';
   info.free_tier_enabled = s.free_tier_enabled === 'TRUE';
   info.summary_display_enabled = s.summary_display_enabled === 'TRUE';
+  info.build = PQ_BUILD_SHA;
+  // 上線閘門：只回是否開放與條件總數，不回未成立項目（細節只在管理選單顯示）
+  var gate = pqGate_(s);
+  info.login_open = gate.open;
+  info.gate_met = gate.total - gate.unmet.length;
+  info.gate_total = gate.total;
+  if (gate.open) info.privacy = { notice_version: s.privacy_notice_version, contact_email: s.privacy_contact_email, reply_workdays: s.privacy_reply_workdays, invite_code_length: Number(s.invite_code_length || 12) };
   info.server_time = new Date().toISOString();
   return info;
 }

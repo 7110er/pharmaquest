@@ -65,7 +65,7 @@ function createMockGoogle() {
       const s256 = crypto.createHash('sha256').update(form.code_verifier || '').digest('base64url');
       if (c.method !== 'S256' || s256 !== c.challenge) return { status: 400, body: { error: 'invalid_grant', error_description: 'code_verifier' } };
       const now = Math.floor(Date.now() / 1000);
-      const payload = { iss: 'https://accounts.google.com', aud: c.client_id, azp: c.client_id, sub: '112233445566', iat: now, exp: now + 3600, nonce: c.nonce, email: 'tester@example.com', email_verified: true };
+      const payload = { iss: g.iss || 'https://accounts.google.com', aud: c.client_id, azp: c.client_id, sub: g.sub || '112233445566', iat: now, exp: now + 3600, nonce: c.nonce, email: 'tester@example.com', email_verified: true };
       const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
       return { status: 200, body: { id_token: `${b({ alg: 'RS256', kid: 'mock' })}.${b(payload)}.mocksig`, scope: 'openid https://www.googleapis.com/auth/userinfo.email', token_type: 'Bearer', access_token: 'mock-at' } };
     }

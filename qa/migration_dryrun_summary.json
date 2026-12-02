@@ -5,9 +5,9 @@
  "summary": {
   "append_row": 6,
   "add_column": 192,
-  "add_sheet": 6,
+  "add_sheet": 7,
   "update_setting": 4,
-  "add_setting": 22,
+  "add_setting": 32,
   "remove_example_row": 2
  },
  "errors": []

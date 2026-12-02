@@ -1,5 +1,5 @@
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: 48c68d6238bfac2f4f11a5b31e2514bc75bd42aa02a385545af8549f833fd566
+// schema sha256: c5042afed76bace041e6d76356821c90eddde3f1d570b98565b4add9591b336c
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -419,6 +419,22 @@ var PQ_SCHEMA = {
         "資格說明",
         "啟用狀態"
       ]
+    },
+    "邀請碼": {
+      "writer": "system",
+      "columns": [
+        "code_id",
+        "code_fingerprint",
+        "發放對象",
+        "發放人",
+        "issued_at",
+        "expires_at",
+        "status",
+        "redeemed_at",
+        "bound_person_id",
+        "revoked_at",
+        "revoke_reason"
+      ]
     }
   },
   "settings": {
@@ -552,8 +568,58 @@ var PQ_SCHEMA = {
       },
       {
         "key": "h1_probe_enabled",
-        "value": "TRUE",
-        "note": "H1 連通與登入探針開關；H1 通過並回報後改為 FALSE"
+        "value": "FALSE",
+        "note": "H1 連通與登入探針開關；H1 已於 2026-12-01 通過，預設 FALSE。重測時暫開、測完立即關閉"
+      },
+      {
+        "key": "platform_owner_name",
+        "value": "",
+        "note": "平台負責人姓名（C1；主任書面任命後填）；病例發布者，不得兼任審查人【待填，擋上線】"
+      },
+      {
+        "key": "backup_admin_name",
+        "value": "",
+        "note": "備援管理者姓名（C2）；不得為平台負責人本人【待填，擋上線】"
+      },
+      {
+        "key": "storage_approval_ref",
+        "value": "",
+        "note": "院方同意資料存放於 Google 雲端之書面文號或日期（C6）【待填，擋上線】"
+      },
+      {
+        "key": "golive_approved_by",
+        "value": "",
+        "note": "「可否開放登入」核准人（藥劑科主任＋院方個資窗口，C13）【待填，擋上線】"
+      },
+      {
+        "key": "golive_approved_at",
+        "value": "",
+        "note": "核准日期 YYYY-MM-DD（C13）【待填，擋上線】"
+      },
+      {
+        "key": "org_code",
+        "value": "TYGH",
+        "note": "機構代碼（人員分頁）"
+      },
+      {
+        "key": "invite_code_length",
+        "value": "12",
+        "note": "邀請碼長度（Crockford Base32，12 碼＝60 位元；可改 26 碼＝130 位元）"
+      },
+      {
+        "key": "invite_valid_days",
+        "value": "30",
+        "note": "邀請碼有效天數（B1）"
+      },
+      {
+        "key": "invite_fail_limit_per_account",
+        "value": "5",
+        "note": "同一帳號 1 小時內邀請碼輸入錯誤上限（B1）"
+      },
+      {
+        "key": "invite_fail_limit_global",
+        "value": "50",
+        "note": "全平台 1 小時內邀請碼輸入錯誤上限，超過即暫停兌換（B1）"
       }
     ]
   },

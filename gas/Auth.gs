@@ -17,7 +17,8 @@ function pqSessionsSheet_() {
 
 function pqAuthChallenge_(payload, ctx) {
   var s = ctx.settings;
-  if (!pqProbeEnabled_(s)) return { __error: 'ERR_NOT_AVAILABLE', message: '登入尚未開放' };
+  // H1 探針開啟，或上線閘門全部成立，才發 challenge
+  if (!pqProbeEnabled_(s) && !pqGate_(s).open) return { __error: 'ERR_NOT_AVAILABLE', message: '登入尚未開放' };
   var bad = PQAuthCore.checkChallengeInput(payload);
   if (bad) return { __error: bad, message: '參數格式錯誤' };
   if (!s.oauth_client_id) return { __error: 'ERR_CONFIG', message: '設定分頁缺 oauth_client_id' };
@@ -63,7 +64,7 @@ function pqAuthProbe_(payload, ctx) {
     if (rec) {
       ['issued_at', 'expires_at', 'used_at'].forEach(function (k) { if (rec[k] instanceof Date) rec[k] = rec[k].toISOString(); });
     }
-    var why = PQAuthCore.checkChallengeRecord(rec, Date.now());
+    var why = PQAuthCore.checkChallengeRecord(rec, Date.now(), s.auth_epoch || '1');
     if (why) { report.state = why; return { __error: why, message: 'state 無效', data: report }; }
     sh.getRange(rowIdx + 1, hdr.indexOf('used_at') + 1).setValue(new Date().toISOString());
   } finally { lock.releaseLock(); }
@@ -96,7 +97,7 @@ function pqAuthProbe_(payload, ctx) {
   report.scopes = String(body.scope || '').split(' ').filter(function (x) { return x; }).sort();
   // 4. person_id 可計算性（只回布林，不回值）
   if (report.config.hmac_key && v.ok) {
-    var sig = Utilities.computeHmacSha256Signature(claims.iss + '|' + claims.sub, hmacKey);
+    var sig = Utilities.computeHmacSha256Signature(PQAuthCore.canonicalIssuer(claims.iss) + '|' + claims.sub, hmacKey);
     report.person_id_computable = sig.length === 32;
   } else report.person_id_computable = false;
   // 權杖立即丟棄，不保存、不記錄

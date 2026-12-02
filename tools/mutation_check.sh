@@ -15,7 +15,7 @@ t = open(p, encoding='utf-8').read()
 assert a in t, f'突變點不存在：{a}'
 open(p, 'w', encoding='utf-8').write(t.replace(a, b, 1))
 PY
-  if (cd "$TMP/r" && PQ_TABLES="${PQ_TABLES:-}" node --test $tests > "$TMP/out.txt" 2>&1); then
+  if (cd "$TMP/r" && PQ_TABLES="${PQ_TABLES:-}" PQ_TEMPLATE_VALUES="${PQ_TEMPLATE_VALUES:-}" node --test $tests > "$TMP/out.txt" 2>&1); then
     echo "FAIL  $name：測試仍全部通過（假綠）"; fail=1
   else
     echo "PASS  $name：$(grep -c '^not ok' "$TMP/out.txt") 項測試轉為失敗"
@@ -30,4 +30,12 @@ mutate "M6 洩漏偵測失效" engine/catalog.js "text.indexOf(v) >= 0) leaks.pu
 mutate "M7 nonce 不檢查" gas/AuthCore.gs "nonce: typeof c.nonce === 'string' && hashFn(c.nonce) === expected.nonce_hash," "nonce: true," "tests/auth_gas.test.js"
 mutate "M8 已用 state 可重用" gas/AuthCore.gs "if (record.used_at) return 'ERR_STATE_USED';" "" "tests/auth_gas.test.js"
 mutate "M9 瀏覽器版核心與 GAS 版不一致" docs/engine/core.js "var ENGINE_VERSION = '0.1.0';" "var ENGINE_VERSION = '0.1.1';" "tests/auth_gas.test.js"
+# R1 學員端：閘門、雙審、邀請碼一次性、閒置逾時、伺服器重播計分（PQ_TEMPLATE_VALUES 未提供時 r1 測試會跳過而誤判假綠，故先檢查）
+if [ -z "${PQ_TEMPLATE_VALUES:-}" ]; then echo "FAIL  M10–M14：未提供 PQ_TEMPLATE_VALUES，無法驗證"; fail=1; else
+mutate "M10 上線閘門恆開" gas/LearnerCore.gs "return { open: unmet.length === 0," "return { open: true," "tests/r1_learner.test.js"
+mutate "M11 審查人可兼作者" gas/LearnerCore.gs "if (names[keys[i]] && names[keys[i]] === names[keys[j]])" "if (false)" "tests/r1_learner.test.js"
+mutate "M12 邀請碼可重複使用" gas/Learner.gs "if (String(o.status) !== '未使用') return false;" "" "tests/r1_learner.test.js"
+mutate "M13 閒置不逾時" gas/LearnerCore.gs "if (!(last + idle > nowMs)) return 'ERR_SESSION_IDLE';" "" "tests/r1_learner.test.js"
+mutate "M14 計分信任呼叫端狀態" engine/core.js "var finalState = rp.state;" "var finalState = given;" "engine/test/r01_counterexamples.test.js"
+fi
 exit $fail

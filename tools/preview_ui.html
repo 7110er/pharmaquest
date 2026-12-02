@@ -62,8 +62,7 @@ ul{margin:4px 0;padding-left:20px}textarea{width:100%;min-height:70px;border:1px
   var KIND = {correct:'✓ 正確',acceptable:'✓ 可接受',partial:'△ 部分正確',error:'✗ 錯誤',critical:'✗✗ 重大錯誤',bonus:'＋ 加分',check:'🔎 查證',info:'・'};
   function $(id){return document.getElementById(id);}
   function el(t,c,txt){var n=document.createElement(t);if(c)n.className=c;if(txt!==undefined)n.textContent=txt;return n;}
-  function rules(c){var r=[];(c.rules.required||[]).forEach(function(g,i){r.push({rule_id:'REQ'+(i+1),version:1,kind:'required',when:{any:g.map(function(a){return{done:a};})}});});
-    (c.rules.critical||[]).forEach(function(a,i){r.push({rule_id:'CRIT'+(i+1),version:1,kind:'safety',critical:true,when:{done:a}});});return r;}
+  function rules(c){return PQEngine.rulesFromCase(c);}
   function node(id){for(var i=0;i<C.nodes.length;i++)if(C.nodes[i].id===id)return C.nodes[i];return null;}
   function action(nid,aid){var n=node(nid);for(var i=0;i<n.actions.length;i++)if(n.actions[i].id===aid)return n.actions[i];return null;}
   function renderStem(){var s=$('stem');s.innerHTML='';(C.stem||[]).forEach(function(p){s.appendChild(el('p','',p));});

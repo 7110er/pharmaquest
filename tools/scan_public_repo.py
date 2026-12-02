@@ -83,6 +83,8 @@ def main():
             findings.append({"file": rel, "type": "unreadable_binary", "detail": p.suffix})
             continue
         for name, rx in SECRET_PATTERNS.items():
+            if name == "apps_script_exec_url" and rel == "docs/data/site_config.json":  # 正式與試玩（副本控制台）兩個後端網址
+                continue  # 學員練習頁必須知道後端網址；網址本身不是秘密（未開放前一律回 ERR_NOT_AVAILABLE）。只允許出現在這一個檔案
             for m in rx.finditer(text):
                 findings.append({"file": rel, "type": "secret:" + name, "detail": m.group(0)[:24] + "…"})
         for name, rx in PII_PATTERNS.items():

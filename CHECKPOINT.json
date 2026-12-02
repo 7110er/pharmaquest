@@ -1,11 +1,11 @@
 {
  "project": "pharmaquest",
- "release": "R0.1",
- "status": "PROTOTYPE（R0 已部署；H1 通過；R0.1 依簽核審查判定施工中）",
- "as_of": "2026-12-02T12:30+08:00",
+ "release": "R1",
+ "status": "R1 上線包完成（程式、測試、手冊）；出貨狀態關閉，待簽核與部署",
+ "as_of": "2026-12-02T13:30+08:00",
  "base_commit": "bd5b597",
  "branch": "dev（推送至 GitHub main）",
- "next_action": "①人工 A1；②推送 R0.1（已授權 A2、B3）後人工確認 404；③F02 v4 草稿；④R1：登入＋告知同意＋院內邀請碼（B1 丙，依審查判定之 HMAC 指紋、一次性原子兌換、30 日效期、單帳號與全域限流、撤銷）",
+ "next_action": "①平台負責人依 ops/R1_上線手冊.md 第 1 節部署新後端並發布新版本（網址不變）；②A1 關閉探針；③審查人名單與病例雙審（第 2 節）；④簽核欄位填入（第 3 節）；⑤副本環境試玩（第 4 節）；⑥首批第 2 組病例 v4 改寫（審查判定 7 項必要項）",
  "stop_point": "對話容量（提示詞 §10）",
  "verified": {
   "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
@@ -95,6 +95,13 @@
    "進階與教師評量": "NO-GO",
    "群體報表": "NO-GO"
   },
-  "content": "F02 v3 不可上線；首批以 F01 系列先行（B4 乙）；F02 v4 依審查判定 7 項必要項改寫後重審"
+  "content": "首批第 2 組病例（EPA5）v3 不可上線；首批以 EPA1 組先行（B4 乙）；該組依審查判定 7 項必要項改寫 v4 後重審"
+ },
+ "r1": {
+  "gate_items": 13,
+  "default": "CLOSED",
+  "tests": "見 QA_LEDGER.csv（R01-*、R1-*、LEARN-*、M10～M14）",
+  "manual": "ops/R1_上線手冊.md",
+  "appendix_a": "docs/data/appendix_a.json v2 草案，待 C5"
  }
 }

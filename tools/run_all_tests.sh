@@ -41,6 +41,7 @@ python3 -I tools/verify_appendix_b.py --pdf "$P/上線前簽核單_v2_原文含�
 echo "== 6. 本機靜態伺服器＋S8 介面測試＋LOCAL_MOCK H1 預演"
 # H1 連線測試頁（connect.html、assets/connect.js）已移出公開儲存庫（簽核 A2），只存於私人資料夾 $P/h1_tool/。
 # 本機測試時把 docs 複製到暫存站台，再疊上私人測試頁；公開網站不含測試頁。
+if python3 -c "import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(('127.0.0.1',8765))==0 else 1)"; then echo "連接埠 8765 已被其他程式占用（可能是舊的測試伺服器），請先關閉再重跑"; exit 1; fi
 SITE="$(mktemp -d)"; cp -R docs/. "$SITE/"
 if [ -d "$P/h1_tool" ]; then cp -R "$P/h1_tool/." "$SITE/"; else echo "缺少 $P/h1_tool：LOCAL_MOCK 將失敗"; fi
 ( cd "$SITE" && python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 & echo $! > /tmp/pq_http.pid )
@@ -48,12 +49,13 @@ sleep 1
 set +e
 PQ_TABLES="$P/tables.json" PQ_AXE="${PQ_AXE:?請設定 PQ_AXE}" PQ_OUT="$OUT/s8_ui_results.json" PQ_SHOTS="$P/screenshots" node tests/s8_ui.e2e.cjs > "$OUT/s8_ui_results.txt"; S8=$?
 PQ_TEMPLATE_VALUES="$P/template_values.json" PQ_PY_MIGRATED="$P/控制台_v0.6_離線試跑.xlsx" PQ_OUT="$OUT/h1_local_mock_results.json" PQ_SHOT="$P/h1_mock.png" node tests/h1_local_mock.e2e.cjs > "$OUT/h1_local_mock_results.txt"; MOCK=$?
+PQ_TEMPLATE_VALUES="$P/template_values.json" PQ_AXE="$PQ_AXE" PQ_OUT="$OUT/learn_ui_results.json" PQ_SHOT="$P/learn.png" node tests/learn_ui.e2e.cjs > "$OUT/learn_ui_results.txt"; LEARN=$?
 kill "$(cat /tmp/pq_http.pid)" 2>/dev/null
 set -e
-echo "S8 exit=$S8  LOCAL_MOCK exit=$MOCK"
+echo "S8 exit=$S8  LOCAL_MOCK exit=$MOCK  LEARN_UI exit=$LEARN"
 
 echo "== 7. 突變測試（確認測試不是假綠）"
-PQ_TABLES="$P/tables.json" bash tools/mutation_check.sh > "$OUT/mutation_check.txt" 2>&1 && echo "mutation: PASS" || echo "mutation: FAIL"
+PQ_TABLES="$P/tables.json" PQ_TEMPLATE_VALUES="$P/template_values.json" bash tools/mutation_check.sh > "$OUT/mutation_check.txt" 2>&1 && echo "mutation: PASS" || echo "mutation: FAIL"
 
 echo "== 8. 公開儲存庫洩漏掃描"
 python3 -I tools/scan_public_repo.py --repo "$ROOT" --tables "$P/tables.json" --cases "$P/首批病例審查單_v3.md" --out "$OUT/public_repo_scan.json" && echo "scan: PASS" || echo "scan: FAIL"

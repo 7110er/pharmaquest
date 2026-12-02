@@ -1,0 +1,16 @@
+PASS  LEARN-01 未簽核前顯示「尚未開放」且無登入按鈕｜練習功能尚未開放
+PASS  LEARN-02 登入前先顯示告知書（含聯絡信箱與第 2 版）｜1008 字
+PASS  LEARN-A11Y-01 登入頁 axe 0 違規｜0 違規
+PASS  LEARN-03 未勾同意時拒絕並提示｜請先勾選「我已閱讀並同意」再登入。
+PASS  LEARN-04 拒絕時未建立人員紀錄｜
+PASS  LEARN-05 同意＋邀請碼登入成功並列出已發布病例｜
+PASS  LEARN-A11Y-02 我的練習 axe 0 違規｜0 違規
+PASS  LEARN-06 完成後由伺服器計分顯示「完成全部必要行動」｜結果：完成全部必要行動
+PASS  LEARN-07 嘗試紀錄 1 筆、狀態 PASS｜
+PASS  LEARN-A11Y-03 結果頁 axe 0 違規｜0 違規
+PASS  LEARN-08 匯出檔含學習紀錄與免責聲明、不含 email｜1082 位元組
+PASS  LEARN-09 刪除後人員與嘗試清空｜
+PASS  LEARN-10 個人相關分頁皆無 email 或 Google sub 原值｜
+PASS  LEARN-11 前後端版本不一致時暫停登入（RQ-061）｜系統更新中
+PASS  LEARN-12 頁面無主控台錯誤｜
+PASS  LEARN-13 正式 CSP 下可連後端（不繞過 CSP）｜登入練習

@@ -5,12 +5,12 @@
  "summary": {
   "append_row": 6,
   "add_column": 192,
-  "add_sheet": 6,
+  "add_sheet": 7,
   "update_setting": 4,
-  "add_setting": 22,
+  "add_setting": 32,
   "remove_example_row": 2
  },
  "errors": [],
  "rerun_changes": 0,
- "output_sha256": "dbedf30070481bbe9bf6462dcce356804e91d3be86bc3163c17f00b2630a94bc"
+ "output_sha256": "529d25b3b8a0415a75bfa193ea6b0b3159d9ff0138571f1a6f2a66eddeb91bb0"
 }
