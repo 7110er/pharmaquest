@@ -293,7 +293,7 @@ function renderFooter() {
   const ol = document.getElementById('disclaimer-list');
   ol.replaceChildren(...state.appendixB.items.map((t) => el('li', { text: t })));
   document.getElementById('disc-title').textContent = state.appendixB.title;
-  document.getElementById('source-line').textContent = `公版：${state.catalog.source_versions.milestones}；${state.catalog.source_versions.epas}。兩者皆為第一版草案公告版，以臺灣臨床藥學會公告為準。`;
+  document.getElementById('source-line').textContent = state.catalog.notice;  // 簽核 B3：來源狀態文字單一來源，避免頁尾與目錄說法不一
 }
 
 async function boot() {

@@ -1,0 +1,17 @@
+{
+ "id": "SCAN-HIST-01",
+ "scope": "git log --all -p（全部分支、全部提交之差異）",
+ "commits_scanned": 12,
+ "matches": {
+  "google_client_secret": 0,
+  "apps_script_exec_url": 0,
+  "real_client_id_prefix": 0,
+  "hmac_hex64_assignment": 0,
+  "google_api_key": 0,
+  "oauth_access_token": 0
+ },
+ "verdict": "PASS",
+ "rotation_required": false,
+ "note": "connect.html 與 connect.js 仍存在於公開 Git 歷史；其內容不含秘密（用戶端 ID、後端網址皆由使用者執行時貼入）。",
+ "date": "2026-12-02"
+}

@@ -55,6 +55,11 @@ def main():
     rows.append({"test_id": "APPB-PDF", "gate": "S8", "release": "R0", "title": "附件 B 與簽核單 PDF 逐字比對", "status": ab["verdict"], "evidence_ref": "qa/appendix_b_check.json", "detail": "PDF sha256 " + ab["pdf_sha256"][:12], "fixture_version": "", "commit": a.commit})
     sc = json.loads((QA / "public_repo_scan.json").read_text(encoding="utf-8"))
     rows.append({"test_id": "SCAN-REPO", "gate": "S1", "release": "R0", "title": f"公開儲存庫洩漏掃描（{sc['files_scanned']} 檔、{sc['forbidden_text_segments']} 段禁止文字、{sc['drug_terms_checked']} 個藥名）", "status": sc["verdict"], "evidence_ref": "qa/public_repo_scan.json", "detail": f"{len(sc['findings'])} 筆發現", "fixture_version": "", "commit": a.commit})
+    # 簽核建議書施工紀錄（2026-12-02 起）：Git 歷史秘密掃描與待人工驗證之簽核動作
+    hs = json.loads((QA / "history_scan.json").read_text(encoding="utf-8"))
+    rows.append({"test_id": hs["id"], "gate": "S1", "release": "R0.1", "title": f"Git 歷史秘密掃描（{hs['commits_scanned']} 個提交）", "status": hs["verdict"], "evidence_ref": "qa/history_scan.json", "detail": "需輪替" if hs["rotation_required"] else "無須輪替", "fixture_version": "", "commit": a.commit})
+    for r in json.loads((QA / "signoff_actions.json").read_text(encoding="utf-8")):
+        rows.append({"test_id": r["id"], "gate": "S7", "release": "R0.1", "title": "簽核動作：" + r["id"], "status": r["result"], "evidence_ref": "qa/signoff_actions.json", "detail": r["detail"], "fixture_version": "", "commit": a.commit})
     # 人工交接與實機項目：以 qa/h1_real_results.json 實測紀錄為準
     h1 = json.loads((QA / "h1_real_results.json").read_text(encoding="utf-8"))
     for r in h1["results"]:

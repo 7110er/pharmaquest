@@ -1,10 +1,10 @@
 {
- "catalog_digest": "88f266e4",
+ "catalog_digest": "3edd6037",
  "catalog_schema": "1",
- "notice": "公版內容以臺灣臨床藥學會公告為準；本目錄只列編號、名稱與官方連結。兩份公版皆為第一版草案公告版，最新核定狀態尚未確認。",
+ "notice": "EPA：臺灣臨床藥學會已於 2024 年 7 月 1 日正式公告 EPA 公版（2023 年第一版）；本站目錄依 2023 年 11 月 2 日草案公告版建立，尚未與正式版逐項比對。里程碑：2025 年 2 月 13 日公告之第一版草案，最新核定狀態待確認。內容以學會公告為準；未經授權之原文或摘要不顯示。",
  "summary_display_enabled": false,
  "official_links": {
-  "milestones": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce",
+  "milestones": "https://www.tshp.org.tw/ehc-tshp/s/w/normal/article?articleId=9ba387095ced41e5b3974173702e72ac",
   "epas": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce/article?articleId=5a8408b837e44c2ebff49908330ec9a6"
  },
  "source_versions": {

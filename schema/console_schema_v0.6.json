@@ -535,8 +535,8 @@
       },
       {
         "key": "ms_official_url",
-        "value": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce",
-        "note": "里程碑官方連結；目前指向學會公告列表，個別公告頁網址待查證"
+        "value": "https://www.tshp.org.tw/ehc-tshp/s/w/normal/article?articleId=9ba387095ced41e5b3974173702e72ac",
+        "note": "里程碑官方公告頁（2025-02-13 第一版草案公告；2026-12-02 查證）"
       },
       {
         "key": "epa_official_url",

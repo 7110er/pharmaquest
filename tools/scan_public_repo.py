@@ -29,6 +29,7 @@ PII_PATTERNS = {
 EMAIL_ALLOW = {"noreply@anthropic.com", "build@local", "tester@example.com", "7110er@gmail.com"}
 BINARY_FORBIDDEN_EXT = {".xlsx", ".xls", ".pdf", ".docx", ".pptx", ".zip"}
 DRUG_TERMS = ["apixaban", "eliquis", "heparin", "enoxaparin", "clexane", "metformin", "vancomycin", "ceftriaxone", "warfarin", "rivaroxaban", "dabigatran", "edoxaban"]
+H1_TOOL_FILES = {"connect.html", "connect.js"}
 CASE_IDS = re.compile(r"\bF0[1-9](?:-V\d|-EV)?\b")
 
 
@@ -100,6 +101,14 @@ def main():
         for h, v in forbidden:
             if v in text:
                 findings.append({"file": rel, "type": "source_text:" + h, "detail": v[:24]})
+    # 簽核 A2：H1 測試工具不得回到公開儲存庫（任何路徑）；docs/ 不得呼叫探針動作
+    for p in files(root):
+        rel = p.relative_to(root).as_posix()
+        if p.name in H1_TOOL_FILES:
+            findings.append({"file": rel, "type": "h1_tool_in_public_repo", "detail": p.name})
+        elif rel.startswith("docs/") and p.suffix.lower() in {".html", ".js"}:
+            if "authProbe" in p.read_text(encoding="utf-8", errors="ignore"):
+                findings.append({"file": rel, "type": "h1_probe_call_in_docs", "detail": "authProbe"})
     # 掃描工具自身包含藥名清單，屬偵測規則，不算外洩
     findings = [f for f in findings if not (f["file"] == "tools/scan_public_repo.py" and f["type"] in ("clinical_term", "pii:email"))]
     report = {"repo": str(root), "files_scanned": scanned, "forbidden_text_segments": len(forbidden), "drug_terms_checked": len(drug_terms), "findings": findings, "verdict": "PASS" if not findings else "FAIL"}

@@ -163,7 +163,7 @@
 
     var catalog = {
       catalog_schema: CATALOG_SCHEMA,
-      notice: '公版內容以臺灣臨床藥學會公告為準；本目錄只列編號、名稱與官方連結。兩份公版皆為第一版草案公告版，最新核定狀態尚未確認。',
+      notice: 'EPA：臺灣臨床藥學會已於 2024 年 7 月 1 日正式公告 EPA 公版（2023 年第一版）；本站目錄依 2023 年 11 月 2 日草案公告版建立，尚未與正式版逐項比對。里程碑：2025 年 2 月 13 日公告之第一版草案，最新核定狀態待確認。內容以學會公告為準；未經授權之原文或摘要不顯示。',
       summary_display_enabled: false,
       official_links: { milestones: s(settings.ms_official_url), epas: s(settings.epa_official_url) },
       source_versions: { milestones: s(settings.ms_source_version), epas: s(settings.epa_source_version) },

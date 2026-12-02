@@ -3,7 +3,7 @@
 
 // ===== Schema.gs =====
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: 835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0
+// schema sha256: 48c68d6238bfac2f4f11a5b31e2514bc75bd42aa02a385545af8549f833fd566
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -541,8 +541,8 @@ var PQ_SCHEMA = {
       },
       {
         "key": "ms_official_url",
-        "value": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce",
-        "note": "里程碑官方連結；目前指向學會公告列表，個別公告頁網址待查證"
+        "value": "https://www.tshp.org.tw/ehc-tshp/s/w/normal/article?articleId=9ba387095ced41e5b3974173702e72ac",
+        "note": "里程碑官方公告頁（2025-02-13 第一版草案公告；2026-12-02 查證）"
       },
       {
         "key": "epa_official_url",
@@ -1158,7 +1158,7 @@ var PQ_SCHEMA = {
 
     var catalog = {
       catalog_schema: CATALOG_SCHEMA,
-      notice: '公版內容以臺灣臨床藥學會公告為準；本目錄只列編號、名稱與官方連結。兩份公版皆為第一版草案公告版，最新核定狀態尚未確認。',
+      notice: 'EPA：臺灣臨床藥學會已於 2024 年 7 月 1 日正式公告 EPA 公版（2023 年第一版）；本站目錄依 2023 年 11 月 2 日草案公告版建立，尚未與正式版逐項比對。里程碑：2025 年 2 月 13 日公告之第一版草案，最新核定狀態待確認。內容以學會公告為準；未經授權之原文或摘要不顯示。',
       summary_display_enabled: false,
       official_links: { milestones: s(settings.ms_official_url), epas: s(settings.epa_official_url) },
       source_versions: { milestones: s(settings.ms_source_version), epas: s(settings.epa_source_version) },

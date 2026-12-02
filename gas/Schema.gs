@@ -1,5 +1,5 @@
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: 835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0
+// schema sha256: 48c68d6238bfac2f4f11a5b31e2514bc75bd42aa02a385545af8549f833fd566
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -537,8 +537,8 @@ var PQ_SCHEMA = {
       },
       {
         "key": "ms_official_url",
-        "value": "https://www.tshp.org.tw/ehc-tshp/s/w/tshp_announce",
-        "note": "里程碑官方連結；目前指向學會公告列表，個別公告頁網址待查證"
+        "value": "https://www.tshp.org.tw/ehc-tshp/s/w/normal/article?articleId=9ba387095ced41e5b3974173702e72ac",
+        "note": "里程碑官方公告頁（2025-02-13 第一版草案公告；2026-12-02 查證）"
       },
       {
         "key": "epa_official_url",

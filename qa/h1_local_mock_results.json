@@ -1,6 +1,6 @@
 {
  "kind": "LOCAL_MOCK（非 H1 實測）",
- "run_at": "2026-12-01T09:13:12.851Z",
+ "run_at": "2026-12-02T03:56:07.727Z",
  "results": [
   {
    "id": "MOCK-MIG-01 GAS 遷移無錯誤",
@@ -40,7 +40,7 @@
   {
    "id": "MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json",
    "result": "PASS",
-   "detail": "88f266e4 vs 88f266e4"
+   "detail": "3edd6037 vs 3edd6037"
   },
   {
    "id": "MOCK-API-01 doGet 健康檢查不含秘密",

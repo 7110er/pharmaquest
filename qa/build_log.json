@@ -9,11 +9,15 @@
  },
  {
   "copy": "engine/catalog.js -> gas/CatalogCore.gs",
-  "sha256": "7e949b920d34db1e77f9dc2a650462306d05604e6e597cb138148210fddb49e2"
+  "sha256": "586637a51663a949d2613c8d742749bb7f2cdfe31c3b75160b732fea18debadb"
  },
  {
   "generate": "gas/Schema.gs",
-  "schema_sha256": "835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0"
+  "schema_sha256": "48c68d6238bfac2f4f11a5b31e2514bc75bd42aa02a385545af8549f833fd566"
+ },
+ {
+  "generate": "gas/PreviewAssets.gs",
+  "engine_sha256": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49"
  },
  {
   "bundle": "gas_bundle/PharmaQuest_backend.gs",
@@ -25,13 +29,15 @@
    "Api.gs",
    "Auth.gs",
    "Migrate.gs",
-   "Seed.gs"
+   "Seed.gs",
+   "PreviewAssets.gs",
+   "Preview.gs"
   ],
-  "sha256": "3c2a332390890d8ed037695c329f6aab63b81e949c08dc9bf04356d64ddfe044"
+  "sha256": "b21b3a289a7b8c8fc35ed412077398c7a8b038f57c76772a7f7328c6e23a6442"
  },
  {
   "catalog": "docs/data/public_catalog.json",
-  "catalog_digest": "88f266e4",
+  "catalog_digest": "3edd6037",
   "epas": 8,
   "competencies": 15,
   "milestones": 143,

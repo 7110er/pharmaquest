@@ -108,6 +108,22 @@ test('S1-10 公版為候選草案：目錄明示「草案」且附官方連結',
   assert.ok(cat.sources.every((s) => /草案/.test(s.status)));
 });
 
+test('S1-15 來源狀態文字（簽核 B3 第一步）：EPA 標明正式公告且尚未比對，里程碑標明草案並連到該則公告', () => {
+  const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/data/public_catalog.json'), 'utf8'));
+  assert.match(cat.notice, /2024 年 7 月 1 日正式公告 EPA 公版（2023 年第一版）/);
+  assert.match(cat.notice, /尚未與正式版逐項比對/);
+  assert.match(cat.notice, /2025 年 2 月 13 日公告之第一版草案/);
+  assert.doesNotMatch(cat.notice, /兩份公版皆為第一版草案/);
+  assert.match(cat.official_links.milestones, /articleId=9ba387095ced41e5b3974173702e72ac$/);
+  const app = fs.readFileSync(path.join(ROOT, 'docs/assets/app.js'), 'utf8');
+  assert.doesNotMatch(app, /兩者皆為第一版草案/);
+});
+
+test('A2 H1 測試頁不在公開網站', () => {
+  assert.ok(!fs.existsSync(path.join(ROOT, 'docs/connect.html')));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'docs/assets/connect.js')));
+});
+
 const PDFDIR = process.env.PQ_SOURCES_DIR;
 const HAVE_PDF = PDFDIR && fs.existsSync(path.join(PDFDIR, 'epa.txt')) && fs.existsSync(path.join(PDFDIR, 'ms.txt'));
 test('S1-11 名稱逐字比對公版 PDF：8 個 EPA 名稱、15 個次核心能力名稱皆出現在公版文字', { skip: HAVE_PDF ? false : 'NOT_TESTED：未提供 PQ_SOURCES_DIR' }, () => {

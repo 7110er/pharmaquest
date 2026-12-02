@@ -23,6 +23,6 @@ PASS  S8-KB-03 第一個 Tab 為「跳到主要內容」｜跳到主要內容
 PASS  S8-KB-04 核心按鈕目標尺寸 ≥ 44×44 px｜ok
 PASS  S8-PRIV-01 瀏覽全部畫面後 localStorage／sessionStorage／IndexedDB／Cookie 皆為空｜{"ls":0,"ss":0,"cookie":"","idb":0}
 PASS  S8-A11Y-01 axe-core WCAG 2.2 A/AA 自動規則 0 違規（8 畫面 × 2 寬度）｜0
-PASS  S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）｜1316 ms
+PASS  S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）｜1244 ms
 PASS  S8-PERF-02 實驗室 CLS ≤ 0.1｜0
-PASS  S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）｜67.6 KiB
+PASS  S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）｜66.7 KiB

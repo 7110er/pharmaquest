@@ -1,0 +1,12 @@
+[
+ {
+  "id": "SIGNOFF-A1",
+  "result": "NOT_TESTED",
+  "detail": "待平台負責人將 h1_probe_enabled 改為 FALSE；驗收：以私人測試頁呼叫 authChallenge 應回 ERR_NOT_AVAILABLE（程式實際錯誤碼；RQ-073 原寫 ERR_DISABLED 為誤植，已更正），並比對關閉前後「工作階段」列數與執行紀錄"
+ },
+ {
+  "id": "SIGNOFF-A2-404",
+  "result": "NOT_TESTED",
+  "detail": "推送後以無痕視窗開啟 /pharmaquest/connect.html 與 /pharmaquest/assets/connect.js 應為 404；本工作環境無法連線 github.io，須人工確認"
+ }
+]
