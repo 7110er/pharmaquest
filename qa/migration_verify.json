@@ -1386,27 +1386,27 @@
    "result": "PASS"
   },
   {
-   "check": "設定 small_cell_threshold",
-   "expected": "10",
-   "actual": "10",
+   "check": "設定 small_cell_threshold 存在",
+   "expected": true,
+   "actual": true,
    "result": "PASS"
   },
   {
-   "check": "設定 session_minutes",
-   "expected": "60",
-   "actual": "60",
+   "check": "設定 session_minutes 存在",
+   "expected": true,
+   "actual": true,
    "result": "PASS"
   },
   {
-   "check": "設定 maintenance_mode",
-   "expected": "TRUE",
-   "actual": "TRUE",
+   "check": "設定 maintenance_mode 存在",
+   "expected": true,
+   "actual": true,
    "result": "PASS"
   },
   {
-   "check": "設定 free_tier_enabled",
-   "expected": "FALSE",
-   "actual": "FALSE",
+   "check": "設定 free_tier_enabled 存在",
+   "expected": true,
+   "actual": true,
    "result": "PASS"
   },
   {

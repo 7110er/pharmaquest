@@ -218,3 +218,11 @@ test('R3-02 既有學員以「教師｜」邀請碼再登入即升級；誤填�
   const t = tok(login(gas, { sub: 'x1', invite: ti }));
   assert.equal(call(gas, 'getBootstrap', { session_token: t }).data.role, '教師');
 });
+
+test('R2-06 上線後重跑遷移不得把維護模式、免費開關改回初始值（DEF-R2-01）', { skip: SKIP }, () => {
+  const { gas, C } = readyGas();
+  const r = gas.migrate(true);
+  assert.equal(r.changes.filter((c) => c.type === 'update_setting').length, 0, JSON.stringify(r.changes));
+  assert.equal(String(C.pqSettings_().maintenance_mode).toUpperCase(), 'FALSE');
+  assert.equal(String(C.pqSettings_().free_tier_enabled).toUpperCase(), 'TRUE');
+});

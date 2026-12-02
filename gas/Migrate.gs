@@ -131,7 +131,10 @@ function pqMigrate_(apply) {
   var kc = sh0.indexOf('key'), vc = sh0.indexOf('value');
   var rowOf = {};
   for (var i = 1; i < sv.length; i++) if (sv[i][kc]) rowOf[String(sv[i][kc])] = i + 1;
+  // 初始值覆寫只在首次遷移（尚無 schema_version）執行；上線後重跑不得把維護模式、免費開關等營運設定改回初始值（DEF-R2-01）
+  var firstRun = !rowOf['schema_version'];
   S.settings.update.forEach(function (u) {
+    if (!firstRun) return;
     var r = rowOf[u.key];
     if (!r) { changes.push({ type: 'ERROR', sheet: '設定', detail: '缺少設定 ' + u.key }); return; }
     var old = String(sv[r - 1][vc]).toUpperCase() === String(u.value).toUpperCase() ? u.value : String(sv[r - 1][vc]);
@@ -182,7 +185,8 @@ function pqVerify_() {
     add('V20-' + (i + 1), name + '：新表欄位', S.new_sheets[name].columns.join('|'), sh ? pqHeaders_(sh).filter(function (h) { return h !== null; }).join('|') : '(缺)');
   });
   var s = pqSettings_();
-  S.settings.update.forEach(function (u, i) { add('V30-' + (i + 1), '設定 ' + u.key, u.value, s[u.key]); });
+  // 首次遷移後，營運設定由平台負責人調整，只驗存在不驗初始值（DEF-R2-01）
+  S.settings.update.forEach(function (u, i) { add('V30-' + (i + 1), '設定 ' + u.key + ' 存在', true, u.key in s); });
   S.settings.add.forEach(function (a, i) { add('V31-' + (i + 1), '設定 ' + a.key + ' 存在', true, a.key in s); });
   add('V32', '學會授權前摘要開關', 'FALSE', s.summary_display_enabled);
   // 範本 16 項公式檢核（Google 試算表實際重算的結果）

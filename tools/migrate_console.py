@@ -109,7 +109,8 @@ def migrate(wb, schema, apply=True):
     hdr = headers(ws)
     kcol, vcol, ncol = hdr.index("key") + 1, hdr.index("value") + 1, hdr.index("說明") + 1
     rows = {ws.cell(row=r, column=kcol).value: r for r in range(2, ws.max_row + 1) if ws.cell(row=r, column=kcol).value}
-    for u in schema["settings"]["update"]:
+    first_run = "schema_version" not in rows   # DEF-R2-01：初始值覆寫只在首次遷移
+    for u in (schema["settings"]["update"] if first_run else []):
         r = rows.get(u["key"])
         if r is None:
             changes.append({"type": "ERROR", "sheet": "設定", "detail": f"缺少設定 {u['key']}"})
@@ -165,7 +166,7 @@ def verify(wb, template_wb, schema):
     ws = wb["設定"]
     kv = {r[0]: r[1] for r in ws.iter_rows(min_row=2, values_only=True) if r and r[0]}
     for u in schema["settings"]["update"]:
-        add(f"設定 {u['key']}", u["value"], str(kv.get(u["key"])))
+        add(f"設定 {u['key']} 存在", True, u["key"] in kv)
     for a in schema["settings"]["add"]:
         add(f"設定 {a['key']} 存在", True, a["key"] in kv)
     for rr in schema["remove_example_rows"]:
