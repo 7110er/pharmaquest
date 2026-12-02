@@ -14,6 +14,10 @@ var PQLearnerCore = (function () {
   function isTrue(x) { return s(x).toUpperCase() === 'TRUE'; }
   function isFalse(x) { return s(x).toUpperCase() === 'FALSE'; }
 
+  // 單人兼任模式（2026-12-02 平台負責人裁決，推翻 3-1、B2、C2 的「不同人」要求）：
+  // 必須同時 single_signer_mode＝TRUE 且 single_signer_ack 有裁決紀錄才生效；生效時學員畫面會揭露「未經第二人獨立審查」。
+  function singleSigner(st) { return isTrue((st || {}).single_signer_mode) && !!s((st || {}).single_signer_ack); }
+
   /* ---------- 上線閘門 ---------- */
   // settings：設定分頁；props：{client_secret:bool, hmac_key:bool}；rel：{release_id, servable_case_count}
   function gateCheck(settings, props, rel) {
@@ -29,12 +33,13 @@ var PQLearnerCore = (function () {
       ['G08', '告知書版本已由個資窗口核定（privacy_approved_version＝privacy_notice_version，C5）', !!s(st.privacy_notice_version) && s(st.privacy_approved_version) === s(st.privacy_notice_version)],
       ['G09', '雲端存放書面核准文號已填（storage_approval_ref，C6）', !!s(st.storage_approval_ref)],
       ['G10', '平台負責人姓名已填（platform_owner_name，C1）', !!s(st.platform_owner_name)],
-      ['G11', '備援管理者姓名已填且不同於平台負責人（backup_admin_name，C2）', !!s(st.backup_admin_name) && s(st.backup_admin_name) !== s(st.platform_owner_name)],
+      ['G11', singleSigner(st) ? '備援管理者姓名已填（單人兼任模式：可與平台負責人相同）' : '備援管理者姓名已填且不同於平台負責人（backup_admin_name，C2）',
+        !!s(st.backup_admin_name) && (singleSigner(st) || s(st.backup_admin_name) !== s(st.platform_owner_name))],
       ['G12', '開放登入核准人與日期已填（golive_approved_by、golive_approved_at，C13）', !!s(st.golive_approved_by) && /^\d{4}-\d{2}-\d{2}$/.test(s(st.golive_approved_at))],
       ['G13', '已發布練習病例至少 1 份且全部通過雙審與版本指紋（active_release_id）', !!s(st.active_release_id) && s(r.release_id) === s(st.active_release_id) && (r.servable_case_count || 0) >= 1]
     ];
     var unmet = items.filter(function (x) { return !x[2]; }).map(function (x) { return { id: x[0], label: x[1] }; });
-    return { open: unmet.length === 0, unmet: unmet, total: items.length };
+    return { open: unmet.length === 0, unmet: unmet, total: items.length, single_signer: singleSigner(st) };
   }
 
   /* ---------- 邀請碼 ---------- */
@@ -95,6 +100,7 @@ var PQLearnerCore = (function () {
     var names = { '臨床審查人': s(c.name), '教學審查人': s(d.name), '作者': s(x.author), '平台負責人': s(x.owner) };
     if (!names['作者']) e.push('作者必填（決定病例內容或接受修改建議的人）');
     if (!names['平台負責人']) e.push('設定 platform_owner_name 未填');
+    if (x.single_signer) return e;   // 單人兼任模式：不檢查人員互斥（仍須審查人存在、啟用、類別相符）
     var keys = Object.keys(names);
     for (var i = 0; i < keys.length; i++) for (var j = i + 1; j < keys.length; j++) {
       if (names[keys[i]] && names[keys[i]] === names[keys[j]]) e.push(keys[i] + '與' + keys[j] + '為同一人（' + names[keys[i]] + '）');
@@ -122,6 +128,7 @@ var PQLearnerCore = (function () {
     normalizeInvite: normalizeInvite,
     sessionCheck: sessionCheck,
     approvalCheck: approvalCheck,
+    singleSigner: singleSigner,
     ymd: ymd,
     learnerCase: learnerCase
   };

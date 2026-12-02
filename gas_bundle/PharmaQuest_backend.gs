@@ -3,11 +3,11 @@
 
 // ===== Build.gs =====
 // 由 tools/build.mjs 產生；請勿手改。
-var PQ_BUILD_SHA = '6bfe0516f3d2';
+var PQ_BUILD_SHA = 'f39eff106186';
 
 // ===== Schema.gs =====
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: c5042afed76bace041e6d76356821c90eddde3f1d570b98565b4add9591b336c
+// schema sha256: a9acb5f4ba151b13007080bb3a5e9027b52bb264bde5fd94a296a8f75f9b5a7b
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -628,6 +628,16 @@ var PQ_SCHEMA = {
         "key": "invite_fail_limit_global",
         "value": "50",
         "note": "全平台 1 小時內邀請碼輸入錯誤上限，超過即暫停兌換（B1）"
+      },
+      {
+        "key": "single_signer_mode",
+        "value": "FALSE",
+        "note": "單人兼任模式：TRUE 時允許同一人兼任審查人、作者、平台負責人與備援管理者（推翻 3-1、B2、C2）；須同時填 single_signer_ack"
+      },
+      {
+        "key": "single_signer_ack",
+        "value": "",
+        "note": "單人兼任裁決紀錄（例：Sean 2026-12-02 裁決以單人兼任上線，知悉獨立性風險）"
       }
     ]
   },
@@ -1451,6 +1461,10 @@ var PQLearnerCore = (function () {
   function isTrue(x) { return s(x).toUpperCase() === 'TRUE'; }
   function isFalse(x) { return s(x).toUpperCase() === 'FALSE'; }
 
+  // 單人兼任模式（2026-12-02 平台負責人裁決，推翻 3-1、B2、C2 的「不同人」要求）：
+  // 必須同時 single_signer_mode＝TRUE 且 single_signer_ack 有裁決紀錄才生效；生效時學員畫面會揭露「未經第二人獨立審查」。
+  function singleSigner(st) { return isTrue((st || {}).single_signer_mode) && !!s((st || {}).single_signer_ack); }
+
   /* ---------- 上線閘門 ---------- */
   // settings：設定分頁；props：{client_secret:bool, hmac_key:bool}；rel：{release_id, servable_case_count}
   function gateCheck(settings, props, rel) {
@@ -1466,12 +1480,13 @@ var PQLearnerCore = (function () {
       ['G08', '告知書版本已由個資窗口核定（privacy_approved_version＝privacy_notice_version，C5）', !!s(st.privacy_notice_version) && s(st.privacy_approved_version) === s(st.privacy_notice_version)],
       ['G09', '雲端存放書面核准文號已填（storage_approval_ref，C6）', !!s(st.storage_approval_ref)],
       ['G10', '平台負責人姓名已填（platform_owner_name，C1）', !!s(st.platform_owner_name)],
-      ['G11', '備援管理者姓名已填且不同於平台負責人（backup_admin_name，C2）', !!s(st.backup_admin_name) && s(st.backup_admin_name) !== s(st.platform_owner_name)],
+      ['G11', singleSigner(st) ? '備援管理者姓名已填（單人兼任模式：可與平台負責人相同）' : '備援管理者姓名已填且不同於平台負責人（backup_admin_name，C2）',
+        !!s(st.backup_admin_name) && (singleSigner(st) || s(st.backup_admin_name) !== s(st.platform_owner_name))],
       ['G12', '開放登入核准人與日期已填（golive_approved_by、golive_approved_at，C13）', !!s(st.golive_approved_by) && /^\d{4}-\d{2}-\d{2}$/.test(s(st.golive_approved_at))],
       ['G13', '已發布練習病例至少 1 份且全部通過雙審與版本指紋（active_release_id）', !!s(st.active_release_id) && s(r.release_id) === s(st.active_release_id) && (r.servable_case_count || 0) >= 1]
     ];
     var unmet = items.filter(function (x) { return !x[2]; }).map(function (x) { return { id: x[0], label: x[1] }; });
-    return { open: unmet.length === 0, unmet: unmet, total: items.length };
+    return { open: unmet.length === 0, unmet: unmet, total: items.length, single_signer: singleSigner(st) };
   }
 
   /* ---------- 邀請碼 ---------- */
@@ -1532,6 +1547,7 @@ var PQLearnerCore = (function () {
     var names = { '臨床審查人': s(c.name), '教學審查人': s(d.name), '作者': s(x.author), '平台負責人': s(x.owner) };
     if (!names['作者']) e.push('作者必填（決定病例內容或接受修改建議的人）');
     if (!names['平台負責人']) e.push('設定 platform_owner_name 未填');
+    if (x.single_signer) return e;   // 單人兼任模式：不檢查人員互斥（仍須審查人存在、啟用、類別相符）
     var keys = Object.keys(names);
     for (var i = 0; i < keys.length; i++) for (var j = i + 1; j < keys.length; j++) {
       if (names[keys[i]] && names[keys[i]] === names[keys[j]]) e.push(keys[i] + '與' + keys[j] + '為同一人（' + names[keys[i]] + '）');
@@ -1559,6 +1575,7 @@ var PQLearnerCore = (function () {
     normalizeInvite: normalizeInvite,
     sessionCheck: sessionCheck,
     approvalCheck: approvalCheck,
+    singleSigner: singleSigner,
     ymd: ymd,
     learnerCase: learnerCase
   };
@@ -1941,7 +1958,7 @@ function pqCaseServable_(o, reviewers, s, status) {
   if (String(o.review_hash) !== 'sha256:' + pqSha256Hex_(String(o['內容JSON']))) return '內容與核准時的版本指紋不符';
   var c = reviewers[String(o.clinical_reviewer_id)] || {}, d = reviewers[String(o.education_reviewer_id)] || {};
   var errs = PQLearnerCore.approvalCheck({
-    author: o.author_id, owner: s.platform_owner_name,
+    author: o.author_id, owner: s.platform_owner_name, single_signer: PQLearnerCore.singleSigner(s),
     clinical: { reviewer_id: c.reviewer_id, name: c['姓名'], cats: c['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(c['啟用狀態'])) },
     education: { reviewer_id: d.reviewer_id, name: d['姓名'], cats: d['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(d['啟用狀態'])) }
   });
@@ -2139,7 +2156,9 @@ var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) {
 
 var pqGetPracticeCase_ = pqWithSession_(function (payload, ctx, who, rel) {
   if (typeof payload.case_key !== 'string' || !PQ_CASE_KEY_RE.test(payload.case_key) || !rel.cases[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
-  return { case_key: payload.case_key, release_id: rel.release_id, case: PQLearnerCore.learnerCase(rel.cases[payload.case_key].c) };
+  var row = rel.cases[payload.case_key].row;
+  var single = String(row.clinical_reviewer_id) === String(row.education_reviewer_id) || String(row['臨床審查人']) === String(row['教學審查人']) || String(row['臨床審查人']) === String(row.author_id);
+  return { case_key: payload.case_key, release_id: rel.release_id, review_mode: single ? 'SINGLE' : 'DUAL', case: PQLearnerCore.learnerCase(rel.cases[payload.case_key].c) };
 });
 
 var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
@@ -2342,7 +2361,8 @@ function pqRecordReview_(key, author, clinicalId, educationId) {
   var rev = {};
   rv.rows.forEach(function (r) { var o = pqObj_(rv, r); if (o.reviewer_id) rev[String(o.reviewer_id)] = o; });
   var pick = function (id) { var o = rev[id] || {}; return { reviewer_id: o.reviewer_id, name: o['姓名'], cats: o['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(o['啟用狀態'])) }; };
-  var errs = PQLearnerCore.approvalCheck({ author: author, owner: s.platform_owner_name, clinical: pick(clinicalId), education: pick(educationId) });
+  var single = PQLearnerCore.singleSigner(s);
+  var errs = PQLearnerCore.approvalCheck({ author: author, owner: s.platform_owner_name, single_signer: single, clinical: pick(clinicalId), education: pick(educationId) });
   var idx = -1;
   for (var i = 0; i < cases.rows.length; i++) if (String(cases.rows[i][cases.col('case_version_key')]) === key) idx = i;
   if (idx < 0) errs.push('找不到病例 ' + key);
@@ -2363,7 +2383,10 @@ function pqRecordReview_(key, author, clinicalId, educationId) {
   pqSetCell_(cases, idx, '臨床審查人', pick(clinicalId).name); pqSetCell_(cases, idx, '教學審查人', pick(educationId).name);
   pqSetCell_(cases, idx, 'clinical_review_at', now); pqSetCell_(cases, idx, 'education_review_at', now);
   pqSetCell_(cases, idx, 'review_hash', hash);
-  return { ok: true, review_hash: hash };
+  if (single) pqSetCell_(cases, idx, '備註', '單人兼任審查（' + s.single_signer_ack + '）；未經第二人獨立審查');
+  var au = pqTbl_('稽核');
+  pqAppend_(au, { '時間': now, actor: s.platform_owner_name || '管理者', '動作': single ? '登錄病例審查（單人兼任）' : '登錄病例審查（雙人）', '對象': key, '結果': hash, action_code: 'CASE_APPROVE', result_code: 'OK', occurred_at: now, retention_class: 'AUDIT' });
+  return { ok: true, review_hash: hash, single: single };
 }
 
 /* ---------- 9. 發布練習病例 ---------- */
@@ -2426,6 +2449,7 @@ function pqMenuGateCheck() {
   var rel = pqActiveRelease_(s);
   var g = pqGate_(s, rel);
   var lines = [g.open ? '結果：全部成立，學員可登入（免費練習已開放）。' : '結果：未開放（' + g.unmet.length + '／' + g.total + ' 項未成立）。學員端顯示「尚未開放」。'];
+  if (g.single_signer) lines.push('⚠ 單人兼任模式生效中：' + s.single_signer_ack + '。病例未經第二人獨立審查，學員畫面會揭露。');
   g.unmet.forEach(function (u) { lines.push('✗ ' + u.id + ' ' + u.label); });
   if (rel.rejected.length) { lines.push(''); lines.push('發布中但無法提供的病例：'); rel.rejected.forEach(function (x) { lines.push('・' + x); }); }
   pqSay_('上線前檢核（C13 分級 Gate：免費練習）', lines.join('\n'));

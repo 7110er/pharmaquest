@@ -97,7 +97,8 @@ function pqRecordReview_(key, author, clinicalId, educationId) {
   var rev = {};
   rv.rows.forEach(function (r) { var o = pqObj_(rv, r); if (o.reviewer_id) rev[String(o.reviewer_id)] = o; });
   var pick = function (id) { var o = rev[id] || {}; return { reviewer_id: o.reviewer_id, name: o['姓名'], cats: o['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(o['啟用狀態'])) }; };
-  var errs = PQLearnerCore.approvalCheck({ author: author, owner: s.platform_owner_name, clinical: pick(clinicalId), education: pick(educationId) });
+  var single = PQLearnerCore.singleSigner(s);
+  var errs = PQLearnerCore.approvalCheck({ author: author, owner: s.platform_owner_name, single_signer: single, clinical: pick(clinicalId), education: pick(educationId) });
   var idx = -1;
   for (var i = 0; i < cases.rows.length; i++) if (String(cases.rows[i][cases.col('case_version_key')]) === key) idx = i;
   if (idx < 0) errs.push('找不到病例 ' + key);
@@ -118,7 +119,10 @@ function pqRecordReview_(key, author, clinicalId, educationId) {
   pqSetCell_(cases, idx, '臨床審查人', pick(clinicalId).name); pqSetCell_(cases, idx, '教學審查人', pick(educationId).name);
   pqSetCell_(cases, idx, 'clinical_review_at', now); pqSetCell_(cases, idx, 'education_review_at', now);
   pqSetCell_(cases, idx, 'review_hash', hash);
-  return { ok: true, review_hash: hash };
+  if (single) pqSetCell_(cases, idx, '備註', '單人兼任審查（' + s.single_signer_ack + '）；未經第二人獨立審查');
+  var au = pqTbl_('稽核');
+  pqAppend_(au, { '時間': now, actor: s.platform_owner_name || '管理者', '動作': single ? '登錄病例審查（單人兼任）' : '登錄病例審查（雙人）', '對象': key, '結果': hash, action_code: 'CASE_APPROVE', result_code: 'OK', occurred_at: now, retention_class: 'AUDIT' });
+  return { ok: true, review_hash: hash, single: single };
 }
 
 /* ---------- 9. 發布練習病例 ---------- */
@@ -181,6 +185,7 @@ function pqMenuGateCheck() {
   var rel = pqActiveRelease_(s);
   var g = pqGate_(s, rel);
   var lines = [g.open ? '結果：全部成立，學員可登入（免費練習已開放）。' : '結果：未開放（' + g.unmet.length + '／' + g.total + ' 項未成立）。學員端顯示「尚未開放」。'];
+  if (g.single_signer) lines.push('⚠ 單人兼任模式生效中：' + s.single_signer_ack + '。病例未經第二人獨立審查，學員畫面會揭露。');
   g.unmet.forEach(function (u) { lines.push('✗ ' + u.id + ' ' + u.label); });
   if (rel.rejected.length) { lines.push(''); lines.push('發布中但無法提供的病例：'); rel.rejected.forEach(function (x) { lines.push('・' + x); }); }
   pqSay_('上線前檢核（C13 分級 Gate：免費練習）', lines.join('\n'));

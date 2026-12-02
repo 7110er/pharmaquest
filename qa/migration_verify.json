@@ -1602,6 +1602,18 @@
    "result": "PASS"
   },
   {
+   "check": "設定 single_signer_mode 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 single_signer_ack 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
    "check": "授權名單：範例列已移除",
    "expected": 0,
    "actual": 0,

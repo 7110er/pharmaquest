@@ -618,6 +618,16 @@
         "key": "invite_fail_limit_global",
         "value": "50",
         "note": "全平台 1 小時內邀請碼輸入錯誤上限，超過即暫停兌換（B1）"
+      },
+      {
+        "key": "single_signer_mode",
+        "value": "FALSE",
+        "note": "單人兼任模式：TRUE 時允許同一人兼任審查人、作者、平台負責人與備援管理者（推翻 3-1、B2、C2）；須同時填 single_signer_ack"
+      },
+      {
+        "key": "single_signer_ack",
+        "value": "",
+        "note": "單人兼任裁決紀錄（例：Sean 2026-12-02 裁決以單人兼任上線，知悉獨立性風險）"
       }
     ]
   },

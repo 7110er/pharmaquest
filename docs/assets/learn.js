@@ -231,7 +231,8 @@ async function viewCase(key) {
       (C.sources || []).length ? el('section', null, el('h3', { text: '依據' }), el('ul', null, C.sources.map((t) => el('li', { text: typeof t === 'string' ? t : (t.name || JSON.stringify(t)) })))) : null,
       el('div', { class: 'btnrow' }, el('a', { class: 'btn', href: '#home' }, '回我的練習')));
   }
-  show(el('h1', { text: C.title }), el('p', { class: 'muted', text: '病例為虛構，不對應任何真實病人。請勿輸入任何病人資料。' }), stem,
+  show(el('h1', { text: C.title }), el('p', { class: 'muted', text: '病例為虛構，不對應任何真實病人。請勿輸入任何病人資料。' }),
+    r.data.review_mode === 'SINGLE' ? msg('本病例由單一藥師審查，尚未經第二人獨立審查；內容如有疑義請以仿單與指引為準，並回報平台負責人。') : null, stem,
     el('section', { 'aria-labelledby': 'h-feed' }, el('h2', { id: 'h-feed', text: '已查證' }), feed), area);
   draw();
 }

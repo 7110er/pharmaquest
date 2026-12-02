@@ -241,3 +241,24 @@ test('R1-12 邀請碼產生與正規化', () => {
   assert.equal(L.normalizeInvite('UUUU-UUUU-UUUU', 12), null);
   assert.equal(L.normalizeInvite(['x'], 12), null);
 });
+
+test('R1-13 單人兼任模式：需同時開啟並填裁決紀錄才放寬人員互斥；病例標示 SINGLE 並寫稽核', { skip: SKIP }, () => {
+  const gas = setup(); openGate(gas);
+  const C = gas.ctx;
+  C.pqAppend_(C.pqTbl_('審查者'), { reviewer_id: 'R-SEAN', '姓名': '負責人丙', '可擔任審查類別': '臨床、教學', '啟用狀態': '啟用' });
+  gas.setSetting('single_signer_mode', 'TRUE');
+  assert.equal(C.pqRecordReview_('TST-1@1', '負責人丙', 'R-SEAN', 'R-SEAN').ok, false, '缺裁決紀錄不得放寬');
+  gas.setSetting('single_signer_ack', '測試裁決 2026-12-02');
+  gas.setSetting('backup_admin_name', '負責人丙');
+  const r = C.pqRecordReview_('TST-1@1', '負責人丙', 'R-SEAN', 'R-SEAN');
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.single, true);
+  C.pqPublish_(C.pqPublishPlan_(C.pqSettings_()), C.pqSettings_());
+  assert.equal(call(gas, 'publicInfo', {}).data.login_open, true);
+  const code = C.pqMakeInvites_(['學員'], '負責人丙', C.pqSettings_(), HMAC).items[0].code;
+  const tok = login(gas, { sub: 'u9', consent: '2', invite: code }).data.session_token;
+  assert.equal(call(gas, 'getPracticeCase', { session_token: tok, case_key: 'TST-1@1' }).data.review_mode, 'SINGLE');
+  assert.ok(JSON.stringify(gas.ss.getSheetByName('稽核').data).includes('單人兼任'));
+  gas.setSetting('single_signer_mode', 'FALSE');
+  assert.equal(call(gas, 'publicInfo', {}).data.login_open, false, '關閉單人模式後立即不開放');
+});

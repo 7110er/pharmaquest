@@ -72,7 +72,7 @@ function pqCaseServable_(o, reviewers, s, status) {
   if (String(o.review_hash) !== 'sha256:' + pqSha256Hex_(String(o['內容JSON']))) return '內容與核准時的版本指紋不符';
   var c = reviewers[String(o.clinical_reviewer_id)] || {}, d = reviewers[String(o.education_reviewer_id)] || {};
   var errs = PQLearnerCore.approvalCheck({
-    author: o.author_id, owner: s.platform_owner_name,
+    author: o.author_id, owner: s.platform_owner_name, single_signer: PQLearnerCore.singleSigner(s),
     clinical: { reviewer_id: c.reviewer_id, name: c['姓名'], cats: c['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(c['啟用狀態'])) },
     education: { reviewer_id: d.reviewer_id, name: d['姓名'], cats: d['可擔任審查類別'], active: /啟用|TRUE|是/.test(String(d['啟用狀態'])) }
   });
@@ -270,7 +270,9 @@ var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) {
 
 var pqGetPracticeCase_ = pqWithSession_(function (payload, ctx, who, rel) {
   if (typeof payload.case_key !== 'string' || !PQ_CASE_KEY_RE.test(payload.case_key) || !rel.cases[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
-  return { case_key: payload.case_key, release_id: rel.release_id, case: PQLearnerCore.learnerCase(rel.cases[payload.case_key].c) };
+  var row = rel.cases[payload.case_key].row;
+  var single = String(row.clinical_reviewer_id) === String(row.education_reviewer_id) || String(row['臨床審查人']) === String(row['教學審查人']) || String(row['臨床審查人']) === String(row.author_id);
+  return { case_key: payload.case_key, release_id: rel.release_id, review_mode: single ? 'SINGLE' : 'DUAL', case: PQLearnerCore.learnerCase(rel.cases[payload.case_key].c) };
 });
 
 var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {

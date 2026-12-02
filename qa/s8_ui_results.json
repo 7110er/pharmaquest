@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-02T04:24:38.468Z",
+ "run_at": "2026-12-02T05:18:05.667Z",
  "base": "http://127.0.0.1:8765/",
  "results": [
   {
@@ -130,7 +130,7 @@
   {
    "id": "S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）",
    "result": "PASS",
-   "detail": "1220 ms"
+   "detail": "1224 ms"
   },
   {
    "id": "S8-PERF-02 實驗室 CLS ≤ 0.1",
@@ -140,7 +140,7 @@
   {
    "id": "S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）",
    "result": "PASS",
-   "detail": "90.5 KiB"
+   "detail": "71.6 KiB"
   }
  ],
  "not_tested": [

@@ -10,7 +10,7 @@ Traceback (most recent call last):
   File "<stdin>", line 4, in <module>
 AssertionError: 突變點不存在：var ENGINE_VERSION = '0.1.0';
 PASS  M9 瀏覽器版核心與 GAS 版不一致：1 項測試轉為失敗
-PASS  M10 上線閘門恆開：2 項測試轉為失敗
+PASS  M10 上線閘門恆開：3 項測試轉為失敗
 PASS  M11 審查人可兼作者：1 項測試轉為失敗
 PASS  M12 邀請碼可重複使用：1 項測試轉為失敗
 PASS  M13 閒置不逾時：1 項測試轉為失敗
