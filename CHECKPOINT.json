@@ -1,107 +1,121 @@
 {
- "project": "pharmaquest",
- "release": "R1",
- "status": "R1 上線包完成（程式、測試、手冊）；出貨狀態關閉，待簽核與部署",
- "as_of": "2026-12-02T13:30+08:00",
- "base_commit": "bd5b597",
- "branch": "dev（推送至 GitHub main）",
- "next_action": "①平台負責人依 ops/R1_上線手冊.md 第 1 節部署新後端並發布新版本（網址不變）；②A1 關閉探針；③審查人名單與病例雙審（第 2 節）；④簽核欄位填入（第 3 節）；⑤副本環境試玩（第 4 節）；⑥首批第 2 組病例 v4 改寫（審查判定 7 項必要項）",
- "stop_point": "對話容量（提示詞 §10）",
- "verified": {
-  "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
-  "s8_ui": "28 項 PASS",
-  "local_mock_h1": "14 項 PASS（LOCAL_MOCK，非 H1 實測）",
-  "mutation": "9/9",
-  "appendix_b_pdf": "PASS",
-  "public_repo_scan": "PASS",
-  "migration": "Python 與 GAS 遷移逐表逐欄一致；重跑 0 變更",
-  "h1_real": "PASS"
- },
- "blocked": [
-  "H1-01..H1-04 真實部署與登入實測",
-  "S2-05 病例覆蓋（無核准病例）"
- ],
- "not_tested": [
-  "INP 與 field Core Web Vitals",
-  "螢幕報讀器實機",
-  "Safari/iOS/Android",
-  "真人試玩",
-  "品質量表 7 構面"
- ],
- "fingerprints": {
-  "engine/core.js": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49",
-  "engine/catalog.js": "eea7778a803104875de34d46ec0b5a8f46ccbf2edcfef5a66f1661579f086431",
-  "gas_bundle/PharmaQuest_backend.gs": "a7fb5c842c97b787b7e8cf234bc85730cf541323f12f8ede3d9d2767d0cc307d",
-  "schema/console_schema_v0.6.json": "835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0",
-  "docs/data/public_catalog.json": "cfc3fb3509edb6f4e226769e9320dc4a451f1a5537f5f8578285df39918f9eed",
-  "public_catalog_digest": "88f266e4",
-  "docs/data/appendix_b.json": "612f2f1f0246eb79aa4d31bd754571f74a30ea753c12274c76524f58d29ccaa4"
- },
- "inputs": {
-  "template_sha256": "b46738389a7e3fc6d8d09337e0143ca7024acc989988a6f9ad1a981deb22e435",
-  "prompt_sha256_12": "cc3a4d1ad111",
-  "spec_sha256_12": "48d887e1f185"
- },
- "open_questions": [
-  "控制台採新建（手冊預設）或沿用既有檔",
-  "負責人姓名與聯絡信箱、附件 A 回覆工作天數（擋 R1）",
-  "首批病例其中一份重簽，以及每份病例需第二位不同審查人（擋病例發布）",
-  "里程碑官方公告頁網址"
- ],
- "spec_changes": [
-  "CHG-R0-01..07（見 CHANGELOG.md）"
- ],
- "deployment": {
-  "pages": "https://7110er.github.io/pharmaquest/",
-  "repo": "https://github.com/7110er/pharmaquest（main＝dev）",
-  "spreadsheet_id": "1qw4mDDXRqO1t7W8jTlNXrvUa4q8EGT856Y9NzLyF3ig",
-  "apps_script_project": "藥師里程島_後端（試算表綁定）",
-  "web_app_exec": "由使用者保存；不寫入公開儲存庫",
-  "deployed_backend_commit": "bd87080",
-  "oauth": "Google Cloud 專案 pharmaquest；網頁用戶端 pharmaquest-web；測試中、測試使用者 2 位；範圍 openid＋email",
-  "script_properties": [
-   "OAUTH_CLIENT_SECRET",
-   "PERSON_ID_HMAC_KEY"
-  ]
- },
- "h1": "PASS（qa/h1_real_results.json）：Pages、真實試算表種子＋遷移＋驗證 65/65、跨網域 POST 20 次中位數 2368 ms（單輪最高 3134 ms，邊緣）、拒絕 6/6、OIDC＋PKCE＋nonce 實測與 4 項負向",
- "defects_fixed": [
-  "DEF-H1-01 日期樣式文字被自動轉型致目錄摘要碼不一致（Seed.gs、catalog.js、S1-14）"
- ],
- "release_blockers_human": [
-  "每份病例需第二位不同於 Sean 的審查人（簽核 3-1、提示詞 §6-2）",
-  "首批其中一份病例重簽",
-  "附件 A 聯絡信箱與回覆工作天數",
-  "院方個資窗口覆核第二部分 8 件",
-  "H2 雙帳號實測與學員／教師各 3–5 位試玩",
-  "H3 上線核准與關閉維護模式"
- ],
- "signoff_review_2026_12_02": {
-  "source": "團隊《最終審查判定》（上傳 2026-12-02 11:53），對象為《上線前待簽核事項與簽核建議書 v1》",
-  "note": "審查判定表無簽核人姓名與日期；施工 AI 只執行可逆、降低風險且由平台負責人本人回傳之 A2、B3 第一步，其餘待正式簽名",
-  "done": [
-   "A2：測試頁移出公開網站與儲存庫（CHG-R01-01～03）",
-   "B3 第一步：來源說明定稿文字與里程碑連結（CHG-R01-04～05）"
-  ],
-  "waiting_human": [
-   "A1 關閉 h1_probe_enabled 並以 ERR_NOT_AVAILABLE 驗證",
-   "A2 推送後無痕視窗確認 404",
-   "B1、B2、C1～C13 正式簽名",
-   "B3 第二步正式版比對"
-  ],
-  "go_no_go": {
-   "公開示範": "GO（僅編號、名稱、官方連結；A1 完成後無匿名寫入）",
-   "免費留存": "NO-GO",
-   "進階與教師評量": "NO-GO",
-   "群體報表": "NO-GO"
+  "project": "pharmaquest",
+  "release": "R1",
+  "status": "R1.1 控制台端已就緒；待平台負責人發布網頁應用程式新版本與授權排程",
+  "as_of": "2026-12-02T13:55+08:00",
+  "base_commit": "bd5b597",
+  "branch": "dev（推送至 GitHub main）",
+  "next_action": "①部署新版本 ②選單 11 授權並安裝排程 ③選單 6 產生邀請碼 ④learn.html 端對端驗收（H1-R）⑤F02 v4、F01-V3 SCT、F01-EV、F03 修訂後依審查流程上架",
+  "stop_point": "對話容量（提示詞 §10）",
+  "verified": {
+    "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
+    "s8_ui": "28 項 PASS",
+    "local_mock_h1": "14 項 PASS（LOCAL_MOCK，非 H1 實測）",
+    "mutation": "9/9",
+    "appendix_b_pdf": "PASS",
+    "public_repo_scan": "PASS",
+    "migration": "Python 與 GAS 遷移逐表逐欄一致；重跑 0 變更",
+    "h1_real": "PASS"
   },
-  "content": "首批第 2 組病例（EPA5）v3 不可上線；首批以 EPA1 組先行（B4 乙）；該組依審查判定 7 項必要項改寫 v4 後重審"
- },
- "r1": {
-  "gate_items": 13,
-  "default": "CLOSED",
-  "tests": "見 QA_LEDGER.csv（R01-*、R1-*、LEARN-*、M10～M14）",
-  "manual": "ops/R1_上線手冊.md",
-  "appendix_a": "docs/data/appendix_a.json v2 草案，待 C5"
- }
+  "blocked": [
+    "H1-01..H1-04 真實部署與登入實測",
+    "S2-05 病例覆蓋（無核准病例）"
+  ],
+  "not_tested": [
+    "INP 與 field Core Web Vitals",
+    "螢幕報讀器實機",
+    "Safari/iOS/Android",
+    "真人試玩",
+    "品質量表 7 構面"
+  ],
+  "fingerprints": {
+    "engine/core.js": "31a7c8a40c8100fb444fc1e137507eb2a939f27141b7f16d3dd0aa4dfecc5f49",
+    "engine/catalog.js": "eea7778a803104875de34d46ec0b5a8f46ccbf2edcfef5a66f1661579f086431",
+    "gas_bundle/PharmaQuest_backend.gs": "a7fb5c842c97b787b7e8cf234bc85730cf541323f12f8ede3d9d2767d0cc307d",
+    "schema/console_schema_v0.6.json": "835a63b6e22116fea8f3e16629b5d6e5b42625ca19b8f1b3a06fe57b463b11f0",
+    "docs/data/public_catalog.json": "cfc3fb3509edb6f4e226769e9320dc4a451f1a5537f5f8578285df39918f9eed",
+    "public_catalog_digest": "88f266e4",
+    "docs/data/appendix_b.json": "612f2f1f0246eb79aa4d31bd754571f74a30ea753c12274c76524f58d29ccaa4"
+  },
+  "inputs": {
+    "template_sha256": "b46738389a7e3fc6d8d09337e0143ca7024acc989988a6f9ad1a981deb22e435",
+    "prompt_sha256_12": "cc3a4d1ad111",
+    "spec_sha256_12": "48d887e1f185"
+  },
+  "open_questions": [
+    "控制台採新建（手冊預設）或沿用既有檔",
+    "負責人姓名與聯絡信箱、附件 A 回覆工作天數（擋 R1）",
+    "首批病例其中一份重簽，以及每份病例需第二位不同審查人（擋病例發布）",
+    "里程碑官方公告頁網址"
+  ],
+  "spec_changes": [
+    "CHG-R0-01..07（見 CHANGELOG.md）"
+  ],
+  "deployment": {
+    "pages": "https://7110er.github.io/pharmaquest/",
+    "repo": "https://github.com/7110er/pharmaquest（main＝dev）",
+    "spreadsheet_id": "1qw4mDDXRqO1t7W8jTlNXrvUa4q8EGT856Y9NzLyF3ig",
+    "apps_script_project": "藥師里程島_後端（試算表綁定）",
+    "web_app_exec": "由使用者保存；不寫入公開儲存庫",
+    "deployed_backend_commit": "bd87080",
+    "oauth": "Google Cloud 專案 pharmaquest；網頁用戶端 pharmaquest-web；測試中、測試使用者 2 位；範圍 openid＋email",
+    "script_properties": [
+      "OAUTH_CLIENT_SECRET",
+      "PERSON_ID_HMAC_KEY"
+    ]
+  },
+  "h1": "PASS（qa/h1_real_results.json）：Pages、真實試算表種子＋遷移＋驗證 65/65、跨網域 POST 20 次中位數 2368 ms（單輪最高 3134 ms，邊緣）、拒絕 6/6、OIDC＋PKCE＋nonce 實測與 4 項負向",
+  "defects_fixed": [
+    "DEF-H1-01 日期樣式文字被自動轉型致目錄摘要碼不一致（Seed.gs、catalog.js、S1-14）"
+  ],
+  "release_blockers_human": [
+    "每份病例需第二位不同於 Sean 的審查人（簽核 3-1、提示詞 §6-2）",
+    "首批其中一份病例重簽",
+    "附件 A 聯絡信箱與回覆工作天數",
+    "院方個資窗口覆核第二部分 8 件",
+    "H2 雙帳號實測與學員／教師各 3–5 位試玩",
+    "H3 上線核准與關閉維護模式"
+  ],
+  "signoff_review_2026_12_02": {
+    "source": "團隊《最終審查判定》（上傳 2026-12-02 11:53），對象為《上線前待簽核事項與簽核建議書 v1》",
+    "note": "審查判定表無簽核人姓名與日期；施工 AI 只執行可逆、降低風險且由平台負責人本人回傳之 A2、B3 第一步，其餘待正式簽名",
+    "done": [
+      "A2：測試頁移出公開網站與儲存庫（CHG-R01-01～03）",
+      "B3 第一步：來源說明定稿文字與里程碑連結（CHG-R01-04～05）"
+    ],
+    "waiting_human": [
+      "A1 關閉 h1_probe_enabled 並以 ERR_NOT_AVAILABLE 驗證",
+      "A2 推送後無痕視窗確認 404",
+      "B1、B2、C1～C13 正式簽名",
+      "B3 第二步正式版比對"
+    ],
+    "go_no_go": {
+      "公開示範": "GO（僅編號、名稱、官方連結；A1 完成後無匿名寫入）",
+      "免費留存": "NO-GO",
+      "進階與教師評量": "NO-GO",
+      "群體報表": "NO-GO"
+    },
+    "content": "首批第 2 組病例（EPA5）v3 不可上線；首批以 EPA1 組先行（B4 乙）；該組依審查判定 7 項必要項改寫 v4 後重審"
+  },
+  "r1": {
+    "gate_items": 13,
+    "default": "CLOSED",
+    "tests": "見 QA_LEDGER.csv（R01-*、R1-*、LEARN-*、M10～M14）",
+    "manual": "ops/R1_上線手冊.md",
+    "appendix_a": "docs/data/appendix_a.json v2 草案，待 C5"
+  },
+  "console_state_2026_12_02": {
+    "backend_build": "f39eff106186（已貼入 Apps Script，sha256 d0e1391bbc62be83 吻合）",
+    "migration": "v0.6 遷移完成，驗證 78/78 PASS",
+    "cases_loaded": "6 份草稿",
+    "approved_published": "2 份（單人兼任審查，備註已寫入）；發布編號見控制台 active_release_id",
+    "held": "其餘 4 份維持草稿（依簽核建議書：待 SCT／RQ-034／v4 改寫／嚴重度分支）",
+    "gate": "13/13 成立（單人兼任模式）；maintenance_mode FALSE、free_tier_enabled TRUE、h1_probe_enabled FALSE",
+    "pending_user": [
+      "網頁應用程式：部署→管理部署作業→編輯→新版本→部署（網址不變）",
+      "選單 11 首次執行需 Google 授權（script.scriptapp）",
+      "選單 6 自行產生邀請碼（僅顯示一次）",
+      "learn.html 端對端試玩：同意→邀請碼→Google 登入→練習→紀錄→匯出→刪除"
+    ]
+  }
 }
