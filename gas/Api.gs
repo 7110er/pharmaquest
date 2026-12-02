@@ -27,7 +27,20 @@ var PQ_HANDLERS = {
   submitAttempt: function (payload, ctx) { return pqSubmitAttempt_(payload, ctx); },
   getProgress: function (payload, ctx) { return pqGetProgress_(payload, ctx); },
   exportMyData: function (payload, ctx) { return pqExportMyData_(payload, ctx); },
-  deleteMyData: function (payload, ctx) { return pqDeleteMyData_(payload, ctx); }
+  deleteMyData: function (payload, ctx) { return pqDeleteMyData_(payload, ctx); },
+  getReservedCase: function (payload, ctx) { return pqGetReservedCase_(payload, ctx); },
+  submitReserved: function (payload, ctx) { return pqSubmitReserved_(payload, ctx); },
+  getTeacherCase: function (payload, ctx) { return pqGetTeacherCase_(payload, ctx); },
+  submitTeacherAssessment: function (payload, ctx) { return pqSubmitTeacherAssessment_(payload, ctx); },
+  createTaskCard: function (payload, ctx) { return pqCreateTaskCard_(payload, ctx); },
+  updateTaskCard: function (payload, ctx) { return pqUpdateTaskCard_(payload, ctx); },
+  shareAttempt: function (payload, ctx) { return pqShareAttempt_(payload, ctx); },
+  revokeShare: function (payload, ctx) { return pqRevokeShare_(payload, ctx); },
+  getSharedAttempt: function (payload, ctx) { return pqGetSharedAttempt_(payload, ctx); },
+  reportProblem: function (payload, ctx) { return pqReportProblem_(payload, ctx); },
+  getMyDashboard: function (payload, ctx) { return pqGetMyDashboard_(payload, ctx); },
+  getOrgDashboard: function (payload, ctx) { return pqGetOrgDashboard_(payload, ctx); },
+  getPlatformDashboard: function (payload, ctx) { return pqGetPlatformDashboard_(payload, ctx); }
 };
 
 function doGet() {
@@ -53,10 +66,12 @@ function doPost(e) {
     if (!handler) return pqErr_('ERR_NOT_AVAILABLE', '此功能尚未於本發行批次開放', requestId, started);
     var ctx = { settings: pqSettings_(), started: started, request_id: requestId };
     var result = handler(req.payload || {}, ctx);
+    if (typeof pqSvcCount_ === 'function') pqSvcCount_(action, result && result.__error ? result.__error : '', Date.now() - started);
     if (result && result.__error) return pqErr_(result.__error, result.message || '', requestId, started, result.data);
     return pqJson_({ ok: true, data: result, error: null, request_id: requestId, api_version: PQ_API_VERSION, server_ms: Date.now() - started });
   } catch (err) {
     console.error('doPost', err && err.stack ? err.stack : err);
+    if (typeof pqSvcCount_ === 'function') pqSvcCount_('system', 'ERR_SYSTEM', Date.now() - started);
     return pqErr_('ERR_SYSTEM', '系統錯誤', requestId, started);
   }
 }

@@ -146,7 +146,7 @@ function pqPublishPlan_(s) {
   cases.rows.forEach(function (r) {
     var o = pqObj_(cases, r);
     if (!o.case_version_key || !/已核准|已發布/.test(String(r[cases.col(st)]))) return;
-    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(st)]));
+    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(st)]), String(o['分區(練習/保留)'] || '練習').indexOf('保留') >= 0 ? 'reserved' : 'practice');
     if (why) rejected.push(o.case_version_key + '：' + why);
     else { keys.push(String(o.case_version_key)); hashes.push(String(o.review_hash)); }
   });
@@ -195,6 +195,28 @@ function pqMenuGateCheck() {
 function pqMenuInstallPurge() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pqPurgeExpired_') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('pqPurgeExpired_').timeBased().everyDays(1).atHour(3).create();
-  pqSay_('已安裝', '每日凌晨 3 點自動清除：學習紀錄超過保存天數、登入紀錄超過 30 日、過期邀請碼。');
+  // 服務日誌（K12）：快取計數最多保留 6 小時，故每小時寫入一次
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pqSvcFlushJob') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('pqSvcFlushJob').timeBased().everyHours(1).create();
+  pqSay_('已安裝', '每日凌晨 3 點自動清除：學習紀錄超過保存天數、登入紀錄超過 30 日、過期邀請碼。每小時寫入一次服務日誌（呼叫次數與延遲分布，不含個人資料）。');
 }
 function pqMenuPurgeNow() { var r = pqPurgeExpired_(); pqSay_('清除結果', '刪除使用者 ' + r.persons + ' 位、登入紀錄 ' + r.sessions + ' 筆、邀請碼標為過期 ' + r.invites_expired + ' 組。'); }
+
+function pqSvcFlushJob() { var lock = LockService.getScriptLock(); lock.waitLock(20000); try { pqSvcFlush_(); } finally { lock.releaseLock(); } }
+
+/* ---------- 13. 產生教師／管理者邀請碼（角色由發放對象前綴決定） ---------- */
+function pqMenuMakeRoleInvites() {
+  var role = pqAsk_('產生教師／管理者邀請碼（1／2）', '輸入角色：教師 或 管理者\n教師：開放教師劇場、任務卡與匿名彙總看板（需設定開啟）。\n管理者：另開營運看板與改善看板。');
+  if (!role) return;
+  role = role.trim();
+  if (role !== '教師' && role !== '管理者') { pqSay_('無法產生', '角色只能是「教師」或「管理者」。'); return; }
+  var s = pqSettings_(); var p = pqProps_();
+  if (!p.flags.hmac_key) { pqSay_('無法產生', '指令碼屬性 PERSON_ID_HMAC_KEY 未設定或格式錯誤。'); return; }
+  var who = pqAsk_('產生' + role + '邀請碼（2／2）', '每行一位發放對象（姓名或職編），一次最多 10 位。已登入過的帳號用此邀請碼再登入一次即升級角色。');
+  if (!who) return;
+  var targets = who.split(/\n+/).map(function (x) { return x.trim(); }).filter(String).slice(0, 10).map(function (x) { return role + '｜' + x; });
+  var r = pqMakeInvites_(targets, s.platform_owner_name || '管理者', s, p.hmacKey);
+  var au = pqTbl_('稽核');
+  pqAppend_(au, { '時間': new Date().toISOString(), actor: s.platform_owner_name || '管理者', '動作': '產生' + role + '邀請碼', '對象': r.items.length + ' 組', '結果': 'OK', action_code: 'ROLE_INVITE', result_code: 'OK', occurred_at: new Date().toISOString(), retention_class: 'AUDIT' });
+  pqSay_(role + '邀請碼（只顯示這一次）', r.items.map(function (x) { return x.target + '：' + x.code + '（' + x.code_id + '）'; }).join('\n') + '\n\n有效 ' + r.valid_days + ' 天；請個別交付，勿群發。');
+}

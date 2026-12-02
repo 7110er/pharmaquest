@@ -1,6 +1,6 @@
 {
  "kind": "LOCAL_MOCK（非 H2 真人測試）",
- "run_at": "2026-12-02T05:18:10.684Z",
+ "run_at": "2026-12-02T16:47:16.321Z",
  "results": [
   {
    "id": "LEARN-01 未簽核前顯示「尚未開放」且無登入按鈕",
@@ -33,14 +33,54 @@
    "detail": ""
   },
   {
-   "id": "LEARN-A11Y-02 我的練習 axe 0 違規",
+   "id": "LEARN-A11Y-02 今日值班 axe 0 違規",
+   "result": "PASS",
+   "detail": "0 違規"
+  },
+  {
+   "id": "LEARN-14 今日值班列出新任務（RQ-041）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-A11Y-04 任務簡報 axe 0 違規",
+   "result": "PASS",
+   "detail": "0 違規"
+  },
+  {
+   "id": "LEARN-15 查核後資料卡進入病人資料夾（C01）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-20 C02 核對台：依項目分列、選項分欄",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-21 C04 對話：顯示說話者與台詞",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-22 C03 決策板：依欄位分欄",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-23 C05 時間軸：依時點分列",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-A11Y-07 互動元件 axe 0 違規",
    "result": "PASS",
    "detail": "0 違規"
   },
   {
    "id": "LEARN-06 完成後由伺服器計分顯示「完成全部必要行動」",
    "result": "PASS",
-   "detail": "結果：完成全部必要行動"
+   "detail": "完成全部必要行動"
   },
   {
    "id": "LEARN-07 嘗試紀錄 1 筆、狀態 PASS",
@@ -48,14 +88,44 @@
    "detail": ""
   },
   {
-   "id": "LEARN-A11Y-03 結果頁 axe 0 違規",
+   "id": "LEARN-16 星等由伺服器重播計算並寫入，自評 4 分一併保存（RQ-067）",
+   "result": "PASS",
+   "detail": "{\"stars\":3,\"star_rule\":\"D2-draft-1\",\"confidence\":4,\"helped\":false}"
+  },
+  {
+   "id": "LEARN-17 任務報告含覆盤步驟（RQ-065）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-A11Y-03 任務報告 axe 0 違規",
+   "result": "PASS",
+   "detail": "0 違規"
+  },
+  {
+   "id": "LEARN-18 探索地圖標示已完成學習站（UI01 真實站狀態）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-A11Y-05 探索地圖 axe 0 違規",
+   "result": "PASS",
+   "detail": "0 違規"
+  },
+  {
+   "id": "LEARN-19 我的成長顯示 K04 四軸與自評校準（分子分母）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "LEARN-A11Y-06 我的成長 axe 0 違規",
    "result": "PASS",
    "detail": "0 違規"
   },
   {
    "id": "LEARN-08 匯出檔含學習紀錄與免責聲明、不含 email",
    "result": "PASS",
-   "detail": "1082 位元組"
+   "detail": "1213 位元組"
   },
   {
    "id": "LEARN-09 刪除後人員與嘗試清空",

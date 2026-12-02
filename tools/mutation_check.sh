@@ -37,5 +37,9 @@ mutate "M11 審查人可兼作者" gas/LearnerCore.gs "if (names[keys[i]] && nam
 mutate "M12 邀請碼可重複使用" gas/Learner.gs "if (String(o.status) !== '未使用') return false;" "" "tests/r1_learner.test.js"
 mutate "M13 閒置不逾時" gas/LearnerCore.gs "if (!(last + idle > nowMs)) return 'ERR_SESSION_IDLE';" "" "tests/r1_learner.test.js"
 mutate "M14 計分信任呼叫端狀態" engine/core.js "var finalState = rp.state;" "var finalState = given;" "engine/test/r01_counterexamples.test.js"
+mutate "M15 保留區病例混入練習清單" gas/Learner.gs "if (reservedPart) { out.reserved[key] = { c: JSON.parse(o['內容JSON']), row: o }; return; }" "" "tests/r2_r3.test.js"
+mutate "M16 教師劇場不檢查角色" gas/R2.gs "return /^(教師|管理者)\$/.test(String(who.person['角色'])) ? null :" "return null ||" "tests/r2_r3.test.js"
 fi
+mutate "M17 群體卡不抑制小樣本" gas/MetricsCore.gs "if (c.status === 'VALID' && c.distinct_n < th)" "if (false)" "tests/metrics_core.test.js"
+mutate "M18 星等不看伺服器結果" engine/game.js "var pass = !!score && score.result === 'PASS';" "var pass = true;" "engine/test/game.test.js"
 exit $fail

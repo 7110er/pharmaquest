@@ -1,5 +1,5 @@
 {
- "run_at": "2026-12-02T05:18:05.667Z",
+ "run_at": "2026-12-02T16:46:40.020Z",
  "base": "http://127.0.0.1:8765/",
  "results": [
   {
@@ -51,6 +51,31 @@
    "id": "S2-UI-07 未審站不可玩：任何畫面都沒有開始關卡的入口",
    "result": "PASS",
    "detail": "0"
+  },
+  {
+   "id": "UI-R01B-01 學習站詳細頁可直達（RQ-025）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "UI-R01B-02 搜尋結果精確定位到該里程碑（RQ-027）",
+   "result": "PASS",
+   "detail": "ms-14"
+  },
+  {
+   "id": "UI-R01B-03 未知路由顯示找不到頁面而非地圖（RQ-028）",
+   "result": "PASS",
+   "detail": "找不到這個頁面"
+  },
+  {
+   "id": "UI-R01B-04 非法篩選值被忽略並告知，不顯示 0 列（RQ-028）",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "id": "UI-R01B-05 手機能力航線改為能力卡且 55 站皆可點（RQ-024）",
+   "result": "PASS",
+   "detail": ""
   },
   {
    "id": "S2-UI-08 突變：目錄刪一站後 consumer 計數改變（檢查有效，非假綠）",
@@ -130,17 +155,17 @@
   {
    "id": "S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）",
    "result": "PASS",
-   "detail": "1224 ms"
+   "detail": "1400 ms"
   },
   {
    "id": "S8-PERF-02 實驗室 CLS ≤ 0.1",
    "result": "PASS",
-   "detail": "0"
+   "detail": "0.006"
   },
   {
    "id": "S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）",
    "result": "PASS",
-   "detail": "71.6 KiB"
+   "detail": "84.0 KiB"
   }
  ],
  "not_tested": [

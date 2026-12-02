@@ -1,5 +1,5 @@
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: a9acb5f4ba151b13007080bb3a5e9027b52bb264bde5fd94a296a8f75f9b5a7b
+// schema sha256: 652f24b578f0c9642dde8a7681bc6e1d7e96ded57fd9aedb84280585e24178b2
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -630,6 +630,26 @@ var PQ_SCHEMA = {
         "key": "single_signer_ack",
         "value": "",
         "note": "單人兼任裁決紀錄（例：Sean 2026-12-02 裁決以單人兼任上線，知悉獨立性風險）"
+      },
+      {
+        "key": "unseen_enabled",
+        "value": "TRUE",
+        "note": "未見挑戰（保留區病例）開關；保留區需另經審查發布（RQ-044）"
+      },
+      {
+        "key": "share_enabled",
+        "value": "FALSE",
+        "note": "分享練習結果開關；告知書載明分享用途並經個資窗口核定後才可改 TRUE"
+      },
+      {
+        "key": "teacher_board_enabled",
+        "value": "FALSE",
+        "note": "教師／機構匿名彙總看板開關；告知書載明彙總用途並經核定後才可改 TRUE（D3）"
+      },
+      {
+        "key": "star_rule_version",
+        "value": "D2-draft-1",
+        "note": "星等規則版本；Sean 裁決 D2 後更新"
       }
     ]
   },

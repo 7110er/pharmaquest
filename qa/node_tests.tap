@@ -2,579 +2,677 @@ TAP version 13
 # Subtest: GAME-01 星等：3 星需完成、無錯誤選擇、全部查核
 ok 1 - GAME-01 星等：3 星需完成、無錯誤選擇、全部查核
   ---
-  duration_ms: 3.460129
+  duration_ms: 3.008875
   type: 'test'
   ...
 # Subtest: GAME-02 重大錯誤一律 0 星；求助不扣星（RQ-074）
 ok 2 - GAME-02 重大錯誤一律 0 星；求助不扣星（RQ-074）
   ---
-  duration_ms: 0.51965
+  duration_ms: 0.492611
   type: 'test'
   ...
 # Subtest: GAME-03 星等只看伺服器重播結果，不接受呼叫端宣稱的 PASS
 ok 3 - GAME-03 星等只看伺服器重播結果，不接受呼叫端宣稱的 PASS
   ---
-  duration_ms: 0.151306
+  duration_ms: 0.123904
   type: 'test'
   ...
 # Subtest: GAME-04 覆盤：標出第一個錯誤步驟並列出當下可改做的選項（RQ-065）
 ok 4 - GAME-04 覆盤：標出第一個錯誤步驟並列出當下可改做的選項（RQ-065）
   ---
-  duration_ms: 0.990543
+  duration_ms: 0.721608
   type: 'test'
   ...
 # Subtest: GAME-05 間隔複習：未通過隔 1 天；連續通過 1/2/3/4 次隔 3/7/14/30 天（RQ-066）
 ok 5 - GAME-05 間隔複習：未通過隔 1 天；連續通過 1/2/3/4 次隔 3/7/14/30 天（RQ-066）
   ---
-  duration_ms: 0.578343
+  duration_ms: 0.409891
   type: 'test'
   ...
 # Subtest: GAME-06 今日值班：到期複習優先，其次新任務，再其次可提升星等；最多 3 件
 ok 6 - GAME-06 今日值班：到期複習優先，其次新任務，再其次可提升星等；最多 3 件
   ---
-  duration_ms: 0.339191
+  duration_ms: 0.246081
   type: 'test'
   ...
 # Subtest: GAME-07 個人卡：分子分母、未成熟與未開放狀態；0 不等於缺資料
 ok 7 - GAME-07 個人卡：分子分母、未成熟與未開放狀態；0 不等於缺資料
   ---
-  duration_ms: 0.711147
+  duration_ms: 0.547855
   type: 'test'
   ...
 # Subtest: GAME-08 自評校準只計 1–5 分；過度自信與低估分列（RQ-067）
 ok 8 - GAME-08 自評校準只計 1–5 分；過度自信與低估分列（RQ-067）
   ---
-  duration_ms: 0.32906
+  duration_ms: 0.159726
   type: 'test'
   ...
 # Subtest: GAME-09 三份遊戲層程式逐位元一致（瀏覽器、Apps Script、原始檔）
 ok 9 - GAME-09 三份遊戲層程式逐位元一致（瀏覽器、Apps Script、原始檔）
   ---
-  duration_ms: 3.436402
+  duration_ms: 2.818951
   type: 'test'
   ...
 # Subtest: R01-01 沒有任何必要規準不得判 PASS（RQ-011）
 ok 10 - R01-01 沒有任何必要規準不得判 PASS（RQ-011）
   ---
-  duration_ms: 0.819097
+  duration_ms: 0.730247
   type: 'test'
   ...
 # Subtest: R01-02 規準缺 when 即拒絕（RQ-013）
 ok 11 - R01-02 規準缺 when 即拒絕（RQ-013）
   ---
-  duration_ms: 0.265958
+  duration_ms: 0.292875
   type: 'test'
   ...
 # Subtest: R01-03 all/any 短路不得藏住無效子條件（RQ-013）
 ok 12 - R01-03 all/any 短路不得藏住無效子條件（RQ-013）
   ---
-  duration_ms: 0.173139
+  duration_ms: 0.184095
   type: 'test'
   ...
 # Subtest: R01-04 安全規準不得用可被覆寫的 flag；改用 ever 後，覆寫也無法洗掉重大錯誤（RQ-012）
 ok 13 - R01-04 安全規準不得用可被覆寫的 flag；改用 ever 後，覆寫也無法洗掉重大錯誤（RQ-012）
   ---
-  duration_ms: 1.586474
+  duration_ms: 1.481361
   type: 'test'
   ...
 # Subtest: R01-05 動作代碼須全病例唯一（RQ-015）
 ok 14 - R01-05 動作代碼須全病例唯一（RQ-015）
   ---
-  duration_ms: 0.438029
+  duration_ms: 0.365019
   type: 'test'
   ...
 # Subtest: R01-06 重播的動作序列必須是字串陣列
 ok 15 - R01-06 重播的動作序列必須是字串陣列
   ---
-  duration_ms: 0.104001
+  duration_ms: 0.129323
   type: 'test'
   ...
 # Subtest: R01-07 validateRules 對非陣列回傳錯誤而不拋例外
 ok 16 - R01-07 validateRules 對非陣列回傳錯誤而不拋例外
   ---
-  duration_ms: 0.243223
+  duration_ms: 0.150604
   type: 'test'
   ...
 # Subtest: R01-08 計分不信任呼叫端狀態：偽造的終點狀態以重播結果為準
 ok 17 - R01-08 計分不信任呼叫端狀態：偽造的終點狀態以重播結果為準
   ---
-  duration_ms: 0.576628
+  duration_ms: 0.533043
   type: 'test'
   ...
 # Subtest: R01-09 畸形病例以受控錯誤回報，不拋例外（RQ-014）
 ok 18 - R01-09 畸形病例以受控錯誤回報，不拋例外（RQ-014）
   ---
-  duration_ms: 0.290717
+  duration_ms: 0.214218
   type: 'test'
   ...
 # Subtest: R01-10 requires 指向不存在的動作即拒絕
 ok 19 - R01-10 requires 指向不存在的動作即拒絕
   ---
-  duration_ms: 0.3739
+  duration_ms: 0.366034
   type: 'test'
   ...
 # Subtest: R01-11 rulesFromCase：必要項為「其一即可」、重大錯誤為選了即觸發
 ok 20 - R01-11 rulesFromCase：必要項為「其一即可」、重大錯誤為選了即觸發
   ---
-  duration_ms: 0.532205
+  duration_ms: 0.405061
   type: 'test'
   ...
 # Subtest: S5-01 合法病例：可達狀態圖無錯誤、所有節點可達、至少一個終點
 ok 21 - S5-01 合法病例：可達狀態圖無錯誤、所有節點可達、至少一個終點
   ---
-  duration_ms: 4.07741
+  duration_ms: 4.73397
   type: 'test'
   ...
 # Subtest: S5-02 未知 action 被拒絕且不前進
 ok 22 - S5-02 未知 action 被拒絕且不前進
   ---
-  duration_ms: 0.272758
+  duration_ms: 0.319761
   type: 'test'
   ...
 # Subtest: S5-03 非法順序（requires 未滿足）明示錯誤，不默默回上一節點
 ok 23 - S5-03 非法順序（requires 未滿足）明示錯誤，不默默回上一節點
   ---
-  duration_ms: 0.292574
+  duration_ms: 1.336261
   type: 'test'
   ...
 # Subtest: S5-04 守衛為假的 action 被拒絕
 ok 24 - S5-04 守衛為假的 action 被拒絕
   ---
-  duration_ms: 0.320352
+  duration_ms: 0.392516
   type: 'test'
   ...
 # Subtest: S5-05 死路：非終點狀態沒有任何可行動作 → DEAD_END，禁止發布
 ok 25 - S5-05 死路：非終點狀態沒有任何可行動作 → DEAD_END，禁止發布
   ---
-  duration_ms: 0.949539
+  duration_ms: 1.078096
   type: 'test'
   ...
 # Subtest: S5-06 守衛衝突：兩個分支同時成立且無明確優先序 → BRANCH_CONFLICT
 ok 26 - S5-06 守衛衝突：兩個分支同時成立且無明確優先序 → BRANCH_CONFLICT
   ---
-  duration_ms: 0.604271
+  duration_ms: 0.721076
   type: 'test'
   ...
 # Subtest: S5-07 明確 priority 可解除衝突且結果可重現
 ok 27 - S5-07 明確 priority 可解除衝突且結果可重現
   ---
-  duration_ms: 1.405152
+  duration_ms: 1.645963
   type: 'test'
   ...
 # Subtest: S5-08 無限循環（無出口迴圈）→ TRAP_STATE；有界迴圈以 VISIT_LIMIT 截止
 ok 28 - S5-08 無限循環（無出口迴圈）→ TRAP_STATE；有界迴圈以 VISIT_LIMIT 截止
   ---
-  duration_ms: 7.201936
+  duration_ms: 3.110092
   type: 'test'
   ...
 # Subtest: S5-09 步數上限：超過 max_steps 明示 STEP_LIMIT
 ok 29 - S5-09 步數上限：超過 max_steps 明示 STEP_LIMIT
   ---
-  duration_ms: 0.494723
+  duration_ms: 0.418012
   type: 'test'
   ...
 # Subtest: S5-10 不可達節點與未知目標節點被偵測
 ok 30 - S5-10 不可達節點與未知目標節點被偵測
   ---
-  duration_ms: 2.000298
+  duration_ms: 1.811046
   type: 'test'
   ...
 # Subtest: S5-11 沒有任何可達終點 → NO_TERMINAL_REACHABLE
 ok 31 - S5-11 沒有任何可達終點 → NO_TERMINAL_REACHABLE
   ---
-  duration_ms: 0.489151
+  duration_ms: 0.347558
   type: 'test'
   ...
 # Subtest: S5-12 重複節點或動作代號 → DUPLICATE_ID
 ok 32 - S5-12 重複節點或動作代號 → DUPLICATE_ID
   ---
-  duration_ms: 0.26055
+  duration_ms: 0.220036
   type: 'test'
   ...
 # Subtest: S5-13 版本重播：紀錄的 case_version 與現行版本不同 → VERSION_MISMATCH
 ok 33 - S5-13 版本重播：紀錄的 case_version 與現行版本不同 → VERSION_MISMATCH
   ---
-  duration_ms: 0.143009
+  duration_ms: 0.123746
   type: 'test'
   ...
 # Subtest: S5-14 斷線恢復：以動作序列重播並比對狀態雜湊；竄改狀態被拒
 ok 34 - S5-14 斷線恢復：以動作序列重播並比對狀態雜湊；竄改狀態被拒
   ---
-  duration_ms: 0.504296
+  duration_ms: 0.387828
   type: 'test'
   ...
 # Subtest: S5-15 終點後再送動作被拒（TERMINAL_STATE）
 ok 35 - S5-15 終點後再送動作被拒（TERMINAL_STATE）
   ---
-  duration_ms: 0.205941
+  duration_ms: 0.137969
   type: 'test'
   ...
 # Subtest: S5-16 安全暫緩也是合法終點（資料不足 → HOLD → END_HELD）
 ok 36 - S5-16 安全暫緩也是合法終點（資料不足 → HOLD → END_HELD）
   ---
-  duration_ms: 0.697755
+  duration_ms: 0.841272
   type: 'test'
   ...
 # Subtest: S5-17 重大錯誤不可被其他項目抵銷（簽核 3-3）
 ok 37 - S5-17 重大錯誤不可被其他項目抵銷（簽核 3-3）
   ---
-  duration_ms: 1.132005
+  duration_ms: 0.919548
   type: 'test'
   ...
 # Subtest: S5-18 未完成不算通過；必要項缺漏為 FAIL_REQUIRED
 ok 38 - S5-18 未完成不算通過；必要項缺漏為 FAIL_REQUIRED
   ---
-  duration_ms: 0.44404
+  duration_ms: 0.385953
   type: 'test'
   ...
 # Subtest: S5-19 規準結構錯誤（重複 rule_id@version、未知 kind、未知守衛）拒絕判分
 ok 39 - S5-19 規準結構錯誤（重複 rule_id@version、未知 kind、未知守衛）拒絕判分
   ---
-  duration_ms: 0.386697
+  duration_ms: 0.278587
   type: 'test'
   ...
 # Subtest: S5-20 判分結果綁定病例版本：狀態版本不符拒絕判分
 ok 40 - S5-20 判分結果綁定病例版本：狀態版本不符拒絕判分
   ---
-  duration_ms: 0.241956
+  duration_ms: 0.214236
   type: 'test'
   ...
 # Subtest: S5-21 未知守衛語法在靜態驗證被抓出
 ok 41 - S5-21 未知守衛語法在靜態驗證被抓出
   ---
-  duration_ms: 0.21351
+  duration_ms: 0.185911
   type: 'test'
   ...
 # Subtest: S5-22 主規格 §7.2 最小資料契約示例可被引擎讀取（initial_state.stage）
 ok 42 - S5-22 主規格 §7.2 最小資料契約示例可被引擎讀取（initial_state.stage）
   ---
-  duration_ms: 0.311444
+  duration_ms: 0.1685
   type: 'test'
   ...
 # Subtest: S5-NA 教師重播（teacher replay）屬 R2，本批不適用
 ok 43 - S5-NA 教師重播（teacher replay）屬 R2，本批不適用 # SKIP NA：R2 啟用 S6 時實作
   ---
-  duration_ms: 0.072786
+  duration_ms: 0.045749
   type: 'test'
   ...
+# doPost Error: 不應讀試算表
+#     at Object.getActive (/home/claude/pharmaquest/tests/auth_gas.test.js:123:48)
+#     at pqSettings_ (evalmachine.<anonymous>:100:27)
+#     at Object.doPost (evalmachine.<anonymous>:67:27)
+#     at call (/home/claude/pharmaquest/tests/auth_gas.test.js:126:41)
+#     at TestContext.<anonymous> (/home/claude/pharmaquest/tests/auth_gas.test.js:134:16)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+#     at Test.postRun (node:internal/test_runner/test:1173:19)
+#     at Test.run (node:internal/test_runner/test:1101:12)
 # Subtest: AUTH-01 正確 claims 通過
 ok 44 - AUTH-01 正確 claims 通過
   ---
-  duration_ms: 0.871839
+  duration_ms: 0.897105
   type: 'test'
   ...
 # Subtest: AUTH-02 aud 不符拒絕
 ok 45 - AUTH-02 aud 不符拒絕
   ---
-  duration_ms: 0.662965
+  duration_ms: 0.616803
   type: 'test'
   ...
 # Subtest: AUTH-03 azp 不符拒絕
 ok 46 - AUTH-03 azp 不符拒絕
   ---
-  duration_ms: 0.147253
+  duration_ms: 0.150053
   type: 'test'
   ...
 # Subtest: AUTH-04 iss 非 Google 拒絕
 ok 47 - AUTH-04 iss 非 Google 拒絕
   ---
-  duration_ms: 0.13344
+  duration_ms: 0.116547
   type: 'test'
   ...
 # Subtest: AUTH-05 已過期（超過容許時鐘偏移）拒絕
 ok 48 - AUTH-05 已過期（超過容許時鐘偏移）拒絕
   ---
-  duration_ms: 0.092931
+  duration_ms: 0.098281
   type: 'test'
   ...
 # Subtest: AUTH-06 iat 在未來（超過偏移）拒絕
 ok 49 - AUTH-06 iat 在未來（超過偏移）拒絕
   ---
-  duration_ms: 0.109852
+  duration_ms: 0.111534
   type: 'test'
   ...
 # Subtest: AUTH-07 nonce 不符或缺漏拒絕
 ok 50 - AUTH-07 nonce 不符或缺漏拒絕
   ---
-  duration_ms: 0.169041
+  duration_ms: 0.118809
   type: 'test'
   ...
 # Subtest: AUTH-08 state 單次使用：未知、已用、過期、類型錯誤皆拒絕
 ok 51 - AUTH-08 state 單次使用：未知、已用、過期、類型錯誤皆拒絕
   ---
-  duration_ms: 0.120587
+  duration_ms: 0.116139
   type: 'test'
   ...
 # Subtest: AUTH-09 輸入格式白名單：state／nonce 長度、授權碼字元、PKCE verifier
 ok 52 - AUTH-09 輸入格式白名單：state／nonce 長度、授權碼字元、PKCE verifier
   ---
-  duration_ms: 0.383959
+  duration_ms: 0.445953
   type: 'test'
   ...
 # Subtest: AUTH-10 ID token payload 解碼（base64url 無 padding）
 ok 53 - AUTH-10 ID token payload 解碼（base64url 無 padding）
   ---
-  duration_ms: 0.366423
+  duration_ms: 0.319511
   type: 'test'
   ...
 # Subtest: GAS-01 全部 .gs 檔可在同一個 V8 環境載入（無語法錯誤、無重複全域函式名）
 ok 54 - GAS-01 全部 .gs 檔可在同一個 V8 環境載入（無語法錯誤、無重複全域函式名）
   ---
-  duration_ms: 6.267383
+  duration_ms: 6.835566
   type: 'test'
   ...
 # Subtest: GAS-02 共用核心三份逐位元相同（engine／docs／gas）
 ok 55 - GAS-02 共用核心三份逐位元相同（engine／docs／gas）
   ---
-  duration_ms: 0.456495
+  duration_ms: 0.446254
   type: 'test'
   ...
 # Subtest: GAS-03 同一輸入在瀏覽器版與 Apps Script 版核心得到相同結果
 ok 56 - GAS-03 同一輸入在瀏覽器版與 Apps Script 版核心得到相同結果
   ---
-  duration_ms: 5.726885
+  duration_ms: 5.92606
   type: 'test'
   ...
 # Subtest: GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本不符、尚未開放的 R1 動作
-ok 57 - GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本不符、尚未開放的 R1 動作
+not ok 57 - GAS-04 doPost 拒絕：空白、過大、非 JSON、未知動作、版本不符、尚未開放的 R1 動作
   ---
-  duration_ms: 1.419871
+  duration_ms: 2.612477
   type: 'test'
+  location: '/home/claude/pharmaquest/tests/auth_gas.test.js:120:1'
+  failureType: 'testCodeFailure'
+  error: 'pqSvcCount_ is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    Object.doPost (evalmachine.<anonymous>:74:5)
+    call (/home/claude/pharmaquest/tests/auth_gas.test.js:126:41)
+    TestContext.<anonymous> (/home/claude/pharmaquest/tests/auth_gas.test.js:134:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
   ...
 # Subtest: GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen
 ok 58 - GAS-05 單檔後端＝gas/*.gs 依序合併，且單獨載入即具備 doGet／doPost／onOpen
   ---
-  duration_ms: 3.900818
+  duration_ms: 4.729662
+  type: 'test'
+  ...
+# Subtest: MET-01 少於門檻即抑制；同組只抑制一格時做互補抑制（RQ-055）
+ok 59 - MET-01 少於門檻即抑制；同組只抑制一格時做互補抑制（RQ-055）
+  ---
+  duration_ms: 2.327642
+  type: 'test'
+  ...
+# Subtest: MET-02 達門檻才顯示；0 是有效值不是缺資料；無分母為 NO_DATA
+ok 60 - MET-02 達門檻才顯示；0 是有效值不是缺資料；無分母為 NO_DATA
+  ---
+  duration_ms: 0.30801
+  type: 'test'
+  ...
+# Subtest: MET-03 K05 未滿 14 日為未成熟；K06 首次登入未滿 7 日不計
+ok 61 - MET-03 K05 未滿 14 日為未成熟；K06 首次登入未滿 7 日不計
+  ---
+  duration_ms: 0.276107
+  type: 'test'
+  ...
+# Subtest: MET-04 每張卡帶版本、期間、更新時間；輸出不含 person_id
+ok 62 - MET-04 每張卡帶版本、期間、更新時間；輸出不含 person_id
+  ---
+  duration_ms: 1.195497
+  type: 'test'
+  ...
+# Subtest: MET-05 K11 逾複審日之已發布病例；K12 系統錯誤率與延遲分布只計到達後端的呼叫
+ok 63 - MET-05 K11 逾複審日之已發布病例；K12 系統錯誤率與延遲分布只計到達後端的呼叫
+  ---
+  duration_ms: 0.449804
   type: 'test'
   ...
 # Subtest: R1-01 預設關閉：publicInfo 顯示未開放，登入與 challenge 一律拒絕，不寫入任何列
-ok 59 - R1-01 預設關閉：publicInfo 顯示未開放，登入與 challenge 一律拒絕，不寫入任何列
+ok 64 - R1-01 預設關閉：publicInfo 顯示未開放，登入與 challenge 一律拒絕，不寫入任何列
   ---
-  duration_ms: 17.388525
+  duration_ms: 21.48717
   type: 'test'
   ...
 # Subtest: R1-02 病例核准：同一人兼兩角色、審查人＝作者、審查人＝平台負責人一律拒絕
-ok 60 - R1-02 病例核准：同一人兼兩角色、審查人＝作者、審查人＝平台負責人一律拒絕
+ok 65 - R1-02 病例核准：同一人兼兩角色、審查人＝作者、審查人＝平台負責人一律拒絕
   ---
-  duration_ms: 5.723897
+  duration_ms: 8.974981
   type: 'test'
   ...
 # Subtest: R1-03 核准後內容被改動即不提供（版本指紋），且不納入發布
-ok 61 - R1-03 核准後內容被改動即不提供（版本指紋），且不納入發布
+ok 66 - R1-03 核准後內容被改動即不提供（版本指紋），且不納入發布
   ---
-  duration_ms: 3.92407
+  duration_ms: 3.770266
   type: 'test'
   ...
 # Subtest: R1-04 全部條件成立才開放；任一條件撤回即關閉
-ok 62 - R1-04 全部條件成立才開放；任一條件撤回即關閉
+ok 67 - R1-04 全部條件成立才開放；任一條件撤回即關閉
   ---
-  duration_ms: 11.452825
+  duration_ms: 14.531979
   type: 'test'
   ...
 # Subtest: R1-05 未同意或無有效邀請碼：拒絕且不建立人員列；錯碼 5 次即限流
-ok 63 - R1-05 未同意或無有效邀請碼：拒絕且不建立人員列；錯碼 5 次即限流
+ok 68 - R1-05 未同意或無有效邀請碼：拒絕且不建立人員列；錯碼 5 次即限流
   ---
-  duration_ms: 13.167532
+  duration_ms: 15.838846
   type: 'test'
   ...
 # Subtest: R1-06 有效邀請碼一次性兌換；email 不寫入任何分頁；同碼他人不能再用；老使用者免碼
-ok 64 - R1-06 有效邀請碼一次性兌換；email 不寫入任何分頁；同碼他人不能再用；老使用者免碼
+ok 69 - R1-06 有效邀請碼一次性兌換；email 不寫入任何分頁；同碼他人不能再用；老使用者免碼
   ---
-  duration_ms: 8.201387
+  duration_ms: 9.471875
   type: 'test'
   ...
 # Subtest: R1-07 練習：病例不含內部欄位；伺服器重播計分；偽造動作拒絕；重送不重複；每日上限
-ok 65 - R1-07 練習：病例不含內部欄位；伺服器重播計分；偽造動作拒絕；重送不重複；每日上限
+ok 70 - R1-07 練習：病例不含內部欄位；伺服器重播計分；偽造動作拒絕；重送不重複；每日上限
   ---
-  duration_ms: 10.11231
+  duration_ms: 13.493198
   type: 'test'
   ...
 # Subtest: R1-08 工作階段：閒置逾時、auth_epoch 遞增、登出、撤銷邀請碼即停用
-ok 66 - R1-08 工作階段：閒置逾時、auth_epoch 遞增、登出、撤銷邀請碼即停用
+ok 71 - R1-08 工作階段：閒置逾時、auth_epoch 遞增、登出、撤銷邀請碼即停用
   ---
-  duration_ms: 11.380997
+  duration_ms: 12.453137
   type: 'test'
   ...
 # Subtest: R1-09 匯出不含 email；刪除後人員、嘗試、工作階段皆清空，稽核不留 person_id
-ok 67 - R1-09 匯出不含 email；刪除後人員、嘗試、工作階段皆清空，稽核不留 person_id
+ok 72 - R1-09 匯出不含 email；刪除後人員、嘗試、工作階段皆清空，稽核不留 person_id
   ---
-  duration_ms: 21.137416
+  duration_ms: 7.84883
   type: 'test'
   ...
 # Subtest: R1-10 保存期限：最後使用超過 365 日的使用者與 30 日前的登入紀錄被清除
-ok 68 - R1-10 保存期限：最後使用超過 365 日的使用者與 30 日前的登入紀錄被清除
+ok 73 - R1-10 保存期限：最後使用超過 365 日的使用者與 30 日前的登入紀錄被清除
   ---
-  duration_ms: 5.730791
+  duration_ms: 7.107563
   type: 'test'
   ...
 # Subtest: R1-11 型態混淆與舊 iat（RQ-004、RQ-006）
-ok 69 - R1-11 型態混淆與舊 iat（RQ-004、RQ-006）
+ok 74 - R1-11 型態混淆與舊 iat（RQ-004、RQ-006）
   ---
-  duration_ms: 0.791088
+  duration_ms: 0.902511
   type: 'test'
   ...
 # Subtest: R1-12 邀請碼產生與正規化
-ok 70 - R1-12 邀請碼產生與正規化
+ok 75 - R1-12 邀請碼產生與正規化
   ---
-  duration_ms: 0.602653
+  duration_ms: 0.708464
   type: 'test'
   ...
 # Subtest: R1-13 單人兼任模式：需同時開啟並填裁決紀錄才放寬人員互斥；病例標示 SINGLE 並寫稽核
-ok 71 - R1-13 單人兼任模式：需同時開啟並填裁決紀錄才放寬人員互斥；病例標示 SINGLE 並寫稽核
+ok 76 - R1-13 單人兼任模式：需同時開啟並填裁決紀錄才放寬人員互斥；病例標示 SINGLE 並寫稽核
   ---
-  duration_ms: 9.946222
+  duration_ms: 11.707647
+  type: 'test'
+  ...
+# Subtest: R2-01 保留區病例不出現在練習清單；完成練習前不開放未見挑戰；完成後只能挑戰一次（RQ-044）
+ok 77 - R2-01 保留區病例不出現在練習清單；完成練習前不開放未見挑戰；完成後只能挑戰一次（RQ-044）
+  ---
+  duration_ms: 41.52434
+  type: 'test'
+  ...
+# Subtest: R2-02 星等由伺服器重播計算，前端送的星等或結果一律不採信
+ok 78 - R2-02 星等由伺服器重播計算，前端送的星等或結果一律不採信
+  ---
+  duration_ms: 11.242271
+  type: 'test'
+  ...
+# Subtest: R2-03 教師劇場：學員帳號拒絕；「教師｜」邀請碼建立教師；只提供三人評定且發布之案例；判定集合內／高於／危險高估
+ok 79 - R2-03 教師劇場：學員帳號拒絕；「教師｜」邀請碼建立教師；只提供三人評定且發布之案例；判定集合內／高於／危險高估
+  ---
+  duration_ms: 14.712696
+  type: 'test'
+  ...
+# Subtest: R2-04 任務卡：只能為自己的練習建立、不得重複；回報只收三種選項；刪除我的資料一併刪除
+ok 80 - R2-04 任務卡：只能為自己的練習建立、不得重複；回報只收三種選項；刪除我的資料一併刪除
+  ---
+  duration_ms: 15.112675
+  type: 'test'
+  ...
+# Subtest: R2-05 分享預設關閉；開啟後受領者只看到標題、結果、星等與行動標籤，且只限第一位開啟者
+ok 81 - R2-05 分享預設關閉；開啟後受領者只看到標題、結果、星等與行動標籤，且只限第一位開啟者
+  ---
+  duration_ms: 15.607696
+  type: 'test'
+  ...
+# Subtest: R3-01 看板權限：學員不可看；教師需設定開啟；營運看板只限管理者；少於 10 人全數隱藏
+ok 82 - R3-01 看板權限：學員不可看；教師需設定開啟；營運看板只限管理者；少於 10 人全數隱藏
+  ---
+  duration_ms: 15.569412
+  type: 'test'
+  ...
+# Subtest: R3-02 既有學員以「教師｜」邀請碼再登入即升級；誤填舊邀請碼照常登入
+ok 83 - R3-02 既有學員以「教師｜」邀請碼再登入即升級；誤填舊邀請碼照常登入
+  ---
+  duration_ms: 11.285023
   type: 'test'
   ...
 # Subtest: S1-01 實際控制台資料通過全部完整性檢查；數量 15／143／8／34／55／55
-ok 72 - S1-01 實際控制台資料通過全部完整性檢查；數量 15／143／8／34／55／55
+ok 84 - S1-01 實際控制台資料通過全部完整性檢查；數量 15／143／8／34／55／55
   ---
-  duration_ms: 4.846957
+  duration_ms: 6.173159
   type: 'test'
   ...
 # Subtest: S1-02 里程碑編號重複 → 拒發布
-ok 73 - S1-02 里程碑編號重複 → 拒發布
+ok 85 - S1-02 里程碑編號重複 → 拒發布
   ---
-  duration_ms: 1.572899
+  duration_ms: 2.303394
   type: 'test'
   ...
 # Subtest: S1-03 里程碑能力代碼錯誤 → 拒發布
-ok 74 - S1-03 里程碑能力代碼錯誤 → 拒發布
+ok 86 - S1-03 里程碑能力代碼錯誤 → 拒發布
   ---
-  duration_ms: 1.151247
+  duration_ms: 2.336233
   type: 'test'
   ...
 # Subtest: S1-04 同數量錯配：兩筆 Level 互換使總數不變但分布改變 → 拒發布；Level 非 1–5 → 拒發布
-ok 75 - S1-04 同數量錯配：兩筆 Level 互換使總數不變但分布改變 → 拒發布；Level 非 1–5 → 拒發布
+ok 87 - S1-04 同數量錯配：兩筆 Level 互換使總數不變但分布改變 → 拒發布；Level 非 1–5 → 拒發布
   ---
-  duration_ms: 3.244511
+  duration_ms: 2.75975
   type: 'test'
   ...
 # Subtest: S1-05 站點錯站：站號與 EPA／能力不符、或站點不在官方對應 → 拒發布
-ok 76 - S1-05 站點錯站：站號與 EPA／能力不符、或站點不在官方對應 → 拒發布
+ok 88 - S1-05 站點錯站：站號與 EPA／能力不符、或站點不在官方對應 → 拒發布
   ---
-  duration_ms: 2.086091
+  duration_ms: 2.89661
   type: 'test'
   ...
 # Subtest: S1-06 擴充不混入官方：多加一個非官方站 → 拒發布
-ok 77 - S1-06 擴充不混入官方：多加一個非官方站 → 拒發布
+ok 89 - S1-06 擴充不混入官方：多加一個非官方站 → 拒發布
   ---
-  duration_ms: 1.972709
+  duration_ms: 2.490226
   type: 'test'
   ...
 # Subtest: S1-07 DTO 洩漏：實際目錄不含任何禁止欄位文字；注入原文後必被偵測
-ok 78 - S1-07 DTO 洩漏：實際目錄不含任何禁止欄位文字；注入原文後必被偵測
+ok 90 - S1-07 DTO 洩漏：實際目錄不含任何禁止欄位文字；注入原文後必被偵測
   ---
-  duration_ms: 9.637509
+  duration_ms: 7.463397
   type: 'test'
   ...
 # Subtest: S1-08 DTO 欄位白名單：每個物件只含允許的鍵
-ok 79 - S1-08 DTO 欄位白名單：每個物件只含允許的鍵
+ok 91 - S1-08 DTO 欄位白名單：每個物件只含允許的鍵
   ---
-  duration_ms: 0.554433
+  duration_ms: 0.466228
   type: 'test'
   ...
 # Subtest: S1-09 來源 PDF 雜湊不符 → 拒發布
-ok 80 - S1-09 來源 PDF 雜湊不符 → 拒發布
+ok 92 - S1-09 來源 PDF 雜湊不符 → 拒發布
   ---
-  duration_ms: 1.138729
+  duration_ms: 1.199655
   type: 'test'
   ...
 # Subtest: S1-10 公版為候選草案：目錄明示「草案」且附官方連結
-ok 81 - S1-10 公版為候選草案：目錄明示「草案」且附官方連結
+ok 93 - S1-10 公版為候選草案：目錄明示「草案」且附官方連結
   ---
-  duration_ms: 0.643614
+  duration_ms: 0.692392
   type: 'test'
   ...
 # Subtest: S1-15 來源狀態文字（簽核 B3 第一步）：EPA 標明正式公告且尚未比對，里程碑標明草案並連到該則公告
-ok 82 - S1-15 來源狀態文字（簽核 B3 第一步）：EPA 標明正式公告且尚未比對，里程碑標明草案並連到該則公告
+ok 94 - S1-15 來源狀態文字（簽核 B3 第一步）：EPA 標明正式公告且尚未比對，里程碑標明草案並連到該則公告
   ---
-  duration_ms: 0.383223
+  duration_ms: 0.457777
   type: 'test'
   ...
 # Subtest: A2 H1 測試頁不在公開網站
-ok 83 - A2 H1 測試頁不在公開網站
+ok 95 - A2 H1 測試頁不在公開網站
   ---
-  duration_ms: 0.0819
+  duration_ms: 0.131269
   type: 'test'
   ...
 # Subtest: S1-11 名稱逐字比對公版 PDF：8 個 EPA 名稱、15 個次核心能力名稱皆出現在公版文字
-ok 84 - S1-11 名稱逐字比對公版 PDF：8 個 EPA 名稱、15 個次核心能力名稱皆出現在公版文字
+ok 96 - S1-11 名稱逐字比對公版 PDF：8 個 EPA 名稱、15 個次核心能力名稱皆出現在公版文字
   ---
-  duration_ms: 1.624903
+  duration_ms: 2.882669
   type: 'test'
   ...
 # Subtest: S1-12 摘要開關未經學會授權即開啟 → 拒發布
-ok 85 - S1-12 摘要開關未經學會授權即開啟 → 拒發布
+ok 97 - S1-12 摘要開關未經學會授權即開啟 → 拒發布
   ---
-  duration_ms: 0.832877
+  duration_ms: 0.852477
   type: 'test'
   ...
 # Subtest: S1-13 儲存庫內公開目錄與重新建置結果一致（可重現）
-ok 86 - S1-13 儲存庫內公開目錄與重新建置結果一致（可重現）
+ok 98 - S1-13 儲存庫內公開目錄與重新建置結果一致（可重現）
   ---
-  duration_ms: 4.124309
+  duration_ms: 4.843455
   type: 'test'
   ...
 # Subtest: S2-01 55 站集合與官方對應完全相等；EPA、能力兩視角各自可回推 55 站
-ok 87 - S2-01 55 站集合與官方對應完全相等；EPA、能力兩視角各自可回推 55 站
+ok 99 - S2-01 55 站集合與官方對應完全相等；EPA、能力兩視角各自可回推 55 站
   ---
-  duration_ms: 0.42835
+  duration_ms: 0.558028
   type: 'test'
   ...
 # Subtest: S2-02 143 項里程碑各有學習媒介與候選路由（含 37 項非站路徑）
-ok 88 - S2-02 143 項里程碑各有學習媒介與候選路由（含 37 項非站路徑）
+ok 100 - S2-02 143 項里程碑各有學習媒介與候選路由（含 37 項非站路徑）
   ---
-  duration_ms: 1.438874
+  duration_ms: 0.944685
   type: 'test'
   ...
 # Subtest: S2-03 發布批次：累計 9／16／21／29／35／42／49／55 且 EPA 順序符合凍結值；錯置一站 → 拒發布
-ok 89 - S2-03 發布批次：累計 9／16／21／29／35／42／49／55 且 EPA 順序符合凍結值；錯置一站 → 拒發布
+ok 101 - S2-03 發布批次：累計 9／16／21／29／35／42／49／55 且 EPA 順序符合凍結值；錯置一站 → 拒發布
   ---
-  duration_ms: 2.174049
+  duration_ms: 2.020777
   type: 'test'
   ...
 # Subtest: S2-04 34 個任務步驟各屬有效 EPA，且每個 EPA 步驟數與宣告一致
-ok 90 - S2-04 34 個任務步驟各屬有效 EPA，且每個 EPA 步驟數與宣告一致
+ok 102 - S2-04 34 個任務步驟各屬有效 EPA，且每個 EPA 步驟數與宣告一致
   ---
-  duration_ms: 1.392133
+  duration_ms: 1.242103
   type: 'test'
   ...
 # Subtest: S2-05 34 步各有情境適用（病例覆蓋）
-ok 91 - S2-05 34 步各有情境適用（病例覆蓋） # SKIP BLOCKED：R0 尚無經真人核准的病例；R1 起以病例 manifest 驗證
+ok 103 - S2-05 34 步各有情境適用（病例覆蓋） # SKIP BLOCKED：R0 尚無經真人核准的病例；R1 起以病例 manifest 驗證
   ---
-  duration_ms: 0.065532
+  duration_ms: 0.084729
   type: 'test'
   ...
 # Subtest: S1-14 試算表把文字自動轉為日期型別 → 拒絕建置並指出位置（H1 實測發現的缺陷）
-ok 92 - S1-14 試算表把文字自動轉為日期型別 → 拒絕建置並指出位置（H1 實測發現的缺陷）
+ok 104 - S1-14 試算表把文字自動轉為日期型別 → 拒絕建置並指出位置（H1 實測發現的缺陷）
   ---
-  duration_ms: 2.223784
+  duration_ms: 1.593592
   type: 'test'
   ...
 # Subtest: SEED-01 種子分 2 格貼入：建立 25 張分頁，非公式儲存格與範本逐格相同，種子分頁已刪除
-ok 93 - SEED-01 種子分 2 格貼入：建立 25 張分頁，非公式儲存格與範本逐格相同，種子分頁已刪除
+ok 105 - SEED-01 種子分 2 格貼入：建立 25 張分頁，非公式儲存格與範本逐格相同，種子分頁已刪除
   ---
-  duration_ms: 20.749877
+  duration_ms: 23.868657
   type: 'test'
   ...
 # Subtest: SEED-02 種子截斷或已有同名分頁 → 拒絕，不建立任何分頁
-ok 94 - SEED-02 種子截斷或已有同名分頁 → 拒絕，不建立任何分頁
+ok 106 - SEED-02 種子截斷或已有同名分頁 → 拒絕，不建立任何分頁
   ---
-  duration_ms: 13.870326
+  duration_ms: 14.712106
   type: 'test'
   ...
 # Subtest: PREVIEW-01 病例種子載入草稿（雜湊檢查、引擎驗證、狀態草稿），預覽可列出與讀取，審查意見寫入回報
-ok 95 - PREVIEW-01 病例種子載入草稿（雜湊檢查、引擎驗證、狀態草稿），預覽可列出與讀取，審查意見寫入回報
+ok 107 - PREVIEW-01 病例種子載入草稿（雜湊檢查、引擎驗證、狀態草稿），預覽可列出與讀取，審查意見寫入回報
   ---
-  duration_ms: 60.62029
+  duration_ms: 69.558724
   type: 'test'
   ...
-1..95
-# tests 95
+1..107
+# tests 107
 # suites 0
-# pass 93
-# fail 0
+# pass 104
+# fail 1
 # cancelled 0
 # skipped 2
 # todo 0
-# duration_ms 708.117523
+# duration_ms 949.568086

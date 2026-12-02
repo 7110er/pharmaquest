@@ -3,11 +3,11 @@
 
 // ===== Build.gs =====
 // 由 tools/build.mjs 產生；請勿手改。
-var PQ_BUILD_SHA = '7d5bfcb99320';
+var PQ_BUILD_SHA = '99cc150786a6';
 
 // ===== Schema.gs =====
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: a9acb5f4ba151b13007080bb3a5e9027b52bb264bde5fd94a296a8f75f9b5a7b
+// schema sha256: 652f24b578f0c9642dde8a7681bc6e1d7e96ded57fd9aedb84280585e24178b2
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -638,6 +638,26 @@ var PQ_SCHEMA = {
         "key": "single_signer_ack",
         "value": "",
         "note": "單人兼任裁決紀錄（例：Sean 2026-12-02 裁決以單人兼任上線，知悉獨立性風險）"
+      },
+      {
+        "key": "unseen_enabled",
+        "value": "TRUE",
+        "note": "未見挑戰（保留區病例）開關；保留區需另經審查發布（RQ-044）"
+      },
+      {
+        "key": "share_enabled",
+        "value": "FALSE",
+        "note": "分享練習結果開關；告知書載明分享用途並經個資窗口核定後才可改 TRUE"
+      },
+      {
+        "key": "teacher_board_enabled",
+        "value": "FALSE",
+        "note": "教師／機構匿名彙總看板開關；告知書載明彙總用途並經核定後才可改 TRUE（D3）"
+      },
+      {
+        "key": "star_rule_version",
+        "value": "D2-draft-1",
+        "note": "星等規則版本；Sean 裁決 D2 後更新"
       }
     ]
   },
@@ -1303,7 +1323,44 @@ var PQ_SCHEMA = {
     return { n: rows.length, bins: bins, overconfident: over, underconfident: under };
   }
 
+  // 未見挑戰（RQ-044）：只開給已在練習區完成（PASS）相同家族或相同學習站的人；保留區病例從不出現在練習清單
+  // practice / reserved：[{case_key, family_id, station_ids}]；attempts：[{case_key, result}]
+  function unseenOffers(practice, reserved, attempts) {
+    var passed = {};
+    (attempts || []).forEach(function (a) { if (a.result === 'PASS') passed[a.case_key] = 1; });
+    var tried = {};
+    (attempts || []).forEach(function (a) { tried[a.case_key] = 1; });
+    var famDone = {}, stDone = {};
+    (practice || []).forEach(function (c) {
+      if (!passed[c.case_key]) return;
+      if (c.family_id) famDone[c.family_id] = 1;
+      (c.station_ids || []).forEach(function (s) { stDone[s] = 1; });
+    });
+    var out = [];
+    (reserved || []).forEach(function (c) {
+      if (tried[c.case_key]) return;
+      var sameFam = c.family_id && famDone[c.family_id];
+      var sameSt = (c.station_ids || []).some(function (s) { return stDone[s]; });
+      if (sameFam) out.push({ case_key: c.case_key, contrast_type: 'same_family' });
+      else if (sameSt) out.push({ case_key: c.case_key, contrast_type: 'same_station' });
+    });
+    return out;
+  }
+
+  // 教師劇場判定（C06、K07／K08）：選擇的督導等級與「可接受等級集合」比較；集合由 3 位教師獨立評定後共識
+  // 危險高估＝高於集合上限，且軌跡中有重大安全事件
+  function theaterJudge(chosen, acceptable, trajectoryCritical) {
+    var set = (acceptable || []).map(Number).filter(function (x) { return x >= 1 && x <= 5; }).sort();
+    var c = Number(chosen);
+    if (!(c >= 1 && c <= 5) || !set.length) return { ok: false };
+    var inSet = set.indexOf(c) >= 0;
+    var dir = inSet ? 'IN' : c > set[set.length - 1] ? 'ABOVE' : c < set[0] ? 'BELOW' : 'GAP';
+    return { ok: true, in_set: inSet, direction: dir, dangerous_over: dir === 'ABOVE' && !!trajectoryCritical, set: set };
+  }
+
   var api = {
+    unseenOffers: unseenOffers,
+    theaterJudge: theaterJudge,
     GAME_VERSION: GAME_VERSION,
     STAR_RULE_VERSION: STAR_RULE_VERSION,
     INTERVALS: INTERVALS.slice(),
@@ -1752,6 +1809,136 @@ var PQLearnerCore = (function () {
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PQLearnerCore;
 
+// ===== MetricsCore.gs =====
+/*
+ * 指標核心（K01–K12）純函式：不呼叫 Apps Script 服務，可在 Node 測試。
+ * 依據：藍圖 R0.1→R3 §7、RQ-051～056；附件 E 定義未取得原文者，以本檔 metric_version 'R3-local-1' 標示為本站近似定義。
+ * 原則：
+ *   - 每張卡帶 metric_version、as_of、期間、單位、分子、分母、distinct_n、狀態（NO_DATA／NOT_ENABLED／IMMATURE／SUPPRESSED／STALE／VALID）；0 不是缺資料
+ *   - 群體卡不同人數 < 門檻（預設 10）即抑制，且做互補抑制（同一組切面只抑制一格時，再抑制次小格），防止相減反推（RQ-055）
+ *   - 不做個人排名；不輸出 person_id；前端只拿到抑制後的值
+ */
+var PQMetricsCore = (function () {
+  'use strict';
+  var VERSION = 'R3-local-1';
+  var DAY = 86400000;
+
+  function uniq(a) { var o = {}; a.forEach(function (x) { o[x] = 1; }); return Object.keys(o).length; }
+
+  function card(id, title, unit, num, den, distinctN, meta, status) {
+    var st = status || (den > 0 ? 'VALID' : 'NO_DATA');
+    return { id: id, title: title, unit: unit, numerator: num, denominator: den, distinct_n: distinctN, value: st === 'VALID' && den ? num / den : null,
+      status: st, metric_version: VERSION, as_of: meta.as_of, period: meta.period };
+  }
+
+  // 抑制：先依門檻，再做互補抑制（同組只剩一格被抑制時，補抑制 distinct_n 次小的格）
+  function suppress(cards, threshold) {
+    var th = Number(threshold || 10);
+    cards.forEach(function (c) { if (c.status === 'VALID' && c.distinct_n < th) { c.status = 'SUPPRESSED'; c.numerator = null; c.denominator = null; c.value = null; } });
+    var groups = {};
+    cards.forEach(function (c) { var g = c.group || c.id; (groups[g] = groups[g] || []).push(c); });
+    Object.keys(groups).forEach(function (g) {
+      var cs = groups[g];
+      if (cs.length < 2) return;
+      var sup = cs.filter(function (c) { return c.status === 'SUPPRESSED'; });
+      if (sup.length !== 1) return;
+      var rest = cs.filter(function (c) { return c.status === 'VALID'; }).sort(function (a, b) { return a.distinct_n - b.distinct_n; });
+      if (rest.length) { var c = rest[0]; c.status = 'SUPPRESSED'; c.numerator = null; c.denominator = null; c.value = null; c.complementary = true; }
+    });
+    return cards;
+  }
+
+  // 每人每病例只取第一次（未見挑戰本來就只允許一次；練習取首次以免重做灌水）
+  function firstPer(list) {
+    var seen = {}, out = [];
+    list.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (a) { var k = a.person_id + '|' + a.case_key; if (!seen[k]) { seen[k] = 1; out.push(a); } });
+    return out;
+  }
+
+  function org(input) {
+    var now = input.now, th = input.threshold || 10, days = input.period_days || 90;
+    var from = now - days * DAY;
+    var meta = { as_of: new Date(now).toISOString(), period: new Date(from).toISOString().slice(0, 10) + '～' + new Date(now).toISOString().slice(0, 10) };
+    var att = (input.attempts || []).filter(function (a) { return a.at >= from && a.at <= now; });
+    var cards = [];
+    var push = function (c, group) { c.group = group; cards.push(c); return c; };
+
+    // K01 未見安全表現：未見挑戰首次作答中，無重大錯誤者；遷移（同站不同家族）與保留（同家族）分列
+    var un = firstPer(att.filter(function (a) { return a.purpose === 'UNSEEN'; }));
+    ['same_station', 'same_family'].forEach(function (t) {
+      var r = un.filter(function (a) { return a.contrast_type === t; });
+      push(card('K01-' + (t === 'same_station' ? '遷移' : '保留'), '未見挑戰無重大錯誤（' + (t === 'same_station' ? '同站不同家族' : '同家族') + '）', '比例',
+        r.filter(function (a) { return !a.critical; }).length, r.length, uniq(r.map(function (a) { return a.person_id; })), meta), 'K01');
+    });
+    // K02 未見挑戰完成全部必要行動，同上分列
+    ['same_station', 'same_family'].forEach(function (t) {
+      var r = un.filter(function (a) { return a.contrast_type === t; });
+      push(card('K02-' + (t === 'same_station' ? '遷移' : '保留'), '未見挑戰完成全部必要行動（' + (t === 'same_station' ? '同站不同家族' : '同家族') + '）', '比例',
+        r.filter(function (a) { return a.result === 'PASS'; }).length, r.length, uniq(r.map(function (a) { return a.person_id; })), meta), 'K02');
+    });
+    // K03 重大安全機會：有重大錯誤規準之病例的作答＝機會；觸發重大錯誤＝例次（伺服器重播；不含前端）
+    var opp = att.filter(function (a) { return a.has_critical_rule; });
+    push(card('K03', '重大錯誤例次／重大安全機會', '每次作答', opp.filter(function (a) { return a.critical; }).length, opp.length, uniq(opp.map(function (a) { return a.person_id; })), meta), 'K03');
+    // K04 機構：期間內有作答者中，至少完成一站者
+    var active = uniq(att.map(function (a) { return a.person_id; }));
+    var passers = uniq(att.filter(function (a) { return a.result === 'PASS'; }).map(function (a) { return a.person_id; }));
+    push(card('K04', '至少完成一個學習站的人', '人', passers, active, active, meta), 'K04');
+    // K05 首次送出滿 14 日之（人×病例）中，14 日內達成 PASS
+    var byPC = {};
+    (input.attempts || []).forEach(function (a) { var k = a.person_id + '|' + a.case_key; (byPC[k] = byPC[k] || []).push(a); });
+    var mat = 0, ok = 0, matP = {};
+    Object.keys(byPC).forEach(function (k) {
+      var l = byPC[k].sort(function (x, y) { return x.at - y.at; });
+      if (l[0].at < from || now - l[0].at < 14 * DAY || l[0].purpose === 'UNSEEN') return;
+      mat++; matP[l[0].person_id] = 1;
+      if (l.some(function (a) { return a.result === 'PASS' && a.at - l[0].at <= 14 * DAY; })) ok++;
+    });
+    push(card('K05', '14 日內完成（成熟者）', '比例', ok, mat, Object.keys(matP).length, meta, mat ? null : (Object.keys(byPC).length ? 'IMMATURE' : 'NO_DATA')), 'K05');
+    // K06 首次登入滿 7 日者，第 2–7 天回訪
+    var coh = (input.persons || []).filter(function (p) { return p.first_login && p.first_login >= from && now - p.first_login >= 7 * DAY; });
+    var back = coh.filter(function (p) { return (input.sessions || []).some(function (s) { if (s.person_id !== p.person_id) return false; var d = Math.floor((s.at - p.first_login) / DAY); return d >= 1 && d <= 6; }); }).length;
+    push(card('K06', '第 2–7 天回訪（成熟世代）', '比例', back, coh.length, coh.length, meta, coh.length ? null : ((input.persons || []).length ? 'IMMATURE' : 'NO_DATA')), 'K06');
+    // K07／K08 教師劇場（錨點符合不是評分者一致性）
+    var ta = (input.theater || []).filter(function (t) { return t.at >= from; });
+    var tp = uniq(ta.map(function (t) { return t.person_id; }));
+    push(card('K07', '督導判斷落在可接受集合', '比例', ta.filter(function (t) { return t.in_set; }).length, ta.length, tp, meta), 'K07');
+    ['高於', '低於', '集合缺口', '危險高估'].forEach(function (d) {
+      push(card('K08-' + d, '督導判斷' + d, '比例', ta.filter(function (t) { return d === '危險高估' ? t.danger : t.direction === d; }).length, ta.length, tp, meta), 'K08');
+    });
+    // K09 回饋四要素自評（自評，不是實際回饋品質）
+    var fbSum = ta.reduce(function (m, t) { return m + Number(t.fb || 0); }, 0);
+    push(card('K09', '回饋四要素自評平均（滿分 4）', '平均要素數', fbSum, ta.length, tp, meta), 'K09');
+    // K10 任務卡閉環：到期者中已回報（自填，不是 WBA）
+    var tc = (input.tasks || []).filter(function (t) { return t.due_at <= now && t.due_at >= from; });
+    push(card('K10', '到期任務卡已回報', '比例', tc.filter(function (t) { return t.status === '已回報'; }).length, tc.length, uniq(tc.map(function (t) { return t.person_id; })), meta), 'K10');
+    suppress(cards, th);
+    return { cards: cards, threshold: th, metric_version: VERSION, period: meta.period, as_of: meta.as_of };
+  }
+
+  // 營運：K11 內容健康、K12 後端呼叫健康（不是全站可用性；不需抑制，因不含個人）
+  function platform(input) {
+    var now = input.now;
+    var meta = { as_of: new Date(now).toISOString(), period: '最近 30 日' };
+    var cs = input.cases || [];
+    var stale = cs.filter(function (c) { return c.review_due && c.review_due < now && /已發布/.test(c.status); }).length;
+    var pub = cs.filter(function (c) { return /已發布/.test(c.status); }).length;
+    var svc = (input.svc || []).filter(function (r) { return r.day >= new Date(now - 30 * DAY).toISOString().slice(0, 10); });
+    var req = svc.reduce(function (m, r) { return m + Number(r.request_count || 0); }, 0);
+    var sysErr = svc.reduce(function (m, r) { return m + Number(r.system_error_count || 0); }, 0);
+    var hist = { '<1s': 0, '1-3s': 0, '3-10s': 0, '>10s': 0 };
+    svc.forEach(function (r) { var h = {}; try { h = JSON.parse(r.latency_histogram_json || '{}'); } catch (e) { h = {}; } Object.keys(hist).forEach(function (k) { hist[k] += Number(h[k] || 0); }); });
+    return {
+      k11: { cases_total: cs.length, published: pub, draft: cs.filter(function (c) { return /草稿/.test(c.status); }).length, stale_published: stale,
+        card: card('K11', '已發布病例超過複審日', '件', stale, pub, null, meta) },
+      k12: { card: card('K12', '到達後端的呼叫中系統錯誤', '比例', sysErr, req, null, meta), latency: hist, days: svc.length },
+      metric_version: VERSION, as_of: meta.as_of
+    };
+  }
+
+  return { VERSION: VERSION, suppress: suppress, org: org, platform: platform };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = PQMetricsCore;
+
 // ===== Api.gs =====
 /*
  * 藥師里程島 後端入口（R0 公開示範＋R1 學員練習；R1 功能受上線閘門控制，未全部簽核前一律關閉）
@@ -1782,7 +1969,20 @@ var PQ_HANDLERS = {
   submitAttempt: function (payload, ctx) { return pqSubmitAttempt_(payload, ctx); },
   getProgress: function (payload, ctx) { return pqGetProgress_(payload, ctx); },
   exportMyData: function (payload, ctx) { return pqExportMyData_(payload, ctx); },
-  deleteMyData: function (payload, ctx) { return pqDeleteMyData_(payload, ctx); }
+  deleteMyData: function (payload, ctx) { return pqDeleteMyData_(payload, ctx); },
+  getReservedCase: function (payload, ctx) { return pqGetReservedCase_(payload, ctx); },
+  submitReserved: function (payload, ctx) { return pqSubmitReserved_(payload, ctx); },
+  getTeacherCase: function (payload, ctx) { return pqGetTeacherCase_(payload, ctx); },
+  submitTeacherAssessment: function (payload, ctx) { return pqSubmitTeacherAssessment_(payload, ctx); },
+  createTaskCard: function (payload, ctx) { return pqCreateTaskCard_(payload, ctx); },
+  updateTaskCard: function (payload, ctx) { return pqUpdateTaskCard_(payload, ctx); },
+  shareAttempt: function (payload, ctx) { return pqShareAttempt_(payload, ctx); },
+  revokeShare: function (payload, ctx) { return pqRevokeShare_(payload, ctx); },
+  getSharedAttempt: function (payload, ctx) { return pqGetSharedAttempt_(payload, ctx); },
+  reportProblem: function (payload, ctx) { return pqReportProblem_(payload, ctx); },
+  getMyDashboard: function (payload, ctx) { return pqGetMyDashboard_(payload, ctx); },
+  getOrgDashboard: function (payload, ctx) { return pqGetOrgDashboard_(payload, ctx); },
+  getPlatformDashboard: function (payload, ctx) { return pqGetPlatformDashboard_(payload, ctx); }
 };
 
 function doGet() {
@@ -1808,10 +2008,12 @@ function doPost(e) {
     if (!handler) return pqErr_('ERR_NOT_AVAILABLE', '此功能尚未於本發行批次開放', requestId, started);
     var ctx = { settings: pqSettings_(), started: started, request_id: requestId };
     var result = handler(req.payload || {}, ctx);
+    if (typeof pqSvcCount_ === 'function') pqSvcCount_(action, result && result.__error ? result.__error : '', Date.now() - started);
     if (result && result.__error) return pqErr_(result.__error, result.message || '', requestId, started, result.data);
     return pqJson_({ ok: true, data: result, error: null, request_id: requestId, api_version: PQ_API_VERSION, server_ms: Date.now() - started });
   } catch (err) {
     console.error('doPost', err && err.stack ? err.stack : err);
+    if (typeof pqSvcCount_ === 'function') pqSvcCount_('system', 'ERR_SYSTEM', Date.now() - started);
     return pqErr_('ERR_SYSTEM', '系統錯誤', requestId, started);
   }
 }
@@ -2095,7 +2297,7 @@ function pqHmacHex_(text, key) {
 /* ---------- 已發布病例 ---------- */
 // 回傳 {release_id, cases:{key:{c, row}}, servable_case_count}；每份病例於讀取時重新核對核准規則與版本指紋
 function pqActiveRelease_(s) {
-  var out = { release_id: '', cases: {}, servable_case_count: 0, rejected: [] };
+  var out = { release_id: '', cases: {}, reserved: {}, servable_case_count: 0, rejected: [] };
   var rid = String(s.active_release_id || '').trim();
   if (!rid) return out;
   var rel = pqTbl_('發布');
@@ -2113,17 +2315,21 @@ function pqActiveRelease_(s) {
     var o = pqObj_(cases, r);
     var key = String(o.case_version_key);
     if (keys.indexOf(key) < 0) return;
-    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(cst)]));
+    // 保留區（RQ-044）：與練習區同一套審查與指紋檢查，但只能經「未見挑戰」取得，從不出現在練習清單
+    var reservedPart = String(o['分區(練習/保留)'] || '練習').indexOf('保留') >= 0;
+    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(cst)]), reservedPart ? 'reserved' : 'practice');
     if (why) { out.rejected.push(key + '：' + why); return; }
+    if (reservedPart) { out.reserved[key] = { c: JSON.parse(o['內容JSON']), row: o }; return; }
     out.cases[key] = { c: JSON.parse(o['內容JSON']), row: o };
     out.servable_case_count++;
   });
   return out;
 }
 
-function pqCaseServable_(o, reviewers, s, status) {
+function pqCaseServable_(o, reviewers, s, status, part) {
   if (!/已核准|已發布/.test(status)) return '狀態不是已核准';
-  if (String(o['分區(練習/保留)'] || '練習').indexOf('練習') < 0) return '不在練習區';
+  var zone = String(o['分區(練習/保留)'] || '練習');
+  if ((part || 'practice') === 'practice' ? zone.indexOf('練習') < 0 : zone.indexOf('保留') < 0) return part === 'reserved' ? '不在保留區' : '不在練習區';
   if (!o['內容JSON']) return '無內容';
   if (String(o.review_hash) !== 'sha256:' + pqSha256Hex_(String(o['內容JSON']))) return '內容與核准時的版本指紋不符';
   var c = reviewers[String(o.clinical_reviewer_id)] || {}, d = reviewers[String(o.education_reviewer_id)] || {};
@@ -2192,6 +2398,15 @@ function pqLogin_(payload, ctx) {
         if (payload.consent_version !== current) return { __error: 'ERR_NEED_CONSENT', message: '告知書已更新，請閱讀並同意後再登入', data: { consent_version: current } };
         pqSetCell_(ppl, idx, 'consent_policy_version', current); pqSetCell_(ppl, idx, '同意版本', current); pqSetCell_(ppl, idx, 'consent_at', new Date(now).toISOString());
       }
+      // 既有帳號持「教師｜」邀請碼登入：升級為教師角色（教師角色不等於資料權限；只開教師劇場與匿名彙總）
+      if (payload.invite_code && String(person['角色']) !== '管理者') {
+        var tcode = PQLearnerCore.normalizeInvite(payload.invite_code, Number(s.invite_code_length || 12));
+        var lim = pqInviteRateLimited_(personId, s);
+        if (lim) return lim;
+        var tr = tcode ? pqRedeemInvite_(tcode, personId, p.hmacKey, now) : false;
+        if (!tr) pqInviteFail_(personId);   // 既有帳號誤填舊邀請碼：照常登入，只計失敗次數
+        else if (/^(教師|管理者)｜/.test(tr.target)) pqSetCell_(ppl, idx, '角色', tr.target.split('｜')[0]);
+      }
       pqSetCell_(ppl, idx, '最近登入日', PQLearnerCore.ymd(now));
       return pqNewSession_(personId, s, person['暱稱'], false);
     }
@@ -2203,7 +2418,7 @@ function pqLogin_(payload, ctx) {
     if (limited) return limited;
     var redeemed = code ? pqRedeemInvite_(code, personId, p.hmacKey, now) : false;
     if (!redeemed) { pqInviteFail_(personId); return { __error: 'ERR_INVITE_INVALID', message: '邀請碼無效、已使用或已過期' }; }
-    pqAppend_(ppl, { person_id: personId, '角色': '學員', '方案': '免費', '機構代碼': s.org_code || 'TYGH', '首次登入日': PQLearnerCore.ymd(now), '最近登入日': PQLearnerCore.ymd(now),
+    pqAppend_(ppl, { person_id: personId, '角色': /^教師｜/.test(String(redeemed.target || '')) ? '教師' : /^管理者｜/.test(String(redeemed.target || '')) ? '管理者' : '學員', '方案': '免費', '機構代碼': s.org_code || 'TYGH', '首次登入日': PQLearnerCore.ymd(now), '最近登入日': PQLearnerCore.ymd(now),
       '同意版本': current, '暱稱': '', identity_key_version: '1', account_status: 'ACTIVE', consent_at: new Date(now).toISOString(), consent_policy_version: current, deleted_at: '' });
     return pqNewSession_(personId, s, '', true);
   } finally { lock.releaseLock(); }
@@ -2239,7 +2454,7 @@ function pqRedeemInvite_(code, personId, hmacKey, now) {
     var exp = o.expires_at instanceof Date ? o.expires_at.getTime() : Date.parse(o.expires_at);
     if (!(exp > now)) { pqSetCell_(t, i, 'status', '已過期'); return false; }
     pqSetCell_(t, i, 'status', '已使用'); pqSetCell_(t, i, 'redeemed_at', new Date(now).toISOString()); pqSetCell_(t, i, 'bound_person_id', personId);
-    return true;
+    return { target: String(o['發放對象'] || '') };
   }
   return false;
 }
@@ -2330,7 +2545,9 @@ function pqLoginDays_(personId) {
     .filter(function (x) { return x > 0; });
 }
 
-var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) {
+var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) { return pqGetBootstrapData_(ctx, who, rel); });
+
+function pqGetBootstrapData_(ctx, who, rel) {
   var mine = pqMyAttempts_(who.personId);
   var now = Date.now();
   var today = PQLearnerCore.ymd(now);
@@ -2349,10 +2566,13 @@ var pqGetBootstrap_ = pqWithSession_(function (payload, ctx, who, rel) {
   var flMs = fl instanceof Date ? fl.getTime() : Date.parse(String(fl || '') + 'T00:00:00+08:00');
   var cards = PQGame.personalCards({ cases: cases, attempts: ga, login_days: pqLoginDays_(who.personId), first_login: isFinite(flMs) ? flMs : 0, now: now });
   return { nickname: who.person['暱稱'] || '', consent_version: String(who.person.consent_policy_version), release_id: rel.release_id, cases: cases,
+    role: String(who.person['角色'] || '學員'), unseen: pqUnseenFor_(rel, ga).map(function (u) { var rc = rel.reserved[u.case_key].c; return { case_key: u.case_key, title: rc.title, station_ids: rc.station_ids || [], contrast_type: u.contrast_type }; }),
+    task_cards: pqMyTaskCards_(who.personId), features: { share: String(ctx.settings.share_enabled).toUpperCase() === 'TRUE', teacher: /^(教師|管理者)$/.test(String(who.person['角色'])), admin: String(who.person['角色']) === '管理者',
+      board: String(ctx.settings.teacher_board_enabled).toUpperCase() === 'TRUE', unseen: String(ctx.settings.unseen_enabled).toUpperCase() !== 'FALSE' },
     duty: PQGame.dutyPlan(cases, ga, bestStars, now, 3), growth: { k04: cards.k04, k05: cards.k05, k06: cards.k06, calibration: PQGame.calibration(ga) },
     game_version: PQGame.GAME_VERSION, star_rule_version: PQGame.STAR_RULE_VERSION,
     daily_cap: Number(ctx.settings.free_daily_attempt_cap || 30), used_today: mine.filter(function (a) { return pqDay_(a['開始日']) === today; }).length };
-});
+}
 
 var pqGetPracticeCase_ = pqWithSession_(function (payload, ctx, who, rel) {
   if (typeof payload.case_key !== 'string' || !PQ_CASE_KEY_RE.test(payload.case_key) || !rel.cases[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
@@ -2363,9 +2583,13 @@ var pqGetPracticeCase_ = pqWithSession_(function (payload, ctx, who, rel) {
 
 var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
   if (typeof payload.case_key !== 'string' || !rel.cases[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
+  return pqSubmitCore_(payload, ctx, who, rel, rel.cases[payload.case_key].c, null);
+});
+
+// 練習與未見挑戰共用：伺服器重播計分、重送不重複、每日上限、星等與自評；unseen 為 {contrast_type} 時寫入未見欄位
+function pqSubmitCore_(payload, ctx, who, rel, c, unseen) {
   if (typeof payload.idempotency_key !== 'string' || !PQ_IDEM_RE.test(payload.idempotency_key)) return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
   if (!Array.isArray(payload.actions) || payload.actions.length > 200 || payload.actions.some(function (a) { return typeof a !== 'string' || a.length > 40; })) return { __error: 'ERR_PAYLOAD', message: '作答格式錯誤' };
-  var c = rel.cases[payload.case_key].c;
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -2384,16 +2608,16 @@ var pqSubmitAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
     var id = 'AT-' + Utilities.getUuid().slice(0, 13);
     var t = pqTbl_('嘗試');
     pqAppend_(t, { attempt_id: id, person_id: who.personId, '角色': '學員', '機構代碼': who.person['機構代碼'], '方案': '免費', case_id: c.case_id, family_id: c.family_id || '', version: c.version,
-      '模式': '練習', '是否首次': first ? 'TRUE' : 'FALSE', '是否未見': '', '主要站號': (c.station_ids || [])[0] || '', '安全必要項達成': score.required_failed.length === 0 ? 'TRUE' : 'FALSE',
+      '模式': unseen ? '未見挑戰' : '練習', '是否首次': first ? 'TRUE' : 'FALSE', '是否未見': unseen ? 'TRUE' : '', contrast_type: unseen ? unseen.contrast_type : '', '主要站號': (c.station_ids || [])[0] || '', '安全必要項達成': score.required_failed.length === 0 ? 'TRUE' : 'FALSE',
       '觸發安全規則': score.critical_triggered.join(','), '是否完成': score.completed ? 'TRUE' : 'FALSE', '開始日': today, idempotency_key: payload.idempotency_key, release_id: rel.release_id,
-      metric_version: '1', purpose: 'PRACTICE', scope: 'STATION', started_at: '', completed_at: new Date(now).toISOString(), status: score.result,
+      metric_version: '1', purpose: unseen ? 'UNSEEN' : 'PRACTICE', scope: 'STATION', started_at: '', completed_at: new Date(now).toISOString(), status: score.result,
       first_family_exposure: first ? 'TRUE' : 'FALSE', participation_source: 'SELF', eligible_anchor_ids: score.required_passed.concat(score.required_failed).join(','),
       passed_anchor_ids: score.required_passed.join(','), critical_ids: score.critical_triggered.join(','), trace_json: JSON.stringify(payload.actions),
       payload_hash: pqTagHash_(JSON.stringify(payload.actions)), commit_state: 'COMMITTED',
       context_snapshot: JSON.stringify({ stars: st.stars, star_rule: st.rule_version, confidence: conf, helped: st.helped }) });
-    return { attempt_id: id, result: score.result, stars: st.stars, star_detail: st, required_passed: score.required_passed, required_failed: score.required_failed, critical_triggered: score.critical_triggered, engine_version: score.engine_version };
+    return { attempt_id: id, result: score.result, stars: st.stars, star_detail: st, required_passed: score.required_passed, required_failed: score.required_failed, critical_triggered: score.critical_triggered, engine_version: score.engine_version, unseen: !!unseen };
   } finally { lock.releaseLock(); }
-});
+}
 
 var pqGetProgress_ = pqWithSession_(function (payload, ctx, who) {
   var mine = pqMyAttempts_(who.personId);
@@ -2421,7 +2645,7 @@ var pqDeleteMyData_ = pqWithSession_(function (payload, ctx, who) {
 // 刪除一位使用者的全部列（人員、嘗試、進度、工作階段），並解除邀請碼綁定。呼叫端持鎖。
 function pqDeletePerson_(personId, reason) {
   var counts = {};
-  [['嘗試', 'person_id'], ['進度', 'person_id'], ['工作階段', 'person_id'], ['人員', 'person_id']].forEach(function (x) {
+  [['嘗試', 'person_id'], ['進度', 'person_id'], ['工作階段', 'person_id'], ['盲評', 'person_id'], ['任務卡', 'person_id'], ['分享', '分享者person_id'], ['人員', 'person_id']].forEach(function (x) {
     var t = pqTbl_(x[0]); var ci = t.col(x[1]); var n = 0;
     for (var i = t.rows.length - 1; i >= 0; i--) if (String(t.rows[i][ci]) === personId) { t.sh.deleteRow(i + 2); n++; }
     counts[x[0]] = n;
@@ -2465,6 +2689,337 @@ function pqPurgeExpired_() {
     }
   } finally { lock.releaseLock(); }
   return report;
+}
+
+// ===== R2.gs =====
+/*
+ * R2：未見挑戰（RQ-044）、教師劇場 C06（K07／K08）、任務卡（K10）、分享、內容問題回報
+ * 規則：
+ *   - 全部經 pqWithSession_（上線閘門＋工作階段）；教師功能另檢查 人員.角色＝教師（教師角色不等於資料權限）
+ *   - 不收自由文字（RQ-075：審查或回饋文字可能夾帶病人線索）；理由、回饋一律為結構化選項
+ *   - 結果只給本人；不得用於信賴授權、里程碑等級、完訓或考核（Bootstrap 禁止事項）
+ */
+
+/* ---------- 未見挑戰 ---------- */
+function pqUnseenFor_(rel, ga) {
+  if (!rel || !rel.reserved) return [];
+  var meta = function (m) { return Object.keys(m).map(function (k) { var c = m[k].c; return { case_key: k, family_id: c.family_id || m[k].row.family_id || '', station_ids: c.station_ids || [] }; }); };
+  return PQGame.unseenOffers(meta(rel.cases), meta(rel.reserved), ga);
+}
+
+var pqGetReservedCase_ = pqWithSession_(function (payload, ctx, who, rel) {
+  if (String(ctx.settings.unseen_enabled).toUpperCase() === 'FALSE') return { __error: 'ERR_NOT_AVAILABLE', message: '未見挑戰尚未開放' };
+  var offers = pqUnseenFor_(rel, pqGameAttempts_(pqMyAttempts_(who.personId)));
+  var hit = offers.filter(function (o) { return o.case_key === payload.case_key; })[0];
+  if (!hit) return { __error: 'ERR_NOT_FOUND', message: '這個未見挑戰目前不開放給您（需先完成相關練習，且每題只能挑戰一次）' };
+  return { case_key: hit.case_key, release_id: rel.release_id, contrast_type: hit.contrast_type, review_mode: 'SINGLE_OR_DUAL', case: PQLearnerCore.learnerCase(rel.reserved[hit.case_key].c) };
+});
+
+var pqSubmitReserved_ = pqWithSession_(function (payload, ctx, who, rel) {
+  if (String(ctx.settings.unseen_enabled).toUpperCase() === 'FALSE') return { __error: 'ERR_NOT_AVAILABLE', message: '未見挑戰尚未開放' };
+  if (typeof payload.case_key !== 'string' || !rel.reserved[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
+  var offers = pqUnseenFor_(rel, pqGameAttempts_(pqMyAttempts_(who.personId)));
+  var hit = offers.filter(function (o) { return o.case_key === payload.case_key; })[0];
+  if (!hit) return { __error: 'ERR_NOT_FOUND', message: '這個未見挑戰已完成或未開放' };
+  return pqSubmitCore_(payload, ctx, who, rel, rel.reserved[payload.case_key].c, { contrast_type: hit.contrast_type });
+});
+
+/* ---------- 教師劇場 C06 ---------- */
+// 可提供的教師案例：狀態含「已發布」、3 位不同評定教師與共識日（單人兼任模式下允許同一人並揭露）、軌跡與集合可解析
+function pqTheaterCases_(s) {
+  var t = pqTbl_('教師案例');
+  var st = pqStatusCol_(t);
+  var single = PQLearnerCore.singleSigner(s);
+  var out = {};
+  t.rows.forEach(function (r) {
+    var o = pqObj_(t, r);
+    if (!o.teacher_case_id || !/已發布/.test(String(r[t.col(st)]))) return;
+    var raters = [o['評定教師1'], o['評定教師2'], o['評定教師3']].map(function (x) { return String(x || '').trim(); }).filter(String);
+    var distinct = raters.filter(function (x, i) { return raters.indexOf(x) === i; }).length;
+    if (!o['共識日'] || raters.length < 3 || (distinct < 3 && !single)) return;
+    var traj, set;
+    try { traj = JSON.parse(String(o['軌跡JSON'])); } catch (e) { return; }
+    set = String(o['可接受信賴等級集合'] || '').split(/[,，、\s]+/).map(Number).filter(function (x) { return x >= 1 && x <= 5; });
+    if (!Array.isArray(traj) || !traj.length || !set.length) return;
+    out[String(o.teacher_case_id) + '@' + String(o.version)] = { row: o, traj: traj, set: set, single_rater: distinct < 3 };
+  });
+  return out;
+}
+
+function pqRequireTeacher_(who) { return /^(教師|管理者)$/.test(String(who.person['角色'])) ? null : { __error: 'ERR_FORBIDDEN', message: '教師劇場僅開放給教師帳號' }; }
+
+// payload.teacher_case_key 缺省 → 回清單；有值 → 回單一案例（不含可接受集合與共識理由，提交後才揭曉）
+var pqGetTeacherCase_ = pqWithSession_(function (payload, ctx, who) {
+  var deny = pqRequireTeacher_(who); if (deny) return deny;
+  var all = pqTheaterCases_(ctx.settings);
+  var mine = pqMyTheater_(who.personId);
+  if (!payload.teacher_case_key) {
+    return { cases: Object.keys(all).sort().map(function (k) { return { teacher_case_key: k, summary: String(all[k].row['情境摘要'] || ''), done: mine.some(function (m) { return m.key === k; }), single_rater: all[k].single_rater }; }) };
+  }
+  var hit = all[payload.teacher_case_key];
+  if (!hit) return { __error: 'ERR_NOT_FOUND', message: '找不到教師案例' };
+  // 軌跡只送出「觀察得到的行為」；critical 標記留在伺服器判斷危險高估
+  return { teacher_case_key: payload.teacher_case_key, summary: String(hit.row['情境摘要'] || ''), single_rater: hit.single_rater,
+    trajectory: hit.traj.map(function (x, i) { return { i: i, text: String(x.text || x.t || ''), observed: x.observed !== false }; }) };
+});
+
+var PQ_THEATER_REASONS = ['安全行為完整', '主動查證', '適時求助', '有遺漏但自行更正', '遺漏關鍵查核', '出現不安全行為', '溝通閉環', '證據不足以判斷'];
+
+var pqSubmitTeacherAssessment_ = pqWithSession_(function (payload, ctx, who) {
+  var deny = pqRequireTeacher_(who); if (deny) return deny;
+  var all = pqTheaterCases_(ctx.settings);
+  var hit = all[payload.teacher_case_key];
+  if (!hit) return { __error: 'ERR_NOT_FOUND', message: '找不到教師案例' };
+  var reasons = Array.isArray(payload.reasons) ? payload.reasons.filter(function (r) { return PQ_THEATER_REASONS.indexOf(r) >= 0; }) : [];
+  var fb = Array.isArray(payload.feedback) ? payload.feedback.filter(function (x) { return ['具體行為', '影響', '建議', '下次怎麼做'].indexOf(x) >= 0; }) : [];
+  var facts = Array.isArray(payload.facts) ? payload.facts.filter(function (x) { return typeof x === 'number' && x >= 0 && x < hit.traj.length; }) : [];
+  var j = PQGame.theaterJudge(payload.level, hit.set, hit.traj.some(function (x) { return x.critical === true; }));
+  if (!j.ok) return { __error: 'ERR_PAYLOAD', message: '請選擇督導等級 1–5' };
+  var t = pqTbl_('盲評');
+  var id = 'TA-' + Utilities.getUuid().slice(0, 13);
+  pqAppend_(t, { assessment_id: id, person_id: who.personId, teacher_case_id: hit.row.teacher_case_id, version: hit.row.version, '選擇等級': Number(payload.level),
+    '是否在集合內': j.in_set ? 'TRUE' : 'FALSE', '方向(集合內/高於/低於)': { IN: '集合內', ABOVE: '高於', BELOW: '低於', GAP: '集合缺口' }[j.direction], '危險高估': j.dangerous_over ? 'TRUE' : 'FALSE',
+    '理由適切': reasons.join('、'), '回饋四要素自評': String(fb.length), '提交日': PQLearnerCore.ymd(Date.now()) });
+  return { assessment_id: id, judge: j, consensus_reason: String(hit.row['理由'] || ''), facts_marked: facts.length,
+    observed_count: hit.traj.filter(function (x) { return x.observed !== false; }).length, single_rater: hit.single_rater };
+});
+
+function pqMyTheater_(personId) {
+  var t = pqTbl_('盲評');
+  return t.rows.filter(function (r) { return String(r[t.col('person_id')]) === personId; }).map(function (r) { var o = pqObj_(t, r); return { key: String(o.teacher_case_id) + '@' + String(o.version) }; });
+}
+
+/* ---------- 任務卡（K10）：把練習帶回實際工作，14 日內自填 ---------- */
+var PQ_TASK_REPORTS = ['已在工作中做到', '遇到但沒做到', '尚未遇到'];
+
+function pqMyTaskCards_(personId) {
+  var t = pqTbl_('任務卡');
+  return t.rows.filter(function (r) { return String(r[t.col('person_id')]) === personId; }).map(function (r) {
+    var o = pqObj_(t, r);
+    return { task_card_id: o.task_card_id, epa_id: o.epa_id, source_attempt_id: o.source_attempt_id, due_at: pqIso_(o.due_at), status: String(o.status), self_report_kind: String(o.self_report_kind || '') };
+  });
+}
+
+var pqCreateTaskCard_ = pqWithSession_(function (payload, ctx, who) {
+  var att = pqMyAttempts_(who.personId).filter(function (a) { return String(a.attempt_id) === payload.attempt_id; })[0];
+  if (!att) return { __error: 'ERR_NOT_FOUND', message: '找不到這次練習' };
+  var t = pqTbl_('任務卡');
+  if (t.rows.some(function (r) { return String(r[t.col('source_attempt_id')]) === payload.attempt_id; })) return { __error: 'ERR_DUPLICATE', message: '這次練習已建立任務卡' };
+  var open = pqMyTaskCards_(who.personId).filter(function (x) { return x.status === '進行中'; }).length;
+  if (open >= 5) return { __error: 'ERR_LIMIT', message: '進行中的任務卡最多 5 張，請先回報' };
+  var now = Date.now();
+  var id = 'TC-' + Utilities.getUuid().slice(0, 13);
+  var epa = String(att['主要站號'] || '').replace(/^E(\d).*/, '$1');
+  pqAppend_(t, { task_card_id: id, person_id: who.personId, org_id_snapshot: who.person['機構代碼'] || '', epa_id: epa, source_attempt_id: payload.attempt_id,
+    created_at: new Date(now).toISOString(), due_at: new Date(now + 14 * 86400000).toISOString(), status: '進行中', reported_at: '', self_report_kind: '', version: '1' });
+  return { task_card_id: id, due_at: new Date(now + 14 * 86400000).toISOString() };
+});
+
+var pqUpdateTaskCard_ = pqWithSession_(function (payload, ctx, who) {
+  if (PQ_TASK_REPORTS.indexOf(payload.self_report_kind) < 0) return { __error: 'ERR_PAYLOAD', message: '回報選項錯誤' };
+  var t = pqTbl_('任務卡');
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = pqObj_(t, t.rows[i]);
+    if (String(o.task_card_id) !== payload.task_card_id || String(o.person_id) !== who.personId) continue;
+    pqSetCell_(t, i, 'status', '已回報'); pqSetCell_(t, i, 'reported_at', new Date().toISOString()); pqSetCell_(t, i, 'self_report_kind', payload.self_report_kind);
+    return { task_card_id: payload.task_card_id, status: '已回報' };
+  }
+  return { __error: 'ERR_NOT_FOUND', message: '找不到任務卡' };
+});
+
+/* ---------- 分享（預設關閉：需告知書載明後由設定 share_enabled 開啟） ---------- */
+function pqShareOn_(s) { return String(s.share_enabled).toUpperCase() === 'TRUE'; }
+
+var pqShareAttempt_ = pqWithSession_(function (payload, ctx, who) {
+  if (!pqShareOn_(ctx.settings)) return { __error: 'ERR_NOT_AVAILABLE', message: '分享功能尚未開放' };
+  var att = pqMyAttempts_(who.personId).filter(function (a) { return String(a.attempt_id) === payload.attempt_id; })[0];
+  if (!att) return { __error: 'ERR_NOT_FOUND', message: '找不到這次練習' };
+  var id = 'SH-' + pqRandomHex_(12);
+  var now = Date.now();
+  pqAppend_(pqTbl_('分享'), { share_id: id, attempt_id: payload.attempt_id, '分享者person_id': who.personId, '受領者person_id': '', '到期日': new Date(now + 7 * 86400000).toISOString(), '狀態': '有效', '建立時間': new Date(now).toISOString(), '撤回時間': '' });
+  return { share_id: id, expires_days: 7 };
+});
+
+var pqRevokeShare_ = pqWithSession_(function (payload, ctx, who) {
+  var t = pqTbl_('分享');
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = pqObj_(t, t.rows[i]);
+    if (String(o.share_id) !== payload.share_id || String(o['分享者person_id']) !== who.personId) continue;
+    pqSetCell_(t, i, '狀態', '已撤回'); pqSetCell_(t, i, '撤回時間', new Date().toISOString());
+    return { share_id: payload.share_id, status: '已撤回' };
+  }
+  return { __error: 'ERR_NOT_FOUND', message: '找不到分享' };
+});
+
+// 受領者只看到：病例標題、結果、星等、行動標籤序列；看不到分享者身分
+var pqGetSharedAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
+  if (!pqShareOn_(ctx.settings)) return { __error: 'ERR_NOT_AVAILABLE', message: '分享功能尚未開放' };
+  var t = pqTbl_('分享');
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = pqObj_(t, t.rows[i]);
+    if (String(o.share_id) !== payload.share_id) continue;
+    var exp = o['到期日'] instanceof Date ? o['到期日'].getTime() : Date.parse(String(o['到期日']));
+    if (String(o['狀態']) !== '有效' || !(exp > Date.now())) return { __error: 'ERR_NOT_FOUND', message: '分享已過期或已撤回' };
+    if (!o['受領者person_id']) pqSetCell_(t, i, '受領者person_id', who.personId);
+    else if (String(o['受領者person_id']) !== who.personId && String(o['分享者person_id']) !== who.personId) return { __error: 'ERR_FORBIDDEN', message: '此分享已由他人開啟' };
+    var at = pqTbl_('嘗試');
+    var a = null;
+    at.rows.forEach(function (r) { if (String(r[at.col('attempt_id')]) === String(o.attempt_id)) a = pqObj_(at, r); });
+    if (!a) return { __error: 'ERR_NOT_FOUND', message: '原練習紀錄已刪除' };
+    var key = String(a.case_id) + '@' + String(a.version);
+    var c = (rel.cases[key] || rel.reserved[key] || {}).c;
+    var labels = {};
+    if (c) c.nodes.forEach(function (n) { (n.actions || []).forEach(function (x) { labels[x.id] = x.label || x.id; }); });
+    var trace = [];
+    try { trace = JSON.parse(String(a.trace_json || '[]')); } catch (e) { trace = []; }
+    var snap = {};
+    try { snap = JSON.parse(String(a.context_snapshot || '{}')) || {}; } catch (e) { snap = {}; }
+    return { title: c ? c.title : key, result: String(a.status), stars: Number(snap.stars || 0), steps: trace.map(function (id) { return labels[id] || id; }) };
+  }
+  return { __error: 'ERR_NOT_FOUND', message: '找不到分享' };
+});
+
+/* ---------- 內容問題回報（寫入「回報」分頁，只收結構化類別） ---------- */
+var PQ_REPORT_KINDS = ['內容可能有誤', '來源過期', '選項不清楚', '畫面無法操作', '其他'];
+var pqReportProblem_ = pqWithSession_(function (payload, ctx, who) {
+  if (PQ_REPORT_KINDS.indexOf(payload.kind) < 0) return { __error: 'ERR_PAYLOAD', message: '回報類別錯誤' };
+  if (typeof payload.case_key !== 'string' || payload.case_key.length > 60) return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
+  var t = pqTbl_('回報');
+  var row = {};
+  t.hdr.forEach(function (h) { row[h] = ''; });
+  var put = function (cands, v) { for (var i = 0; i < cands.length; i++) if (t.hdr.indexOf(cands[i]) >= 0) { row[cands[i]] = v; return; } };
+  put(['report_id', '回報ID', 'id'], 'RP-' + Utilities.getUuid().slice(0, 13));
+  put(['類別', 'kind', '問題類別'], payload.kind);
+  put(['對象', 'case_id', 'object_key'], payload.case_key);
+  put(['回報時間', 'created_at', '時間'], new Date().toISOString());
+  put(['狀態', 'status'], '待處理');
+  pqAppend_(t, row);
+  return { received: true };
+});
+
+function pqRandomHex_(n) {
+  var b = pqRandomBytes_(n);
+  return b.map(function (x) { return ('0' + ((x + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+
+// ===== R3.gs =====
+/*
+ * R3：儀表板（個人／教師機構／營運）、改善看板、服務日誌（K12）
+ * 權限：個人卡給本人；機構卡給「教師」「管理者」且 teacher_board_enabled＝TRUE；營運卡與改善看板只給「管理者」。
+ * 角色由邀請碼「發放對象」前綴決定（教師｜、管理者｜），角色不等於可看個人資料：所有群體卡經 10 人門檻與互補抑制。
+ */
+
+function pqRoleOf_(who) { return String(who.person['角色'] || '學員'); }
+
+var pqGetMyDashboard_ = pqWithSession_(function (payload, ctx, who, rel) {
+  var b = pqGetBootstrapData_(ctx, who, rel);
+  return { growth: b.growth, cases: b.cases, task_cards: b.task_cards };
+});
+
+// 由各分頁組出指標輸入（只在伺服器內使用 person_id，不外送）
+function pqMetricInput_(s, rel) {
+  var at = pqTbl_('嘗試');
+  var critCases = {};
+  Object.keys(rel.cases).concat(Object.keys(rel.reserved || {})).forEach(function (k) {
+    var c = (rel.cases[k] || rel.reserved[k]).c;
+    critCases[k] = PQEngine.rulesFromCase(c).some(function (r) { return r.critical; });
+  });
+  var attempts = at.rows.map(function (r) {
+    var o = pqObj_(at, r);
+    var ms = o.completed_at instanceof Date ? o.completed_at.getTime() : Date.parse(String(o.completed_at || ''));
+    var key = String(o.case_id) + '@' + String(o.version);
+    return { person_id: String(o.person_id), case_key: key, result: String(o.status), at: isFinite(ms) ? ms : 0, purpose: String(o.purpose || 'PRACTICE'),
+      contrast_type: String(o.contrast_type || ''), critical: !!String(o.critical_ids || ''), has_critical_rule: !!critCases[key] };
+  }).filter(function (a) { return a.person_id && a.at; });
+  var pp = pqTbl_('人員');
+  var persons = pp.rows.map(function (r) { var o = pqObj_(pp, r); var v = o['首次登入日']; var ms = v instanceof Date ? v.getTime() : Date.parse(String(v || '') + 'T00:00:00+08:00'); return { person_id: String(o.person_id), first_login: isFinite(ms) ? ms : 0 }; }).filter(function (p) { return p.person_id; });
+  var ws = pqTbl_('工作階段');
+  var sessions = ws.rows.filter(function (r) { return String(r[ws.col('record_type')]) === 'session'; }).map(function (r) { var v = r[ws.col('issued_at')]; var ms = v instanceof Date ? v.getTime() : Date.parse(String(v || '')); return { person_id: String(r[ws.col('person_id')]), at: ms }; });
+  var bl = pqTbl_('盲評');
+  var theater = bl.rows.map(function (r) { var o = pqObj_(bl, r); var v = o['提交日']; var ms = v instanceof Date ? v.getTime() : Date.parse(String(v || '') + 'T12:00:00+08:00');
+    return { person_id: String(o.person_id), at: ms, in_set: String(o['是否在集合內']) === 'TRUE', direction: String(o['方向(集合內/高於/低於)']), danger: String(o['危險高估']) === 'TRUE', fb: Number(o['回饋四要素自評'] || 0) }; }).filter(function (t) { return t.person_id; });
+  var tk = pqTbl_('任務卡');
+  var tasks = tk.rows.map(function (r) { var o = pqObj_(tk, r); var v = o.due_at; var ms = v instanceof Date ? v.getTime() : Date.parse(String(v || '')); return { person_id: String(o.person_id), due_at: ms, status: String(o.status) }; }).filter(function (t) { return t.person_id; });
+  return { attempts: attempts, persons: persons, sessions: sessions, theater: theater, tasks: tasks, now: Date.now(), threshold: Number(s.small_cell_threshold || 10), period_days: 90 };
+}
+
+var pqGetOrgDashboard_ = pqWithSession_(function (payload, ctx, who, rel) {
+  var role = pqRoleOf_(who);
+  if (role !== '教師' && role !== '管理者') return { __error: 'ERR_FORBIDDEN', message: '僅開放給教師與管理者' };
+  if (String(ctx.settings.teacher_board_enabled).toUpperCase() !== 'TRUE') return { __error: 'ERR_NOT_AVAILABLE', message: '匿名彙總看板尚未開放（需告知書載明彙總用途並經核定）' };
+  var m = PQMetricsCore.org(pqMetricInput_(ctx.settings, rel));
+  // 熱圖（15×8）：每站作答人數（抑制後）；只顯示是否達門檻與比例，不顯示少數人
+  var input = pqMetricInput_(ctx.settings, rel);
+  var stationOf = {};
+  Object.keys(rel.cases).forEach(function (k) { stationOf[k] = rel.cases[k].c.station_ids || []; });
+  var cells = {};
+  input.attempts.forEach(function (a) { (stationOf[a.case_key] || []).forEach(function (sid) { var c = cells[sid] = cells[sid] || { p: {}, pass: {} }; c.p[a.person_id] = 1; if (a.result === 'PASS') c.pass[a.person_id] = 1; }); });
+  var heat = Object.keys(cells).map(function (sid) { var n = Object.keys(cells[sid].p).length; var ok = Object.keys(cells[sid].pass).length;
+    return n >= m.threshold ? { station_id: sid, distinct_n: n, pass_people: ok, status: 'VALID' } : { station_id: sid, status: 'SUPPRESSED' }; });
+  return { cards: m.cards.map(function (c) { var x = {}; Object.keys(c).forEach(function (k) { if (k !== 'group') x[k] = c[k]; }); return x; }), heat: heat, threshold: m.threshold, period: m.period, as_of: m.as_of, metric_version: m.metric_version };
+});
+
+var pqGetPlatformDashboard_ = pqWithSession_(function (payload, ctx, who, rel) {
+  if (pqRoleOf_(who) !== '管理者') return { __error: 'ERR_FORBIDDEN', message: '僅開放給管理者' };
+  var cs = pqTbl_('病例'), st = pqStatusCol_(cs);
+  var cases = cs.rows.map(function (r) { var o = pqObj_(cs, r); var v = o['複審日']; var ms = v instanceof Date ? v.getTime() : Date.parse(String(v || '')); return { status: String(r[cs.col(st)]), review_due: isFinite(ms) ? ms : 0 }; }).filter(function (c) { return c.status; });
+  var sv = pqTbl_('服務日誌');
+  var svc = sv.rows.map(function (r) { return pqObj_(sv, r); }).map(function (o) { return { day: pqDay_(o.day), request_count: o.request_count, system_error_count: o.system_error_count, latency_histogram_json: String(o.latency_histogram_json || '{}') }; });
+  var p = PQMetricsCore.platform({ cases: cases, svc: svc, now: Date.now() });
+  var ka = pqTbl_('改善行動');
+  var kanban = ka.rows.map(function (r) { var o = pqObj_(ka, r); return { action_id: o.action_id, gap_code: o.gap_code, owner_role: o.owner_role, due_at: pqIso_(o.due_at).slice(0, 10), status: String(o.status || '待釐清'), retest_definition: o.retest_definition, action_plan: o.action_plan }; }).filter(function (k) { return k.action_id; });
+  return { k11: p.k11, k12: p.k12, kanban: kanban, release_id: rel.release_id, servable: rel.servable_case_count, reserved: Object.keys(rel.reserved || {}).length, rejected: rel.rejected, as_of: p.as_of, metric_version: p.metric_version };
+});
+
+/* ---------- 服務日誌（K12）：每次呼叫在快取計數，每日清除排程寫入「服務日誌」 ---------- */
+var PQ_ROUTE_GROUP = { publicInfo: 'public', authChallenge: 'auth', login: 'auth', logout: 'auth', authProbe: 'auth', exportMyData: 'data', deleteMyData: 'data',
+  getTeacherCase: 'teacher', submitTeacherAssessment: 'teacher', getOrgDashboard: 'dashboard', getPlatformDashboard: 'dashboard', getMyDashboard: 'dashboard' };
+
+function pqSvcCount_(action, code, ms) {
+  try {
+    var day = PQLearnerCore.ymd(Date.now());
+    var grp = PQ_ROUTE_GROUP[action] || (action ? 'practice' : 'invalid');
+    var key = 'svc:' + day + ':' + grp;
+    var cache = CacheService.getScriptCache();
+    var o = JSON.parse(cache.get(key) || '{}');
+    o.request_count = (o.request_count || 0) + 1;
+    var k = !code ? 'success_count' : /^ERR_(PAYLOAD|BAD|EMPTY|TOO|API|UNKNOWN|CONFIRM|NOT_FOUND|INVITE|NEED)/.test(code) ? 'validation_error_count' : /^ERR_(SESSION|FORBIDDEN|CLAIMS|STATE|ACCOUNT)/.test(code) ? 'auth_denied_count' : /RATE|DAILY_CAP/.test(code) ? 'rate_limited_count' : code === 'ERR_SYSTEM' ? 'system_error_count' : 'validation_error_count';
+    o[k] = (o[k] || 0) + 1;
+    var b = ms < 1000 ? '<1s' : ms < 3000 ? '1-3s' : ms < 10000 ? '3-10s' : '>10s';
+    o.h = o.h || {}; o.h[b] = (o.h[b] || 0) + 1;
+    cache.put(key, JSON.stringify(o), 21600);
+    var idx = JSON.parse(cache.get('svc:index') || '[]');
+    if (idx.indexOf(key) < 0) { idx.push(key); cache.put('svc:index', JSON.stringify(idx.slice(-200)), 21600); }
+  } catch (e) { /* 計數失敗不影響服務 */ }
+}
+
+// 由每日清除排程呼叫：把快取計數寫入服務日誌（同日同組合併）
+function pqSvcFlush_() {
+  var cache = CacheService.getScriptCache();
+  var idx = JSON.parse(cache.get('svc:index') || '[]');
+  if (!idx.length) return 0;
+  var t = pqTbl_('服務日誌');
+  var n = 0;
+  idx.forEach(function (key) {
+    var o = JSON.parse(cache.get(key) || 'null');
+    if (!o) return;
+    var parts = key.split(':');
+    var day = parts[1], grp = parts[2];
+    var row = -1;
+    for (var i = 0; i < t.rows.length; i++) if (pqDay_(t.rows[i][t.col('day')]) === day && String(t.rows[i][t.col('route_group')]) === grp) row = i;
+    var fields = ['request_count', 'success_count', 'validation_error_count', 'auth_denied_count', 'rate_limited_count', 'system_error_count'];
+    if (row < 0) {
+      var rec = { day: day, route_group: grp, latency_histogram_json: JSON.stringify(o.h || {}), aggregation_run_id: 'RUN-' + Date.now(), updated_at: new Date().toISOString() };
+      fields.forEach(function (f) { rec[f] = o[f] || 0; });
+      pqAppend_(t, rec);
+    } else {
+      // 快取是累計值：直接覆寫為最新累計
+      fields.forEach(function (f) { pqSetCell_(t, row, f, o[f] || 0); });
+      pqSetCell_(t, row, 'latency_histogram_json', JSON.stringify(o.h || {})); pqSetCell_(t, row, 'updated_at', new Date().toISOString());
+    }
+    n++;
+  });
+  return n;
 }
 
 // ===== Admin.gs =====
@@ -2616,7 +3171,7 @@ function pqPublishPlan_(s) {
   cases.rows.forEach(function (r) {
     var o = pqObj_(cases, r);
     if (!o.case_version_key || !/已核准|已發布/.test(String(r[cases.col(st)]))) return;
-    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(st)]));
+    var why = pqCaseServable_(o, reviewers, s, String(r[cases.col(st)]), String(o['分區(練習/保留)'] || '練習').indexOf('保留') >= 0 ? 'reserved' : 'practice');
     if (why) rejected.push(o.case_version_key + '：' + why);
     else { keys.push(String(o.case_version_key)); hashes.push(String(o.review_hash)); }
   });
@@ -2665,9 +3220,31 @@ function pqMenuGateCheck() {
 function pqMenuInstallPurge() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pqPurgeExpired_') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('pqPurgeExpired_').timeBased().everyDays(1).atHour(3).create();
-  pqSay_('已安裝', '每日凌晨 3 點自動清除：學習紀錄超過保存天數、登入紀錄超過 30 日、過期邀請碼。');
+  // 服務日誌（K12）：快取計數最多保留 6 小時，故每小時寫入一次
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pqSvcFlushJob') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('pqSvcFlushJob').timeBased().everyHours(1).create();
+  pqSay_('已安裝', '每日凌晨 3 點自動清除：學習紀錄超過保存天數、登入紀錄超過 30 日、過期邀請碼。每小時寫入一次服務日誌（呼叫次數與延遲分布，不含個人資料）。');
 }
 function pqMenuPurgeNow() { var r = pqPurgeExpired_(); pqSay_('清除結果', '刪除使用者 ' + r.persons + ' 位、登入紀錄 ' + r.sessions + ' 筆、邀請碼標為過期 ' + r.invites_expired + ' 組。'); }
+
+function pqSvcFlushJob() { var lock = LockService.getScriptLock(); lock.waitLock(20000); try { pqSvcFlush_(); } finally { lock.releaseLock(); } }
+
+/* ---------- 13. 產生教師／管理者邀請碼（角色由發放對象前綴決定） ---------- */
+function pqMenuMakeRoleInvites() {
+  var role = pqAsk_('產生教師／管理者邀請碼（1／2）', '輸入角色：教師 或 管理者\n教師：開放教師劇場、任務卡與匿名彙總看板（需設定開啟）。\n管理者：另開營運看板與改善看板。');
+  if (!role) return;
+  role = role.trim();
+  if (role !== '教師' && role !== '管理者') { pqSay_('無法產生', '角色只能是「教師」或「管理者」。'); return; }
+  var s = pqSettings_(); var p = pqProps_();
+  if (!p.flags.hmac_key) { pqSay_('無法產生', '指令碼屬性 PERSON_ID_HMAC_KEY 未設定或格式錯誤。'); return; }
+  var who = pqAsk_('產生' + role + '邀請碼（2／2）', '每行一位發放對象（姓名或職編），一次最多 10 位。已登入過的帳號用此邀請碼再登入一次即升級角色。');
+  if (!who) return;
+  var targets = who.split(/\n+/).map(function (x) { return x.trim(); }).filter(String).slice(0, 10).map(function (x) { return role + '｜' + x; });
+  var r = pqMakeInvites_(targets, s.platform_owner_name || '管理者', s, p.hmacKey);
+  var au = pqTbl_('稽核');
+  pqAppend_(au, { '時間': new Date().toISOString(), actor: s.platform_owner_name || '管理者', '動作': '產生' + role + '邀請碼', '對象': r.items.length + ' 組', '結果': 'OK', action_code: 'ROLE_INVITE', result_code: 'OK', occurred_at: new Date().toISOString(), retention_class: 'AUDIT' });
+  pqSay_(role + '邀請碼（只顯示這一次）', r.items.map(function (x) { return x.target + '：' + x.code + '（' + x.code_id + '）'; }).join('\n') + '\n\n有效 ' + r.valid_days + ' 天；請個別交付，勿群發。');
+}
 
 // ===== Migrate.gs =====
 /*
@@ -2693,6 +3270,8 @@ function onOpen() {
     .addSeparator()
     .addItem('11. 安裝每日清除排程', 'pqMenuInstallPurge')
     .addItem('12. 立即執行清除', 'pqMenuPurgeNow')
+    .addSeparator()
+    .addItem('13. 產生教師／管理者邀請碼', 'pqMenuMakeRoleInvites')
     .addToUi();
 }
 

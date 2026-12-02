@@ -1614,6 +1614,30 @@
    "result": "PASS"
   },
   {
+   "check": "設定 unseen_enabled 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 share_enabled 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 teacher_board_enabled 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
+   "check": "設定 star_rule_version 存在",
+   "expected": true,
+   "actual": true,
+   "result": "PASS"
+  },
+  {
    "check": "授權名單：範例列已移除",
    "expected": 0,
    "actual": 0,

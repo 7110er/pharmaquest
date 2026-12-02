@@ -97,6 +97,11 @@ function route() {
   else if (h === 'records') viewRecords();
   else if (h === 'explore') viewExplore();
   else if (h === 'growth') viewGrowth();
+  else if (h.startsWith('unseen/')) viewCase(decodeURIComponent(h.slice(7)), 'unseen');
+  else if (h === 'theater') viewTheater();
+  else if (h.startsWith('theater/')) viewTheaterCase(decodeURIComponent(h.slice(8)));
+  else if (h === 'board') viewBoard();
+  else if (h === 'ops') viewOps();
   else if (h === 'about-use') { const x = document.getElementById('about-use'); if (x) x.scrollIntoView(); else viewHome(); }
   else viewHome();
 }
@@ -177,7 +182,9 @@ async function loadBoot(force) {
 }
 
 function tabs(active) {
-  const t = [['home', '今日值班'], ['explore', '探索地圖'], ['growth', '我的成長'], ['records', '紀錄與資料']];
+  const f = (S.boot && S.boot.features) || {};
+  const t = [['home', '今日值班'], ['explore', '探索地圖'], ['growth', '我的成長'], ['records', '紀錄與資料']]
+    .concat(f.teacher ? [['theater', '教師劇場']] : [], f.teacher && f.board ? [['board', '匿名看板']] : [], f.admin ? [['ops', '營運看板']] : []);
   return el('nav', { class: 'seg gtabs', 'aria-label': '練習功能' }, t.map(([k, label]) => el('a', { href: `#${k}`, class: 'seg-btn', 'aria-current': active === k ? 'page' : null, text: label })));
 }
 
@@ -209,6 +216,8 @@ async function viewHome() {
     el('p', { class: 'lede', text: '值班台依序排出：到期的複習、還沒接過的任務、可以再拿星的任務。完成後地圖上的學習站會亮起。' }),
     capLine(b),
     b.duty.length ? el('ol', { class: 'cards duty' }, b.duty.map((d) => missionCard(d, d.reason, d.kind))) : msg(total ? '今天沒有待辦任務，全部病例都已 3 星且未到複習時間。' : '目前沒有開放的練習病例。'),
+    taskCardSection(b),
+    unseenSection(b),
     el('section', { class: 'tally', 'aria-label': '總覽' },
       el('p', null, el('b', { text: `${done3}／${total}` }), ' 個任務 3 星'),
       el('p', null, el('b', { text: String(b.cases.filter((c) => c.review_due).length) }), ' 個任務到期複習')),
@@ -294,13 +303,15 @@ async function logout() { await authed('logout'); S.token = null; S.boot = null;
 // 節點 ui 型別（RQ-042，C01–C05）只改呈現方式；動作仍是病例中定義的動作代碼，伺服器重播計分不變
 const KIND_GROUP = { check: 'check', info: 'check', help: 'help', clarify: 'clarify', pin: 'check' };
 
-async function viewCase(key) {
+async function viewCase(key, mode) {
   show(el('h1', { text: '任務' }), el('p', { text: '載入中……' }));
-  const r = await authed('getPracticeCase', { case_key: key });
+  const unseen = mode === 'unseen';
+  const r = await authed(unseen ? 'getReservedCase' : 'getPracticeCase', { case_key: key });
   if (!r) return;
   if (!r.ok) { show(el('h1', { text: '任務' }), msg(r.error.message, 'error'), el('a', { href: '#home', text: '回今日值班' })); return; }
   const C = r.data.case;
   const single = r.data.review_mode === 'SINGLE';
+  C.__unseen = unseen;
   const mins = Math.max(3, Math.round((C.nodes || []).length * 1.5));
   // 簡報卡：情境、任務目標、注意事項；按下「開始」才計入（避免只是點開就算一次）
   show(el('p', { class: 'crumb' }, el('a', { href: '#home', text: '今日值班' }), ' ／ 任務簡報'),
@@ -308,7 +319,7 @@ async function viewCase(key) {
     el('section', { class: 'briefing' },
       el('div', { class: 'avatar', 'aria-hidden': 'true' }, el('span', { text: '病' })),
       el('div', null,
-        el('p', { class: 'card-k', text: `${(C.station_ids || []).join('、')}｜約 ${mins} 分鐘｜虛構病例` }),
+        el('p', { class: 'card-k', text: `${(C.station_ids || []).join('、')}｜約 ${mins} 分鐘｜虛構病例${unseen ? '｜未見挑戰（只能一次）' : ''}` }),
         el('p', { class: 'brief-lead', text: (C.stem || [])[0] || '' }),
         C.goal ? el('p', null, el('b', { text: '任務目標：' }), C.goal) : null,
         el('p', { class: 'muted small', text: '先查核需要的資料，再做判斷。錯誤選擇會出現後果；重大錯誤會立即結束任務。' }),
@@ -387,7 +398,7 @@ function play(key, C, single) {
   }
   async function submit(conf) {
     area.replaceChildren(el('h2', { text: '送出中' }), el('p', { text: '伺服器正在重播您的行動並計分……' }));
-    const s = await authed('submitAttempt', { case_key: key, actions: log, idempotency_key: idem, confidence: conf });
+    const s = await authed(C.__unseen ? 'submitReserved' : 'submitAttempt', { case_key: key, actions: log, idempotency_key: idem, confidence: conf });
     if (!s) return;
     if (!s.ok) { area.replaceChildren(msg(s.error.message, 'error'), el('a', { class: 'btn btn-2', href: '#home' }, '回今日值班')); return; }
     S.boot = null;
@@ -434,11 +445,170 @@ function report(key, C, log, res) {
       (C.key.acceptable || []).length ? [el('p', { class: 'muted', text: '可接受的其他做法' }), el('ul', null, C.key.acceptable.map((t) => el('li', { text: t })))] : null,
       (C.key.critical || []).length ? [el('p', { class: 'muted', text: '重大錯誤' }), el('ul', null, C.key.critical.map((t) => el('li', { text: t })))] : null,
       (C.sources || []).length ? [el('p', { class: 'muted', text: '依據' }), el('ul', null, C.sources.map((t) => el('li', { text: typeof t === 'string' ? t : (t.name || JSON.stringify(t)) })))] : null) : null,
+    el('div', { class: 'extras', id: 'report-extras' }),
     el('div', { class: 'btnrow' },
-      el('a', { class: 'btn', href: `#case/${encodeURIComponent(key)}` }, n < 3 ? '再挑戰拿更多星' : '再練一次'),
+      C.__unseen ? null : el('a', { class: 'btn', href: `#case/${encodeURIComponent(key)}` }, n < 3 ? '再挑戰拿更多星' : '再練一次'),
       el('a', { class: 'btn btn-2', href: '#explore' }, '回地圖'),
       el('a', { class: 'btn btn-2', href: '#home' }, next.length ? '下一個值班任務' : '回今日值班')),
     el('p', { class: 'muted small', text: '這是練習回饋，不是考核。系統會依結果排定複習時間。' }));
+  const ex = document.getElementById('report-extras');
+  if (ex && res.attempt_id) reportExtras(ex, res.attempt_id, key);
+}
+
+/* ---------- R2：未見挑戰入口、任務卡、分享、回報；教師劇場（C06） ---------- */
+function unseenSection(b) {
+  if (!b.features || !b.features.unseen || !(b.unseen || []).length) return null;
+  return el('section', { 'aria-labelledby': 'h-unseen' }, el('h2', { id: 'h-unseen', text: '未見挑戰' }),
+    el('p', { class: 'muted small', text: '您已完成相關練習，可挑戰一題沒看過的病例；每題只能挑戰一次，用來確認能否把做法用到新情境。' }),
+    el('ul', { class: 'cards' }, b.unseen.map((u) => el('li', { class: 'card mission m-unseen' },
+      el('p', { class: 'card-k', text: `${(u.station_ids || []).join('、')}｜${u.contrast_type === 'same_family' ? '同類型新病例' : '同學習站、不同情境'}` }),
+      el('h3', { class: 'card-t', text: u.title }),
+      el('a', { class: 'btn', href: `#unseen/${encodeURIComponent(u.case_key)}` }, '接受挑戰')))));
+}
+
+function taskCardSection(b) {
+  const open = (b.task_cards || []).filter((t) => t.status === '進行中');
+  if (!open.length) return null;
+  return el('section', { 'aria-labelledby': 'h-tc' }, el('h2', { id: 'h-tc', text: '進行中的任務卡' }),
+    el('ul', { class: 'plain' }, open.map((t) => el('li', { class: 'tc' }, el('span', { text: `EPA ${t.epa_id || '—'}｜${String(t.due_at).slice(0, 10)} 前回報　` }),
+      ['已在工作中做到', '遇到但沒做到', '尚未遇到'].map((k) => el('button', { class: 'btn btn-2 small', type: 'button', onclick: async (ev) => {
+        ev.target.disabled = true;
+        const r = await authed('updateTaskCard', { task_card_id: t.task_card_id, self_report_kind: k });
+        if (r && r.ok) { S.boot = null; viewHome(); }
+      } }, k))))));
+}
+
+async function reportExtras(box, attemptId, key) {
+  const b = S.boot || await loadBoot(true);
+  const out = el('div', { 'aria-live': 'polite' });
+  const row = el('div', { class: 'btnrow' },
+    el('button', { class: 'btn btn-2', type: 'button', onclick: async (ev) => {
+      ev.target.disabled = true;
+      const r = await authed('createTaskCard', { attempt_id: attemptId });
+      out.replaceChildren(r && r.ok ? msg(`已建立任務卡：請在 ${r.data.due_at.slice(0, 10)} 前，於實際工作中試做一次後回報（自填，不列入任何考核）。`) : msg((r && r.error.message) || '建立失敗', 'error'));
+    } }, '建立任務卡（14 天內在工作中試做）'),
+    b && b.features && b.features.share ? el('button', { class: 'btn btn-2', type: 'button', onclick: async (ev) => {
+      ev.target.disabled = true;
+      const r = await authed('shareAttempt', { attempt_id: attemptId });
+      out.replaceChildren(r && r.ok ? el('p', null, '分享碼（7 天有效，對方登入後輸入）：', el('code', { class: 'mono', text: r.data.share_id })) : msg((r && r.error.message) || '分享失敗', 'error'));
+    } }, '分享給同事') : null,
+    el('details', { class: 'inline-report' }, el('summary', { text: '回報內容問題' }),
+      el('div', { class: 'choices inline' }, ['內容可能有誤', '來源過期', '選項不清楚', '畫面無法操作', '其他'].map((k) => el('button', { class: 'choice small', type: 'button', onclick: async () => {
+        const r = await authed('reportProblem', { kind: k, case_key: key });
+        out.replaceChildren(r && r.ok ? msg('已收到回報，平台負責人會處理。') : msg('回報失敗', 'error'));
+      } }, k)))));
+  box.append(row, out);
+}
+
+/* ---------- 教師劇場 C06：盲觀察 → 標記事實 → 督導判斷 → 回饋 → 對照 ---------- */
+const THEATER_REASONS = ['安全行為完整', '主動查證', '適時求助', '有遺漏但自行更正', '遺漏關鍵查核', '出現不安全行為', '溝通閉環', '證據不足以判斷'];
+const LEVELS = ['1 只能觀察', '2 在直接督導下執行', '3 在間接督導下執行（隨時可找到督導者）', '4 獨立執行（事後檢視）', '5 可督導他人'];
+
+async function viewTheater() {
+  show(tabs('theater'), el('h1', { text: '教師劇場' }), el('p', { text: '載入中……' }));
+  const r = await authed('getTeacherCase', {});
+  if (!r) return;
+  if (!r.ok) { show(tabs('theater'), el('h1', { text: '教師劇場' }), msg(r.error.message, 'error')); return; }
+  show(tabs('theater'), el('h1', { text: '教師劇場' }),
+    el('p', { class: 'lede', text: '觀看一段虛構學員的處理過程，先標記看到的事實，再判斷「下次類似任務需要的督導程度」，最後與三位教師的共識對照。這是教師自我校準練習，結果不回饋給任何學員，也不是正式信賴授權。' }),
+    r.data.cases.length ? el('ul', { class: 'cards' }, r.data.cases.map((c) => el('li', { class: 'card' },
+      el('p', { class: 'card-k', text: c.done ? '已完成' : '未完成' }), el('p', { text: c.summary }),
+      c.single_rater ? el('p', { class: 'badge-single', text: '共識由單一教師兼任（未經三人獨立評定）' }) : null,
+      el('a', { class: 'btn', href: `#theater/${encodeURIComponent(c.teacher_case_key)}` }, c.done ? '再看一次' : '進入劇場'))))
+      : msg('目前沒有經三位教師獨立評定並發布的教師案例。教師案例需在控制台「教師案例」分頁完成評定、共識日與發布後才會出現。'));
+}
+
+async function viewTheaterCase(key) {
+  show(tabs('theater'), el('h1', { text: '教師劇場' }), el('p', { text: '載入中……' }));
+  const r = await authed('getTeacherCase', { teacher_case_key: key });
+  if (!r) return;
+  if (!r.ok) { show(tabs('theater'), el('h1', { text: '教師劇場' }), msg(r.error.message, 'error')); return; }
+  const d = r.data;
+  const facts = new Set();
+  const reasons = new Set();
+  const fb = new Set();
+  let level = 0;
+  const stepList = el('ol', { class: 'traj' }, d.trajectory.map((x) => el('li', null,
+    el('label', null, el('input', { type: 'checkbox', onchange: (ev) => { if (ev.target.checked) facts.add(x.i); else facts.delete(x.i); } }), ' ', x.text,
+      x.observed ? null : el('span', { class: 'tag', text: '未觀察到（只有轉述）' })))));
+  const out = el('div', { 'aria-live': 'polite' });
+  const lv = el('fieldset', { class: 'levels' }, el('legend', { text: '③ 下次類似任務，您會給的督導程度' }),
+    LEVELS.map((t, i) => el('label', { class: 'radio' }, el('input', { type: 'radio', name: 'lv', value: String(i + 1), onchange: () => { level = i + 1; } }), ' ', t)));
+  const rs = el('fieldset', null, el('legend', { text: '④ 判斷理由（可複選）' }),
+    THEATER_REASONS.map((t) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', onchange: (ev) => { if (ev.target.checked) reasons.add(t); else reasons.delete(t); } }), ' ', t)));
+  const fbs = el('fieldset', null, el('legend', { text: '⑤ 您準備給學員的回饋包含（自評）' }),
+    ['具體行為', '影響', '建議', '下次怎麼做'].map((t) => el('label', { class: 'chk' }, el('input', { type: 'checkbox', onchange: (ev) => { if (ev.target.checked) fb.add(t); else fb.delete(t); } }), ' ', t)));
+  const go = el('button', { class: 'btn', type: 'button', onclick: async () => {
+    if (!level) { out.replaceChildren(msg('請先選擇督導程度。', 'error')); return; }
+    go.disabled = true;
+    const s = await authed('submitTeacherAssessment', { teacher_case_key: key, level, reasons: [...reasons], feedback: [...fb], facts: [...facts] });
+    if (!s) return;
+    if (!s.ok) { out.replaceChildren(msg(s.error.message, 'error')); go.disabled = false; return; }
+    const j = s.data.judge;
+    const dirText = { IN: '落在可接受範圍內', ABOVE: '高於可接受範圍（給的獨立度偏高）', BELOW: '低於可接受範圍（督導偏保守）', GAP: '落在集合的缺口' }[j.direction];
+    out.replaceChildren(el('section', { class: `report r-${j.in_set ? 'PASS' : 'FAIL_REQUIRED'}` },
+      el('p', { class: 'report-t', text: `您的判斷：等級 ${level}｜${dirText}` }),
+      el('p', { text: `三位教師的可接受集合：${j.set.join('、')}` }),
+      j.dangerous_over ? msg('這段過程中有重大安全事件；給高於集合的獨立度屬於危險高估。', 'error') : null,
+      el('p', { class: 'muted', text: `您標記為事實的步驟 ${s.data.facts_marked}／${d.trajectory.length}；直接觀察到的步驟 ${s.data.observed_count}。` }),
+      s.data.consensus_reason ? el('p', null, el('b', { text: '共識理由：' }), s.data.consensus_reason) : null),
+      el('div', { class: 'btnrow' }, el('a', { class: 'btn btn-2', href: '#theater' }, '回教師劇場')));
+  } }, '送出並對照共識');
+  show(tabs('theater'), el('p', { class: 'crumb' }, el('a', { href: '#theater', text: '教師劇場' }), ' ／ 觀察'),
+    el('h1', { text: '教師劇場' }), el('p', { class: 'brief-lead', text: d.summary }),
+    d.single_rater ? el('p', { class: 'badge-single', text: '共識由單一教師兼任' }) : null,
+    el('h2', { text: '① 盲觀察　② 勾選您「直接看到」的事實' }), stepList, lv, rs, fbs, el('div', { class: 'btnrow' }, go), out);
+}
+
+/* ---------- R3：匿名彙總看板（教師／管理者）與營運看板（管理者） ---------- */
+const ST_TEXT = { VALID: '', NO_DATA: '尚無資料', NOT_ENABLED: '尚未開放', IMMATURE: '資料未成熟', SUPPRESSED: '人數未達門檻，已隱藏', STALE: '資料過期' };
+function boardCard(c) {
+  const pct = c.status === 'VALID' && c.denominator ? Math.round(100 * c.numerator / c.denominator) : null;
+  return el('li', { class: 'card kpi' }, el('p', { class: 'card-k', text: c.id }), el('h3', { class: 'card-t', text: c.title }),
+    pct === null ? el('p', { class: 'kpi-v muted', text: ST_TEXT[c.status] || c.status }) : el('p', { class: 'kpi-v' }, el('b', { text: c.unit === '平均要素數' ? (c.numerator / c.denominator).toFixed(1) : `${pct}%` }), el('span', { class: 'muted', text: `　${c.numerator}／${c.denominator}｜${c.distinct_n} 人` })),
+    el('p', { class: 'muted small', text: `${c.metric_version}｜${c.period}` }));
+}
+
+async function viewBoard() {
+  show(tabs('board'), el('h1', { text: '匿名彙總看板' }), el('p', { text: '載入中……' }));
+  const r = await authed('getOrgDashboard', {});
+  if (!r) return;
+  if (!r.ok) { show(tabs('board'), el('h1', { text: '匿名彙總看板' }), msg(r.error.message, 'error')); return; }
+  const d = r.data;
+  const sup = d.heat.filter((h) => h.status === 'SUPPRESSED').length;
+  show(tabs('board'), el('h1', { text: '匿名彙總看板' }),
+    el('p', { class: 'lede', text: `任何一格不同人數少於 ${d.threshold} 人即隱藏，並對同組另一格做互補隱藏，避免相減推回個人。看板不提供個人名單或排名。` }),
+    el('p', { class: 'muted small', text: `期間 ${d.period}｜更新 ${d.as_of.slice(0, 16).replace('T', ' ')}｜指標版本 ${d.metric_version}` }),
+    el('h2', { text: '先看安全：未見挑戰與重大錯誤' }), el('ul', { class: 'cards kpis' }, d.cards.filter((c) => /^K0[123]/.test(c.id)).map(boardCard)),
+    el('h2', { text: '學習進展' }), el('ul', { class: 'cards kpis' }, d.cards.filter((c) => /^K0[456]/.test(c.id)).map(boardCard)),
+    el('h2', { text: '教師劇場與任務卡' }), el('ul', { class: 'cards kpis' }, d.cards.filter((c) => /^K(0[789]|10)/.test(c.id)).map(boardCard)),
+    el('h2', { text: '學習站熱度' }),
+    d.heat.length ? el('table', { class: 'tbl' }, el('caption', { class: 'sr-only', text: '各學習站作答人數' }),
+      el('thead', null, el('tr', null, ['學習站', '作答人數', '完成全部必要行動的人數'].map((h) => el('th', { scope: 'col', text: h })))),
+      el('tbody', null, d.heat.filter((h) => h.status === 'VALID').map((h) => el('tr', null, el('th', { scope: 'row', class: 'mono', text: h.station_id }), el('td', { class: 'num', text: String(h.distinct_n) }), el('td', { class: 'num', text: String(h.pass_people) }))))) : null,
+    sup ? el('p', { class: 'muted', text: `另有 ${sup} 個學習站人數未達門檻，已隱藏。` }) : null);
+}
+
+async function viewOps() {
+  show(tabs('ops'), el('h1', { text: '營運看板' }), el('p', { text: '載入中……' }));
+  const r = await authed('getPlatformDashboard', {});
+  if (!r) return;
+  if (!r.ok) { show(tabs('ops'), el('h1', { text: '營運看板' }), msg(r.error.message, 'error')); return; }
+  const d = r.data;
+  const cols = ['待釐清', '已安排', '再驗證', '結案'];
+  show(tabs('ops'), el('h1', { text: '營運看板' }),
+    el('p', { class: 'muted small', text: `發布 ${d.release_id || '—'}｜可提供練習 ${d.servable} 份、保留區 ${d.reserved} 份｜更新 ${d.as_of.slice(0, 16).replace('T', ' ')}` }),
+    d.rejected.length ? el('details', null, el('summary', { text: `發布清單中未提供的病例 ${d.rejected.length} 份` }), el('ul', null, d.rejected.map((t) => el('li', { text: t })))) : null,
+    el('h2', { text: 'K11 內容健康' }),
+    el('p', { text: `病例共 ${d.k11.cases_total} 份：已發布 ${d.k11.published}、草稿 ${d.k11.draft}；已發布但超過複審日 ${d.k11.stale_published} 份。` }),
+    el('h2', { text: 'K12 後端呼叫健康（只計到達後端的呼叫，不是全站可用性）' }),
+    d.k12.card.denominator ? el('p', { text: `最近 30 日 ${d.k12.card.denominator} 次呼叫，系統錯誤 ${d.k12.card.numerator} 次；延遲分布：${Object.entries(d.k12.latency).map(([k, v]) => `${k} ${v}`).join('、')}。` }) : msg('尚無服務日誌（請在控制台執行選單 11 安裝排程，服務日誌每小時寫入）。'),
+    el('h2', { text: '改善看板' }),
+    el('div', { class: 'kanban' }, cols.map((c) => el('section', { class: 'kcol', 'aria-label': c }, el('h3', { text: c }),
+      el('ul', { class: 'plain' }, d.kanban.filter((k) => (k.status || '待釐清') === c).map((k) => el('li', { class: 'kcard' },
+        el('p', { class: 'card-k', text: `${k.action_id}｜${k.gap_code || ''}` }), el('p', { text: k.action_plan || '' }),
+        el('p', { class: 'muted small', text: `負責：${k.owner_role || '—'}｜到期 ${k.due_at || '—'}｜再驗證：${k.retest_definition || '—'}` }))))))),
+    el('p', { class: 'muted small', text: '改善項目在控制台「改善行動」分頁新增與更新；看板只讀。' }));
 }
 
 /* ---------- 我的紀錄與資料（告知書第八項） ---------- */

@@ -152,7 +152,44 @@
     return { n: rows.length, bins: bins, overconfident: over, underconfident: under };
   }
 
+  // 未見挑戰（RQ-044）：只開給已在練習區完成（PASS）相同家族或相同學習站的人；保留區病例從不出現在練習清單
+  // practice / reserved：[{case_key, family_id, station_ids}]；attempts：[{case_key, result}]
+  function unseenOffers(practice, reserved, attempts) {
+    var passed = {};
+    (attempts || []).forEach(function (a) { if (a.result === 'PASS') passed[a.case_key] = 1; });
+    var tried = {};
+    (attempts || []).forEach(function (a) { tried[a.case_key] = 1; });
+    var famDone = {}, stDone = {};
+    (practice || []).forEach(function (c) {
+      if (!passed[c.case_key]) return;
+      if (c.family_id) famDone[c.family_id] = 1;
+      (c.station_ids || []).forEach(function (s) { stDone[s] = 1; });
+    });
+    var out = [];
+    (reserved || []).forEach(function (c) {
+      if (tried[c.case_key]) return;
+      var sameFam = c.family_id && famDone[c.family_id];
+      var sameSt = (c.station_ids || []).some(function (s) { return stDone[s]; });
+      if (sameFam) out.push({ case_key: c.case_key, contrast_type: 'same_family' });
+      else if (sameSt) out.push({ case_key: c.case_key, contrast_type: 'same_station' });
+    });
+    return out;
+  }
+
+  // 教師劇場判定（C06、K07／K08）：選擇的督導等級與「可接受等級集合」比較；集合由 3 位教師獨立評定後共識
+  // 危險高估＝高於集合上限，且軌跡中有重大安全事件
+  function theaterJudge(chosen, acceptable, trajectoryCritical) {
+    var set = (acceptable || []).map(Number).filter(function (x) { return x >= 1 && x <= 5; }).sort();
+    var c = Number(chosen);
+    if (!(c >= 1 && c <= 5) || !set.length) return { ok: false };
+    var inSet = set.indexOf(c) >= 0;
+    var dir = inSet ? 'IN' : c > set[set.length - 1] ? 'ABOVE' : c < set[0] ? 'BELOW' : 'GAP';
+    return { ok: true, in_set: inSet, direction: dir, dangerous_over: dir === 'ABOVE' && !!trajectoryCritical, set: set };
+  }
+
   var api = {
+    unseenOffers: unseenOffers,
+    theaterJudge: theaterJudge,
     GAME_VERSION: GAME_VERSION,
     STAR_RULE_VERSION: STAR_RULE_VERSION,
     INTERVALS: INTERVALS.slice(),

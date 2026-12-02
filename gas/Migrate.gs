@@ -21,6 +21,8 @@ function onOpen() {
     .addSeparator()
     .addItem('11. 安裝每日清除排程', 'pqMenuInstallPurge')
     .addItem('12. 立即執行清除', 'pqMenuPurgeNow')
+    .addSeparator()
+    .addItem('13. 產生教師／管理者邀請碼', 'pqMenuMakeRoleInvites')
     .addToUi();
 }
 
