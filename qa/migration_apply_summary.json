@@ -7,10 +7,10 @@
   "add_column": 192,
   "add_sheet": 7,
   "update_setting": 4,
-  "add_setting": 38,
+  "add_setting": 39,
   "remove_example_row": 2
  },
  "errors": [],
  "rerun_changes": 0,
- "output_sha256": "3d8388cd9bbcb1250201c82086524d31fbdad747f6a9503fb1a0b796a79fada0"
+ "output_sha256": "05744a414f4627e201296204c20813d7d3f6f0858d54b8aac2df6871645a4b97"
 }

@@ -123,6 +123,9 @@ function pqLogin_(payload, ctx) {
   var v = PQAuthCore.validateClaims(claims, { aud: s.oauth_client_id, nonce_hash: rec.nonce_hash, now_sec: Math.floor(Date.now() / 1000) }, pqTagHash_);
   if (!v.ok) return { __error: 'ERR_CLAIMS', message: '登入驗證未通過' };
   var personId = 'p1_' + pqHmacHex_(PQAuthCore.canonicalIssuer(claims.iss) + '|' + claims.sub, p.hmacKey);
+  // 授權名單模式（Sean 2026-12-03 裁決取消邀請碼）：email 只在記憶體中與「授權名單」比對，不寫入任何紀錄
+  var listMode = String(s.login_mode || '') === '授權名單';
+  var listRole = listMode ? pqAuthListRole_(claims, Date.now()) : null;
   body = null; claims = null;   // 權杖與 email 立即丟棄
 
   var lock = LockService.getScriptLock();
@@ -136,6 +139,11 @@ function pqLogin_(payload, ctx) {
     if (idx >= 0) {
       var person = pqObj_(ppl, ppl.rows[idx]);
       if (String(person.account_status) !== 'ACTIVE') return { __error: 'ERR_ACCOUNT_DISABLED', message: '帳號已停用，請洽平台負責人' };
+      // 授權名單模式：每次登入都重新比對（名單停用、到期即無法登入），角色以名單為準
+      if (listMode) {
+        if (!listRole) return { __error: 'ERR_NOT_AUTHORIZED', message: '此 Google 帳號不在授權名單，或授權已停用、到期；請洽藥劑科' };
+        if (String(person['角色']) !== listRole) pqSetCell_(ppl, idx, '角色', listRole);
+      }
       if (String(person.consent_policy_version) !== current) {
         if (payload.consent_version !== current) return { __error: 'ERR_NEED_CONSENT', message: '告知書已更新，請閱讀並同意後再登入', data: { consent_version: current } };
         pqSetCell_(ppl, idx, 'consent_policy_version', current); pqSetCell_(ppl, idx, '同意版本', current); pqSetCell_(ppl, idx, 'consent_at', new Date(now).toISOString());
@@ -152,8 +160,14 @@ function pqLogin_(payload, ctx) {
       pqSetCell_(ppl, idx, '最近登入日', PQLearnerCore.ymd(now));
       return pqNewSession_(personId, s, person['暱稱'], false);
     }
-    // 新使用者：先同意、再驗邀請碼；任一不成立都不寫入任何紀錄
+    // 新使用者：先同意、再驗資格（授權名單或邀請碼）；任一不成立都不寫入任何紀錄
     if (payload.consent_version !== current) return { __error: 'ERR_NEED_CONSENT', message: '請先閱讀並同意告知書', data: { consent_version: current } };
+    if (listMode) {
+      if (!listRole) return { __error: 'ERR_NOT_AUTHORIZED', message: '此 Google 帳號不在授權名單，或授權已停用、到期；請洽藥劑科' };
+      pqAppend_(ppl, { person_id: personId, '角色': listRole, '方案': '進階', '機構代碼': s.org_code || 'TYGH', '首次登入日': PQLearnerCore.ymd(now), '最近登入日': PQLearnerCore.ymd(now),
+        '同意版本': current, '暱稱': '', identity_key_version: '1', account_status: 'ACTIVE', consent_at: new Date(now).toISOString(), consent_policy_version: current, deleted_at: '' });
+      return pqNewSession_(personId, s, '', true);
+    }
     var len = Number(s.invite_code_length || 12);
     var code = PQLearnerCore.normalizeInvite(payload.invite_code || '', len);
     var limited = pqInviteRateLimited_(personId, s);
@@ -431,4 +445,25 @@ function pqPurgeExpired_() {
     }
   } finally { lock.releaseLock(); }
   return report;
+}
+
+// 授權名單比對：email 已驗證、狀態「啟用」、今日在生效日與到期日之間（空白＝不限）。回傳平台角色或 null
+function pqAuthListRole_(claims, nowMs) {
+  var verified = claims.email_verified === true || claims.email_verified === 'true';
+  var email = String(claims.email || '').trim().toLowerCase();
+  if (!verified || !email) return null;
+  var t = pqTbl_('授權名單');
+  var today = PQLearnerCore.ymd(nowMs);
+  var day = function (v) { return v instanceof Date ? PQLearnerCore.ymd(v.getTime()) : String(v || '').trim().slice(0, 10); };
+  var map = { '學員': '學員', '教師': '教師', '機構管理者': '管理者', '平台管理者': '管理者', '管理者': '管理者' };
+  for (var i = 0; i < t.rows.length; i++) {
+    var o = pqObj_(t, t.rows[i]);
+    if (String(o['電子郵件'] || '').trim().toLowerCase() !== email) continue;
+    if (String(o['狀態']).trim() !== '啟用') continue;
+    var from = day(o['生效日']), to = day(o['到期日']);
+    if (from && today < from) continue;
+    if (to && today > to) continue;
+    return map[String(o['角色']).trim()] || '學員';
+  }
+  return null;
 }

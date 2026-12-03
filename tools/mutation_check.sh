@@ -42,4 +42,5 @@ mutate "M16 教師劇場不檢查角色" gas/R2.gs "return /^(教師|管理者)\
 fi
 mutate "M17 群體卡不抑制小樣本" gas/MetricsCore.gs "if (c.status === 'VALID' && c.distinct_n < th)" "if (false)" "tests/metrics_core.test.js"
 mutate "M18 星等不看伺服器結果" engine/game.js "var pass = !!score && score.result === 'PASS';" "var pass = true;" "engine/test/game.test.js"
+mutate "M19 授權名單不檢查狀態" gas/Learner.gs "    if (String(o['狀態']).trim() !== '啟用') continue;" "" "tests/r2_r3.test.js"
 exit $fail

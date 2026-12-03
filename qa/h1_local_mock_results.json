@@ -1,16 +1,16 @@
 {
  "kind": "LOCAL_MOCK（非 H1 實測）",
- "run_at": "2026-12-03T08:21:28.925Z",
+ "run_at": "2026-12-03T08:56:56.151Z",
  "results": [
   {
    "id": "MOCK-MIG-01 GAS 遷移無錯誤",
    "result": "PASS",
-   "detail": "{\"append_row\":6,\"add_column\":192,\"add_sheet\":7,\"update_setting\":4,\"add_setting\":38,\"remove_example_row\":2}"
+   "detail": "{\"append_row\":6,\"add_column\":192,\"add_sheet\":7,\"update_setting\":4,\"add_setting\":39,\"remove_example_row\":2}"
   },
   {
    "id": "MOCK-MIG-02 GAS 試跑與執行的變更數相同",
    "result": "PASS",
-   "detail": "{\"append_row\":6,\"add_column\":192,\"add_sheet\":7,\"update_setting\":4,\"add_setting\":38,\"remove_example_row\":2}"
+   "detail": "{\"append_row\":6,\"add_column\":192,\"add_sheet\":7,\"update_setting\":4,\"add_setting\":39,\"remove_example_row\":2}"
   },
   {
    "id": "MOCK-MIG-03 GAS 重跑零變更",
@@ -30,12 +30,12 @@
   {
    "id": "MOCK-MIG-06 GAS 與 Python 遷移後設定值相同",
    "result": "PASS",
-   "detail": "50 項全同"
+   "detail": "51 項全同"
   },
   {
    "id": "MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS",
    "result": "PASS",
-   "detail": "82 項"
+   "detail": "83 項"
   },
   {
    "id": "MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json",
@@ -45,7 +45,7 @@
   {
    "id": "MOCK-API-01 doGet 健康檢查不含秘密",
    "result": "PASS",
-   "detail": "{\"ok\":true,\"data\":{\"service\":\"pharmaquest\",\"api_version\":\"1\",\"release\":\"R1\",\"build\":\"710b97f27e78\"},\"error\":null,\"request_id\":null,\"api_version\":\"1\"}"
+   "detail": "{\"ok\":true,\"data\":{\"service\":\"pharmaquest\",\"api_version\":\"1\",\"release\":\"R1\",\"build\":\"eead5b0ed3bb\"},\"error\":null,\"request_id\":null,\"api_version\":\"1\"}"
   },
   {
    "id": "MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）",

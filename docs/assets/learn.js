@@ -129,8 +129,9 @@ function viewLogin(note) {
       el('p', { text: S.a.intro }),
       el('ol', { class: 'plain' }, noticeItems().map((t) => el('li', { text: t })))),
     el('p', null, el('label', { for: 'agree' }, agree, ` 我已閱讀並同意上述告知書（第 ${S.a.version} 版）`)),
-    el('p', null, el('label', { for: 'invite', text: '邀請碼（第一次登入才需要）' }), el('br'), inv),
-    el('p', { id: 'invite-help', class: 'muted', text: `由藥劑科發給，共 ${p.invite_code_length} 碼，大小寫與連字號不拘。已使用過本平台者免填。` }),
+    // 授權名單模式：不需邀請碼，Google 帳號在藥劑科授權名單即可登入
+    S.info.login_mode === '授權名單' ? el('p', { class: 'muted', text: '請以藥劑科授權名單中的 Google 帳號登入；不需邀請碼。' }) : el('p', null, el('label', { for: 'invite', text: '邀請碼（第一次登入才需要）' }), el('br'), inv),
+    S.info.login_mode === '授權名單' ? null : el('p', { id: 'invite-help', class: 'muted', text: `由藥劑科發給，共 ${p.invite_code_length} 碼，大小寫與連字號不拘。已使用過本平台者免填。` }),
     el('div', { class: 'btnrow' }, btn), out);
 }
 
@@ -153,7 +154,7 @@ async function doLogin(agreed, invite, out, btn) {
     if (invite.trim()) payload.invite_code = invite.trim();
     const r = await api('login', payload);
     if (!r.ok) {
-      const hint = { ERR_NEED_CONSENT: '請先勾選「我已閱讀並同意」再登入。', ERR_INVITE_INVALID: '第一次登入需要有效的邀請碼；請確認邀請碼，或向藥劑科索取。', ERR_RATE_LIMITED: r.error.message, ERR_ACCOUNT_DISABLED: '帳號已停用，請洽平台負責人。' }[r.error.code];
+      const hint = { ERR_NEED_CONSENT: '請先勾選「我已閱讀並同意」再登入。', ERR_INVITE_INVALID: '第一次登入需要有效的邀請碼；請確認邀請碼，或向藥劑科索取。', ERR_RATE_LIMITED: r.error.message, ERR_ACCOUNT_DISABLED: '帳號已停用，請洽平台負責人。', ERR_NOT_AUTHORIZED: '這個 Google 帳號不在授權名單（或授權已停用、到期）。請改用已授權的帳號，或洽藥劑科。' }[r.error.code];
       throw new Error(hint || r.error.message || '登入失敗');
     }
     S.token = r.data.session_token;
@@ -627,7 +628,7 @@ async function viewRecords() {
     el('p', { text: '下載您在本平台的全部個人資料與學習紀錄（JSON 檔）。' }),
     el('div', { class: 'btnrow' }, el('button', { class: 'btn btn-2', type: 'button', onclick: exportData }, '匯出我的資料')),
     el('h2', { text: '刪除我的資料' }),
-    el('p', { text: '立即刪除您的帳號代碼、學習紀錄與登入紀錄，無法復原。刪除後如要再使用，需重新取得邀請碼。' }),
+    el('p', { text: '立即刪除您的帳號代碼、學習紀錄與登入紀錄，無法復原。刪除後如要再使用，需重新登入並同意告知書（仍須在授權名單內）。' }),
     el('div', { class: 'btnrow' }, el('button', { class: 'btn danger', type: 'button', onclick: () => deleteData(out) }, '刪除我的資料')),
     out,
     el('div', { class: 'btnrow' }, el('button', { class: 'btn btn-2', type: 'button', onclick: logout }, '登出')));

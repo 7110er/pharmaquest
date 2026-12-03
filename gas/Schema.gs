@@ -1,5 +1,5 @@
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。
-// schema sha256: 652f24b578f0c9642dde8a7681bc6e1d7e96ded57fd9aedb84280585e24178b2
+// schema sha256: 54776e1d8b9c6496ba4cc7261ffb0dc161782f8d5ee7e3c8d65d091327b87e24
 var PQ_SCHEMA = {
   "schema_version": "0.6.0",
   "description": "控制台 v0.5 → v0.6 遷移契約（唯一來源）。tools/migrate_console.py 與 gas/Migrate.gs 皆讀此檔；欄名對照，不依欄位索引；append-only；可重跑。",
@@ -650,6 +650,11 @@ var PQ_SCHEMA = {
         "key": "star_rule_version",
         "value": "D2-draft-1",
         "note": "星等規則版本；Sean 裁決 D2 後更新"
+      },
+      {
+        "key": "login_mode",
+        "value": "邀請碼",
+        "note": "登入資格：邀請碼 或 授權名單（Sean 2026-12-03 裁決改用授權名單；切換須同時使用告知書第 3 版）"
       }
     ]
   },

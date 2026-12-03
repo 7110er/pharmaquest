@@ -67,7 +67,7 @@ const CASE = { case_id: 'TST-1', version: 1, family_id: 'TST', title: '測試病
   rec('LEARN-01 未簽核前顯示「尚未開放」且無登入按鈕', /尚未開放/.test(h1) && !(await page.$('text=以 Google 帳號登入')), h1);
 
   // 2. 開放
-  ['platform_owner_name:負責人丙', 'backup_admin_name:備援丁', 'privacy_contact_email:tester@example.com', 'privacy_reply_workdays:10', 'privacy_notice_version:2', 'privacy_approved_version:2',
+  ['platform_owner_name:負責人丙', 'backup_admin_name:備援丁', 'privacy_contact_email:tester@example.com', 'privacy_reply_workdays:10', 'privacy_notice_version:3', 'privacy_approved_version:3',
     'storage_approval_ref:文號', 'golive_approved_by:主任', 'golive_approved_at:2026-12-31', 'maintenance_mode:FALSE', 'free_tier_enabled:TRUE', 'h1_probe_enabled:FALSE']
     .forEach((kv) => { const i = kv.indexOf(':'); gas.setSetting(kv.slice(0, i), kv.slice(i + 1)); });
   C.pqRecordReview_('TST-1@1', '作者戊', 'R-CL', 'R-ED');
@@ -76,7 +76,7 @@ const CASE = { case_id: 'TST-1', version: 1, family_id: 'TST', title: '測試病
   await page.goto(`${BASE}learn.html`);
   try { await page.waitForSelector('text=以 Google 帳號登入', { timeout: 60000 }); } catch (e) { throw new Error('登入頁未出現：' + (await page.textContent('#view')).slice(0, 300) + '｜閘門未成立：' + JSON.stringify(C.pqGate_(C.pqSettings_()).unmet.map((u) => u.id))); }
   const consent = await page.textContent('.consent');
-  rec('LEARN-02 登入前先顯示告知書（含聯絡信箱與第 2 版）', /tester@example\.com/.test(consent) && /第 2 版/.test(consent) && /暫態/.test(consent), consent.length + ' 字');
+  rec('LEARN-02 登入前先顯示告知書（含聯絡信箱與第 3 版）', /tester@example\.com/.test(consent) && /第 3 版/.test(consent) && /暫態/.test(consent), consent.length + ' 字');
   await axe('LEARN-A11Y-01 登入頁 axe 0 違規');
 
   // 3. 未勾同意 → 被拒；勾同意＋邀請碼 → 成功

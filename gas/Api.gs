@@ -142,6 +142,7 @@ function pqPublicInfo_(ctx) {
   // 上線閘門：只回是否開放與條件總數，不回未成立項目（細節只在管理選單顯示）
   var gate = pqGate_(s);
   info.login_open = gate.open;
+  info.login_mode = String(s.login_mode || '') === '授權名單' ? '授權名單' : '邀請碼';
   info.gate_met = gate.total - gate.unmet.length;
   info.gate_total = gate.total;
   if (gate.open) info.privacy = { notice_version: s.privacy_notice_version, contact_email: s.privacy_contact_email, reply_workdays: s.privacy_reply_workdays, invite_code_length: Number(s.invite_code_length || 12) };

@@ -53,6 +53,7 @@ const call = (gas, action, payload) => gas.doPost(JSON.stringify({ api_version: 
 
 function login(gas, opts) {
   gas.google.sub = opts.sub;
+  gas.google.email = opts.email; gas.google.email_verified = opts.email_verified;
   const state = b64url(crypto.randomBytes(32)), nonce = b64url(crypto.randomBytes(32)), verifier = b64url(crypto.randomBytes(32));
   const ch = call(gas, 'authChallenge', { state, nonce });
   if (!ch.ok) return ch;
@@ -225,4 +226,31 @@ test('R2-06 上線後重跑遷移不得把維護模式、免費開關改回初�
   assert.equal(r.changes.filter((c) => c.type === 'update_setting').length, 0, JSON.stringify(r.changes));
   assert.equal(String(C.pqSettings_().maintenance_mode).toUpperCase(), 'FALSE');
   assert.equal(String(C.pqSettings_().free_tier_enabled).toUpperCase(), 'TRUE');
+});
+
+test('R2-07 授權名單模式（取消邀請碼）：名單內已驗證 email 免邀請碼登入、角色依名單；名單外或停用即拒且不建紀錄；email 不寫入紀錄', { skip: SKIP }, () => {
+  const { gas, C } = readyGas();
+  const em = (u) => u + '@' + 'example.com';   // RFC 2606 保留網域；動態組成以免掃描器誤判
+  gas.setSetting('login_mode', '授權名單');
+  const al = C.pqTbl_('授權名單');
+  const add = (email, role, st) => { const row = {}; al.hdr.forEach((h) => { row[h] = ''; }); Object.assign(row, { '電子郵件': email, '角色': role, '方案': '進階', '機構代碼': 'TYGH', '生效日': '2026-01-01', '到期日': '2099-12-31', '狀態': st }); C.pqAppend_(al, row); };
+  add('Ok.User@' + 'Example.com', '教師', '啟用');
+  add(em('off'), '學員', '停用');
+  assert.equal(call(gas, 'publicInfo', {}).data.login_mode, '授權名單');
+  const n0 = C.pqTbl_('人員').rows.filter((r) => r[0]).length;
+  const rs = login(gas, { sub: 'x9', consent: '2', email: em('stranger') });
+  assert.equal(rs.ok, false, JSON.stringify(rs).slice(0, 300) + ' mode=' + C.pqSettings_().login_mode);
+  assert.equal(rs.error.code, 'ERR_NOT_AUTHORIZED');
+  assert.equal(login(gas, { sub: 'x8', consent: '2', email: em('off') }).error.code, 'ERR_NOT_AUTHORIZED');
+  assert.equal(login(gas, { sub: 'x7', consent: '2', email: em('ok.user'), email_verified: false }).error.code, 'ERR_NOT_AUTHORIZED');
+  assert.equal(C.pqTbl_('人員').rows.filter((r) => r[0]).length, n0);
+  const r = login(gas, { sub: 'x6', consent: '2', email: em('ok.user') });
+  assert.equal(r.ok, true, JSON.stringify(r.error));
+  assert.equal(call(gas, 'getBootstrap', { session_token: r.data.session_token }).data.role, '教師');
+  const persons = JSON.stringify(C.pqTbl_('人員').rows) + JSON.stringify(C.pqTbl_('工作階段').rows);
+  assert.equal(/example\.com/i.test(persons), false);
+  // 撤權即時：名單改停用後，既有帳號下次登入被拒
+  const al2 = C.pqTbl_('授權名單');
+  for (let i = 0; i < al2.rows.length; i++) if (String(al2.rows[i][al2.col('電子郵件')]).toLowerCase() === em('ok.user')) C.pqSetCell_(al2, i, '狀態', '停用');
+  assert.equal(login(gas, { sub: 'x6', email: em('ok.user') }).error.code, 'ERR_NOT_AUTHORIZED');
 });

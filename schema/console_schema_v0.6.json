@@ -648,6 +648,11 @@
         "key": "star_rule_version",
         "value": "D2-draft-1",
         "note": "星等規則版本；Sean 裁決 D2 後更新"
+      },
+      {
+        "key": "login_mode",
+        "value": "邀請碼",
+        "note": "登入資格：邀請碼 或 授權名單（Sean 2026-12-03 裁決改用授權名單；切換須同時使用告知書第 3 版）"
       }
     ]
   },
