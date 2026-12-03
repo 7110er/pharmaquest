@@ -8,6 +8,7 @@ GAME-06,-,R0,GAME-06 今日值班：到期複習優先，其次新任務，再�
 GAME-07,-,R0,GAME-07 個人卡：分子分母、未成熟與未開放狀態；0 不等於缺資料,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 GAME-08,-,R0,GAME-08 自評校準只計 1–5 分；過度自信與低估分列（RQ-067）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 GAME-09,-,R0,GAME-09 三份遊戲層程式逐位元一致（瀏覽器、Apps Script、原始檔）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
+GAME-10,-,R0,GAME-10 覆盤在分組節點只列同一列的正確選項,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 R01-01,-,R0,R01-01 沒有任何必要規準不得判 PASS（RQ-011）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 R01-02,-,R0,R01-02 規準缺 when 即拒絕（RQ-013）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
 R01-03,-,R0,R01-03 all/any 短路不得藏住無效子條件（RQ-013）,PASS,qa/node_tests.tap,,dev_structural_01@3／template sha256 b46738389a7e,WORKTREE
@@ -137,9 +138,9 @@ S8-KB-03,S8,R0,S8-KB-03 第一個 Tab 為「跳到主要內容」,PASS,qa/s8_ui_
 S8-KB-04,S8,R0,S8-KB-04 核心按鈕目標尺寸 ≥ 44×44 px,PASS,qa/s8_ui_results.json,ok,public_catalog 3edd6037,WORKTREE
 S8-PRIV-01,S8,R0,S8-PRIV-01 瀏覽全部畫面後 localStorage／sessionStorage／IndexedDB／Cookie 皆為空,PASS,qa/s8_ui_results.json,"{""ls"":0,""ss"":0,""cookie"":"""",""idb"":0}",public_catalog 3edd6037,WORKTREE
 S8-A11Y-01,S8,R0,S8-A11Y-01 axe-core WCAG 2.2 A/AA 自動規則 0 違規（8 畫面 × 2 寬度）,PASS,qa/s8_ui_results.json,0,public_catalog 3edd6037,WORKTREE
-S8-PERF-01,S8,R0,S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）,PASS,qa/s8_ui_results.json,1420 ms,public_catalog 3edd6037,WORKTREE
+S8-PERF-01,S8,R0,S8-PERF-01 實驗室 LCP ≤ 2500 ms（390 寬、4× CPU 降速、約 1.6 Mbps／150 ms 延遲）,PASS,qa/s8_ui_results.json,1468 ms,public_catalog 3edd6037,WORKTREE
 S8-PERF-02,S8,R0,S8-PERF-02 實驗室 CLS ≤ 0.1,PASS,qa/s8_ui_results.json,0.006,public_catalog 3edd6037,WORKTREE
-S8-PERF-03,S8,R0,S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）,PASS,qa/s8_ui_results.json,85.1 KiB,public_catalog 3edd6037,WORKTREE
+S8-PERF-03,S8,R0,S8-PERF-03 首頁傳輸量 ≤ 300 KiB（未壓縮）,PASS,qa/s8_ui_results.json,84.0 KiB,public_catalog 3edd6037,WORKTREE
 S8-NT,S8,R0,INP（需真實互動，實驗室無法代表）,NOT_TESTED,,需真人或實機,,WORKTREE
 S8-NT,S8,R0,實際使用數據（field）LCP／INP／CLS,NOT_TESTED,,需真人或實機,,WORKTREE
 S8-NT,S8,R0,螢幕報讀器實機（NVDA／VoiceOver）,NOT_TESTED,,需真人或實機,,WORKTREE
@@ -153,7 +154,7 @@ MOCK-MIG-05,S10,R0,LOCAL_MOCK：MOCK-MIG-05 GAS 與 Python 遷移後每張分頁
 MOCK-MIG-06,S10,R0,LOCAL_MOCK：MOCK-MIG-06 GAS 與 Python 遷移後設定值相同,PASS,qa/h1_local_mock_results.json,50 項全同,public_catalog 3edd6037,WORKTREE
 MOCK-VER-01,S10,R0,LOCAL_MOCK：MOCK-VER-01 pqVerify_ 全部非 INFO 項目 PASS,PASS,qa/h1_local_mock_results.json,82 項,public_catalog 3edd6037,WORKTREE
 MOCK-VER-02,S10,R0,LOCAL_MOCK：MOCK-VER-02 GAS 由試算表重建的目錄摘要碼＝網站 public_catalog.json,PASS,qa/h1_local_mock_results.json,3edd6037 vs 3edd6037,public_catalog 3edd6037,WORKTREE
-MOCK-API-01,S7,R0,LOCAL_MOCK：MOCK-API-01 doGet 健康檢查不含秘密,PASS,qa/h1_local_mock_results.json,"{""ok"":true,""data"":{""service"":""pharmaquest"",""api_version"":""1"",""release"":""R1"",""build"":""efeaf537875c""},""error"":null,""request_id"":null,""api_version"":""1""}",public_catalog 3edd6037,WORKTREE
+MOCK-API-01,S7,R0,LOCAL_MOCK：MOCK-API-01 doGet 健康檢查不含秘密,PASS,qa/h1_local_mock_results.json,"{""ok"":true,""data"":{""service"":""pharmaquest"",""api_version"":""1"",""release"":""R1"",""build"":""710b97f27e78""},""error"":null,""request_id"":null,""api_version"":""1""}",public_catalog 3edd6037,WORKTREE
 MOCK-UI-01,S7,R0,LOCAL_MOCK：MOCK-UI-01 連通測試頁全部檢查 PASS（模擬後端）,PASS,qa/h1_local_mock_results.json,30 項 PASS,public_catalog 3edd6037,WORKTREE
 MOCK-UI-02,S7,R0,LOCAL_MOCK：MOCK-UI-02 回報內容不含後端網址、授權碼、密鑰、sub 或 email,PASS,qa/h1_local_mock_results.json,scan,public_catalog 3edd6037,WORKTREE
 MOCK-UI-03,S7,R0,LOCAL_MOCK：MOCK-UI-03 頁面無主控台錯誤,PASS,qa/h1_local_mock_results.json,,public_catalog 3edd6037,WORKTREE

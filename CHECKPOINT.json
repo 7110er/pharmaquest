@@ -1,8 +1,8 @@
 {
   "project": "pharmaquest",
-  "release": "R2",
-  "status": "R2 藍圖未施工項目補施工完成（工程面）；待部署新版本；病例內容類待臨床改寫與審查",
-  "as_of": "2026-12-03T01:10+08:00",
+  "release": "R2.1",
+  "status": "R2.1 建置完成；部署由 Claude 依常設授權執行；第 1 組 v3 待 Sean 簽核",
+  "as_of": "2026-12-03T16:40+08:00",
   "base_commit": "bd5b597",
   "branch": "dev（推送至 GitHub main）",
   "next_action": "①部署新版本 ②選單 2、3、11 ③學員端驗收（今日值班、探索地圖、任務報告、我的成長）④病例依遊戲化規格改寫送審",
@@ -119,7 +119,7 @@
     ]
   },
   "r2": {
-    "build": "efeaf537875c",
+    "build": "710b97f27e78",
     "tests": "node 106 PASS／0 FAIL／2 SKIP；S8、LOCAL_MOCK、LEARN_UI exit 0；突變 M1–M18 PASS；公開庫掃描 PASS",
     "defect_fixed": "DEF-R2-01 重跑遷移會把維護模式、免費開關改回初始值（已修；施工中於正式控制台攔下，未套用）",
     "pending_user": [

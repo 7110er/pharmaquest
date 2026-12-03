@@ -55,7 +55,8 @@
       var hit = idx[id];
       if (!hit) { steps.push({ i: i, id: id, label: id, kind: 'unknown' }); return; }
       var a = hit.a, n = hit.node;
-      var better = (n.actions || []).filter(function (b) { return b.id !== id && (b.kind === 'correct' || b.kind === 'acceptable'); }).map(function (b) { return b.label || b.id; });
+      // 核對台等分組節點：只列同一列（group）的其他正確選項，不把整張表的答案攤開
+      var better = (n.actions || []).filter(function (b) { return b.id !== id && (b.kind === 'correct' || b.kind === 'acceptable') && (!a.group || b.group === a.group); }).map(function (b) { return b.label || b.id; });
       var miss = !!ERROR_KINDS[a.kind];
       if (miss && firstMiss < 0) firstMiss = i;
       steps.push({ i: i, id: id, node: n.id, prompt: n.prompt || '', label: a.label || id, kind: a.kind || '', feedback: a.feedback || '',

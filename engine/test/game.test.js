@@ -106,3 +106,14 @@ test('GAME-09 三份遊戲層程式逐位元一致（瀏覽器、Apps Script、�
   assert.equal(h('engine/game.js'), h('docs/engine/game.js'));
   assert.equal(h('engine/game.js'), h('gas/GameCore.gs'));
 });
+
+test('GAME-10 覆盤在分組節點只列同一列的正確選項', () => {
+  const C2 = { case_id: 'T-G2', version: 1, initial_node: 'M', nodes: [
+    { id: 'M', ui: 'match', max_visits: 5, actions: [
+      { id: 'A_Y', group: 'a', label: 'a 符合', kind: 'error', next: 'M', guard: { not: { any: [{ done: 'A_Y' }, { done: 'A_N' }] } } },
+      { id: 'A_N', group: 'a', label: 'a 不符合', kind: 'correct', next: 'M', guard: { not: { any: [{ done: 'A_Y' }, { done: 'A_N' }] } } },
+      { id: 'B_N', group: 'b', label: 'b 不符合', kind: 'correct', next: 'E' }] },
+    { id: 'E', terminal: true }] };
+  const d = G.debrief(C2, ['A_Y', 'B_N']);
+  assert.deepEqual(d.steps[0].alternatives, ['a 不符合']);
+});

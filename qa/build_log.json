@@ -9,11 +9,11 @@
  },
  {
   "copy": "engine/game.js -> docs/engine/game.js",
-  "sha256": "1e69db3fb9bfe5717bb5565d848a6910561534d7e944b522601a6fa802f60693"
+  "sha256": "2965f5997e22cd5919da8d8d78fba8f990162087e85df80a31510aceba69b54f"
  },
  {
   "copy": "engine/game.js -> gas/GameCore.gs",
-  "sha256": "1e69db3fb9bfe5717bb5565d848a6910561534d7e944b522601a6fa802f60693"
+  "sha256": "2965f5997e22cd5919da8d8d78fba8f990162087e85df80a31510aceba69b54f"
  },
  {
   "copy": "engine/catalog.js -> gas/CatalogCore.gs",
@@ -28,7 +28,7 @@
   "engine_sha256": "86f329c4b6f30e19c4f113bcfdb69daf6498ae99417bb424a8f25edb5bd913b3"
  },
  {
-  "build": "efeaf537875c"
+  "build": "710b97f27e78"
  },
  {
   "bundle": "gas_bundle/PharmaQuest_backend.gs",
@@ -52,7 +52,7 @@
    "PreviewAssets.gs",
    "Preview.gs"
   ],
-  "sha256": "8fe238d7e4bc74c81f495c8f311c0641edcc6beef60fc84f95c9dea306ea24b7"
+  "sha256": "bb88e133f5ea68f13bb206384f9aac12af1f62f65410f1047503c9c393ef7cd1"
  },
  {
   "catalog": "docs/data/public_catalog.json",
