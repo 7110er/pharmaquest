@@ -1,11 +1,11 @@
 {
   "project": "pharmaquest",
   "release": "R2.1",
-  "status": "R2.1 建置完成；部署由 Claude 依常設授權執行；第 1 組 v3 待 Sean 簽核",
+  "status": "R2.1 已部署上線（後端第 3 版＝前端 710b97f27e78，閘門 13/13）；第 1 組 v3 草稿待 Sean 簽核",
   "as_of": "2026-12-03T16:40+08:00",
   "base_commit": "bd5b597",
   "branch": "dev（推送至 GitHub main）",
-  "next_action": "①部署新版本 ②選單 2、3、11 ③學員端驗收（今日值班、探索地圖、任務報告、我的成長）④病例依遊戲化規格改寫送審",
+  "next_action": "①Sean 審查並簽核第 1 組 v3 ②3–5 人試玩 ③D1–D3 裁決",
   "stop_point": "對話容量（提示詞 §10）",
   "verified": {
     "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
