@@ -1,11 +1,11 @@
 {
   "project": "pharmaquest",
-  "release": "R2.1",
-  "status": "R2.1 已部署上線（後端第 3 版＝前端 710b97f27e78，閘門 13/13）；第 1 組 v3 草稿待 Sean 簽核",
-  "as_of": "2026-12-03T16:40+08:00",
-  "base_commit": "bd5b597",
+  "release": "R2.2",
+  "status": "R2.2 已部署（Apps Script 第 4 版＝前端 eead5b0ed3bb）；登入暫停：告知書第 3 版待 Sean 核准（privacy_approved_version=2）、login_mode 仍為邀請碼、授權名單空白",
+  "as_of": "2026-12-28T15:30+08:00",
+  "base_commit": "b3e9ba2",
   "branch": "dev（推送至 GitHub main）",
-  "next_action": "①Sean 審查並簽核第 1 組 v3 ②3–5 人試玩 ③D1–D3 裁決",
+  "next_action": "①Sean：設定 B23 privacy_approved_version=3、B52 login_mode=授權名單、授權名單加入帳號 ②Sean 回覆「簽核 v3」後 Claude 執行選單 8／9 ③3–5 人試玩 ④D1–D3 裁決",
   "stop_point": "對話容量（提示詞 §10）",
   "verified": {
     "node_tests": "56 項：54 PASS、0 FAIL、2 SKIP（S2-05 BLOCKED、S5-NA）",
@@ -15,7 +15,8 @@
     "appendix_b_pdf": "PASS",
     "public_repo_scan": "PASS",
     "migration": "Python 與 GAS 遷移逐表逐欄一致；重跑 0 變更",
-    "h1_real": "PASS"
+    "h1_real": "PASS",
+    "r22_full_suite": "2026-12-28 重跑：node 108 PASS／0 FAIL／2 SKIP；S8、LOCAL_MOCK、LEARN_UI exit 0；mutation PASS（M1–M19）；公開庫掃描 PASS"
   },
   "blocked": [
     "H1-01..H1-04 真實部署與登入實測",
