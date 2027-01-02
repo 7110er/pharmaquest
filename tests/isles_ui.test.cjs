@@ -161,7 +161,7 @@ T('UI-10 失敗時關上：後端關閉、版本不同、告知書對不上、�
   gas = isles(); gas.setSetting('golive_approved_by', ''); await seeSet(gas, {}, /登入還沒開放/);
   await seeSet(isles(), { 'data/site_config.json': JSON.stringify({ backend_url: 'https://script.google.com/x', build: '000000000000' }) }, /版本不同/);
   const v5 = V4.replace('"version": "4"', '"version": "5"');
-  await seeSet(isles(), { 'data/appendix_a.json': v5 }, /內容對不上/);
+  await seeSet(isles(), { 'data/appendix_a.json': v5, 'data/notices/4.json': v5 }, /內容對不上/);
   gas = isles(); const p = page(gas); p.A.DB.d.first = 1; await p.login('u1'); await p.inOk(); const t = gas.ctx.pqTbl_('關卡'); gas.ctx.pqSetCell_(t, t.rows.findIndex((r) => r[0] === 'E2-PC1'), '開放(TRUE/FALSE)', 'FALSE');
   p.A.go('play', 'E2-PC1'); await p.until(() => p.text().includes('這一站現在沒有開放'), '剛被關的站'); await p.play('E2-PC5'); await p.sent();
   gas.setSetting('isles_enabled', 'FALSE'); await p.play('E2-PC5', true); await p.until(() => p.w.PQNET.role === null, '被關就登出'); assert.equal(p.A.DB.d.runs.filter((r) => r.u).length, 1, '走法還留著'); assert.equal(rowsOf(gas, '關卡紀錄').length, 1); clean(p); p.close();

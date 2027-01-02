@@ -103,7 +103,8 @@ export function buildIsles(root, src, log) {
   const net = fs.readFileSync(path.join(root, 'docs/assets/isles-net.js'), 'utf8');
   const gs = ['Isles.gs', 'Learner.gs', 'LearnerCore.gs', 'Api.gs'].map((f) => fs.readFileSync(path.join(root, 'gas', f), 'utf8')).join('');
   const notices = [path.join(root, 'docs/data/appendix_a.json'), ...list(path.join(root, 'docs/data/notices')), ...list(path.join(root, 'ops/notices'))].map((f) => fs.readFileSync(f, 'utf8')).join('');
-  const chars = [...new Set(app + ids.map((id) => sim[id] + view[id]).join('') + body + net + gs + notices + '，。、：；？！（）「」『』《》—…·％℃µ≥≤±×÷→←↑↓○●✓')].sort().join('');
+  // 前五個字原本只出現在告知書草稿的註記；留著，核准告知書時字型與建置碼才不會跟著變
+  const chars = [...new Set(app + ids.map((id) => sim[id] + view[id]).join('') + body + net + gs + notices + '妥尚待稿草，。、：；？！（）「」『』《》—…·％℃µ≥≤±×÷→←↑↓○●✓')].sort().join('');
   const tmp = path.join(os.tmpdir(), `pq_chars_${process.pid}.txt`);
   fs.writeFileSync(tmp, chars);
   const r = spawnSync('python3', ['-I', path.join(root, 'tools/build_isles.py'), '--chars', tmp, '--ttf', path.join(src, 'ttf'), '--out', path.join(root, 'docs/assets/fonts')], { encoding: 'utf8' });
