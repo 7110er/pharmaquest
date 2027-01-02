@@ -1,0 +1,36 @@
+TAP version 13
+# Not implemented: navigation to another Document
+# Subtest: BACK-03 退回網站（告知書第 3 版）配新後端、紙島關著：登入、走完病例、匯出（含紙島紀錄）、刪除都能用
+ok 1 - BACK-03 退回網站（告知書第 3 版）配新後端、紙島關著：登入、走完病例、匯出（含紙島紀錄）、刪除都能用
+  ---
+  duration_ms: 324.539002
+  type: 'test'
+  ...
+# Not implemented: navigation to another Document
+# Subtest: BACK-04 退回網站（告知書第 4 版）配新後端、紙島關著：登入、走完病例、匯出（含紙島紀錄）、刪除都能用
+ok 2 - BACK-04 退回網站（告知書第 4 版）配新後端、紙島關著：登入、走完病例、匯出（含紙島紀錄）、刪除都能用
+  ---
+  duration_ms: 128.848823
+  type: 'test'
+  ...
+# Subtest: LEARN-BUSY 病例練習頁：交卷時後端忙碌，顯示「再送一次」；按了就存到，只算一次
+ok 3 - LEARN-BUSY 病例練習頁：交卷時後端忙碌，顯示「再送一次」；按了就存到，只算一次
+  ---
+  duration_ms: 78.979009
+  type: 'test'
+  ...
+# Subtest: BACK-05 退回包只換了兩個資料檔；建置碼和新後端相同；舊網站原樣放回去會被擋下（所以才需要退回包）
+ok 4 - BACK-05 退回包只換了兩個資料檔；建置碼和新後端相同；舊網站原樣放回去會被擋下（所以才需要退回包）
+  ---
+  duration_ms: 57.752244
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 973.976353

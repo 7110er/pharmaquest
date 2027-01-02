@@ -24,7 +24,10 @@ var pqGetReservedCase_ = pqWithSession_(function (payload, ctx, who, rel) {
 var pqSubmitReserved_ = pqWithSession_(function (payload, ctx, who, rel) {
   if (String(ctx.settings.unseen_enabled).toUpperCase() === 'FALSE') return { __error: 'ERR_NOT_AVAILABLE', message: '未見挑戰尚未開放' };
   if (typeof payload.case_key !== 'string' || !rel.reserved[payload.case_key]) return { __error: 'ERR_NOT_FOUND', message: '找不到病例' };
-  var offers = pqUnseenFor_(rel, pqGameAttempts_(pqMyAttempts_(who.personId)));
+  var mine = pqMyAttempts_(who.personId);
+  // 重送：第一次其實已經存到，挑戰已從清單消失，仍要回得出同一份報告
+  if (typeof payload.idempotency_key === 'string' && mine.some(function (a) { return String(a.idempotency_key) === payload.idempotency_key; })) return pqSubmitCore_(payload, ctx, who, rel, rel.reserved[payload.case_key].c, { contrast_type: '' });
+  var offers = pqUnseenFor_(rel, pqGameAttempts_(mine));
   var hit = offers.filter(function (o) { return o.case_key === payload.case_key; })[0];
   if (!hit) return { __error: 'ERR_NOT_FOUND', message: '這個未見挑戰已完成或未開放' };
   return pqSubmitCore_(payload, ctx, who, rel, rel.reserved[payload.case_key].c, { contrast_type: hit.contrast_type });
@@ -189,19 +192,23 @@ var pqGetSharedAttempt_ = pqWithSession_(function (payload, ctx, who, rel) {
 var PQ_REPORT_KINDS = ['內容可能有誤', '來源過期', '選項不清楚', '畫面無法操作', '其他'];
 var pqReportProblem_ = pqWithSession_(function (payload, ctx, who) {
   if (PQ_REPORT_KINDS.indexOf(payload.kind) < 0) return { __error: 'ERR_PAYLOAD', message: '回報類別錯誤' };
-  if (typeof payload.case_key !== 'string' || payload.case_key.length > 60) return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
+  if (typeof payload.case_key !== 'string' || !PQ_CASE_KEY_RE.test(payload.case_key)) return { __error: 'ERR_PAYLOAD', message: '參數格式錯誤' };
+  pqWriteReport_(payload.kind, payload.case_key);
+  return { received: true };
+});
+
+function pqWriteReport_(kind, objectKey) {
   var t = pqTbl_('回報');
   var row = {};
   t.hdr.forEach(function (h) { row[h] = ''; });
   var put = function (cands, v) { for (var i = 0; i < cands.length; i++) if (t.hdr.indexOf(cands[i]) >= 0) { row[cands[i]] = v; return; } };
   put(['report_id', '回報ID', 'id'], 'RP-' + Utilities.getUuid().slice(0, 13));
-  put(['類別', 'kind', '問題類別'], payload.kind);
-  put(['對象', 'case_id', 'object_key'], payload.case_key);
-  put(['回報時間', 'created_at', '時間'], new Date().toISOString());
-  put(['狀態', 'status'], '待處理');
+  put(['類別', 'kind', '問題類別'], kind);
+  put(['對象', 'case_id', 'object_key'], objectKey);
+  put(['回報時間', 'created_at', '建立時間', '時間'], new Date().toISOString());   // 控制台欄名是「建立時間」「處理狀態」，原本沒有列到，兩格一直是空白
+  put(['狀態', 'status', '處理狀態'], '待處理');
   pqAppend_(t, row);
-  return { received: true };
-});
+}
 
 function pqRandomHex_(n) {
   var b = pqRandomBytes_(n);

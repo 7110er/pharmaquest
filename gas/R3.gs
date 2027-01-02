@@ -68,7 +68,8 @@ var pqGetPlatformDashboard_ = pqWithSession_(function (payload, ctx, who, rel) {
 
 /* ---------- 服務日誌（K12）：每次呼叫在快取計數，每日清除排程寫入「服務日誌」 ---------- */
 var PQ_ROUTE_GROUP = { publicInfo: 'public', authChallenge: 'auth', login: 'auth', logout: 'auth', authProbe: 'auth', exportMyData: 'data', deleteMyData: 'data',
-  getTeacherCase: 'teacher', submitTeacherAssessment: 'teacher', getOrgDashboard: 'dashboard', getPlatformDashboard: 'dashboard', getMyDashboard: 'dashboard' };
+  getTeacherCase: 'teacher', submitTeacherAssessment: 'teacher', getOrgDashboard: 'dashboard', getPlatformDashboard: 'dashboard', getMyDashboard: 'dashboard',
+  getIsles: 'isles', getPack: 'isles', submitRun: 'isles', shareRun: 'isles', revokeRunShare: 'isles', openSharedRun: 'isles', addRunNote: 'isles', setIsleTask: 'isles', reportIsle: 'isles', getIsleBoard: 'isles', getRuleSigns: 'isles', signRule: 'isles' };
 
 function pqSvcCount_(action, code, ms) {
   try {
@@ -78,7 +79,7 @@ function pqSvcCount_(action, code, ms) {
     var cache = CacheService.getScriptCache();
     var o = JSON.parse(cache.get(key) || '{}');
     o.request_count = (o.request_count || 0) + 1;
-    var k = !code ? 'success_count' : /^ERR_(PAYLOAD|BAD|EMPTY|TOO|API|UNKNOWN|CONFIRM|NOT_FOUND|INVITE|NEED)/.test(code) ? 'validation_error_count' : /^ERR_(SESSION|FORBIDDEN|CLAIMS|STATE|ACCOUNT)/.test(code) ? 'auth_denied_count' : /RATE|DAILY_CAP/.test(code) ? 'rate_limited_count' : code === 'ERR_SYSTEM' ? 'system_error_count' : 'validation_error_count';
+    var k = !code ? 'success_count' : /^ERR_(PAYLOAD|BAD|EMPTY|TOO|API|UNKNOWN|CONFIRM|NOT_FOUND|INVITE|NEED)/.test(code) ? 'validation_error_count' : /^ERR_(SESSION|FORBIDDEN|CLAIMS|STATE|ACCOUNT)/.test(code) ? 'auth_denied_count' : /RATE|_CAP|BUSY/.test(code) ? 'rate_limited_count' : code === 'ERR_SYSTEM' ? 'system_error_count' : 'validation_error_count';
     o[k] = (o[k] || 0) + 1;
     var b = ms < 1000 ? '<1s' : ms < 3000 ? '1-3s' : ms < 10000 ? '3-10s' : '>10s';
     o.h = o.h || {}; o.h[b] = (o.h[b] || 0) + 1;

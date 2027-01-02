@@ -7,6 +7,8 @@
 var PQ_API_VERSION = '1';
 var PQ_MAX_BODY = 8000;          // R0／H1 所需請求都很小；超過即拒絕
 var PQ_MAX_DEPTH = 4;
+var PQ_MAX_RUN_BODY = 32000;     // 只有 submitRun（紙島逐步操作，最多 400 步）放寬
+var PQ_MAX_RUN_DEPTH = 6;
 
 // 主規格 §6.2 allowlist（R0 只實作 publicInfo、authChallenge 與 H1 用的 authProbe；其餘回 ERR_NOT_AVAILABLE）
 var PQ_ALLOWLIST = ['publicInfo', 'authChallenge', 'login', 'consent', 'logout', 'revokeSessions', 'getBootstrap',
@@ -14,6 +16,8 @@ var PQ_ALLOWLIST = ['publicInfo', 'authChallenge', 'login', 'consent', 'logout',
   'getTeacherCase', 'submitTeacherAssessment', 'createTaskCard', 'updateTaskCard', 'shareAttempt', 'revokeShare',
   'getSharedAttempt', 'getMyDashboard', 'getOrgDashboard', 'getPlatformDashboard', 'reportProblem', 'exportMyData',
   'deleteMyData',
+  'getIsles', 'getPack', 'submitRun', 'shareRun', 'revokeRunShare', 'openSharedRun', 'addRunNote', 'setIsleTask', 'reportIsle',
+  'getIsleBoard', 'getRuleSigns', 'signRule',   // 紙島關卡（gas/Isles.gs）；isles_enabled 不是 TRUE 一律 ERR_NOT_AVAILABLE
   'authProbe'];               // H1 專用：只回報檢查結果，不建立任何個人紀錄；設定 h1_probe_enabled=FALSE 即關閉
 
 var PQ_HANDLERS = {
@@ -40,7 +44,19 @@ var PQ_HANDLERS = {
   reportProblem: function (payload, ctx) { return pqReportProblem_(payload, ctx); },
   getMyDashboard: function (payload, ctx) { return pqGetMyDashboard_(payload, ctx); },
   getOrgDashboard: function (payload, ctx) { return pqGetOrgDashboard_(payload, ctx); },
-  getPlatformDashboard: function (payload, ctx) { return pqGetPlatformDashboard_(payload, ctx); }
+  getPlatformDashboard: function (payload, ctx) { return pqGetPlatformDashboard_(payload, ctx); },
+  getIsles: function (payload, ctx) { return pqGetIsles_(payload, ctx); },
+  getPack: function (payload, ctx) { return pqGetPack_(payload, ctx); },
+  submitRun: function (payload, ctx) { return pqSubmitRun_(payload, ctx); },
+  shareRun: function (payload, ctx) { return pqShareRun_(payload, ctx); },
+  revokeRunShare: function (payload, ctx) { return pqRevokeRunShare_(payload, ctx); },
+  openSharedRun: function (payload, ctx) { return pqOpenSharedRun_(payload, ctx); },
+  addRunNote: function (payload, ctx) { return pqAddRunNote_(payload, ctx); },
+  setIsleTask: function (payload, ctx) { return pqSetIsleTask_(payload, ctx); },
+  reportIsle: function (payload, ctx) { return pqReportIsle_(payload, ctx); },
+  getIsleBoard: function (payload, ctx) { return pqGetIsleBoard_(payload, ctx); },
+  getRuleSigns: function (payload, ctx) { return pqGetRuleSigns_(payload, ctx); },
+  signRule: function (payload, ctx) { return pqSignRule_(payload, ctx); }
 };
 
 function doGet() {
@@ -53,12 +69,14 @@ function doPost(e) {
   try {
     var body = e && e.postData && typeof e.postData.contents === 'string' ? e.postData.contents : '';
     if (!body) return pqErr_('ERR_EMPTY', '空白請求', null, started);
-    if (body.length > PQ_MAX_BODY) return pqErr_('ERR_TOO_LARGE', '請求過大', null, started);
+    var big = body.length > PQ_MAX_BODY;
+    if (body.length > PQ_MAX_RUN_BODY) return pqErr_('ERR_TOO_LARGE', '請求過大', null, started);
     var req;
-    try { req = JSON.parse(body); } catch (x) { return pqErr_('ERR_BAD_JSON', '不是有效的 JSON', null, started); }
+    try { req = JSON.parse(body); } catch (x) { return big ? pqErr_('ERR_TOO_LARGE', '請求過大', null, started) : pqErr_('ERR_BAD_JSON', '不是有效的 JSON', null, started); }
+    if (big && !(req && req.action === 'submitRun')) return pqErr_('ERR_TOO_LARGE', '請求過大', null, started);
     if (!req || typeof req !== 'object' || Array.isArray(req)) return pqErr_('ERR_BAD_REQUEST', '格式錯誤', null, started);
     if (typeof req.request_id === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(req.request_id)) requestId = req.request_id;
-    if (pqDepth_(req) > PQ_MAX_DEPTH) return pqErr_('ERR_TOO_DEEP', '結構過深', requestId, started);
+    if (pqDepth_(req) > (req.action === 'submitRun' ? PQ_MAX_RUN_DEPTH : PQ_MAX_DEPTH)) return pqErr_('ERR_TOO_DEEP', '結構過深', requestId, started);
     if (String(req.api_version) !== PQ_API_VERSION) return pqErr_('ERR_API_VERSION', 'API 版本不符', requestId, started);
     var action = req.action;
     if (typeof action !== 'string' || PQ_ALLOWLIST.indexOf(action) < 0) return pqErr_('ERR_UNKNOWN_ACTION', '不支援的動作', requestId, started);
@@ -70,6 +88,10 @@ function doPost(e) {
     if (result && result.__error) return pqErr_(result.__error, result.message || '', requestId, started, result.data);
     return pqJson_({ ok: true, data: result, error: null, request_id: requestId, api_version: PQ_API_VERSION, server_ms: Date.now() - started });
   } catch (err) {
+    if (err && err.pqBusy) {
+      if (typeof pqSvcCount_ === 'function') pqSvcCount_(action || 'system', 'ERR_BUSY', Date.now() - started);
+      return pqErr_('ERR_BUSY', '現在很多人同時送，等幾秒再按一次', requestId, started);
+    }
     console.error('doPost', err && err.stack ? err.stack : err);
     if (typeof pqSvcCount_ === 'function') pqSvcCount_('system', 'ERR_SYSTEM', Date.now() - started);
     return pqErr_('ERR_SYSTEM', '系統錯誤', requestId, started);
@@ -145,7 +167,10 @@ function pqPublicInfo_(ctx) {
   info.login_mode = String(s.login_mode || '') === '授權名單' ? '授權名單' : '邀請碼';
   info.gate_met = gate.total - gate.unmet.length;
   info.gate_total = gate.total;
-  if (gate.open) info.privacy = { notice_version: s.privacy_notice_version, contact_email: s.privacy_contact_email, reply_workdays: s.privacy_reply_workdays, invite_code_length: Number(s.invite_code_length || 12) };
+  // 告知書：回報使用中（已核准）的版本；網頁拿不到這一版的內容時，由網頁關閉登入並說明原因
+  if (gate.open && PQLearnerCore.noticeVersion(s) !== s.privacy_notice_version) info.privacy_pending_version = s.privacy_notice_version;
+  if (gate.open) { var shut = pqIslesClosed_(s); info.isles = { open: !shut, why: shut, mode: pqIslesCfg_(s).strict ? '簽核後' : '演練' }; }
+  if (gate.open) info.privacy = { notice_version: PQLearnerCore.noticeVersion(s), contact_email: s.privacy_contact_email, reply_workdays: s.privacy_reply_workdays, invite_code_length: Number(s.invite_code_length || 12) };
   info.server_time = new Date().toISOString();
   return info;
 }

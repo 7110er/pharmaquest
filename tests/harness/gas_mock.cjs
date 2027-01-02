@@ -26,23 +26,35 @@ class MockRange {
   clearContent() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.sheet.set(this.r + i, this.c + j, ''); return this; }
   setFontWeight() { return this; }
   setFormula(f) { this.sheet.set(this.r, this.c, f); return this; }
-  setNumberFormat() { return this; }
+  setNumberFormat(f) { this.sheet.fmt.push([this.r, this.c, this.r + this.nr - 1, this.c + this.nc - 1, f]); return this; }
 }
 
 class MockSheet {
   // 匯入的分頁以「剛好用到的欄數」為上限（最嚴格情境），新分頁為 Google 預設 26 欄
-  constructor(name, data, maxCols) { this.name = name; this.data = (data || []).map((r) => r.map((v) => (v === null ? '' : v))); this.maxCols = maxCols || Math.max(1, ...this.data.map((r) => r.length)); }
-  set(r, c, v) { while (this.data.length < r) this.data.push([]); const row = this.data[r - 1]; while (row.length < c) row.push(''); row[c - 1] = v; if (c > this.maxCols) throw new Error(`寫入超出欄數 ${this.name}!C${c}（未先 insertColumnsAfter）`); }
+  constructor(name, data, maxCols) { this.name = name; this.data = (data || []).map((r) => r.map((v) => (v === null ? '' : v))); this.maxCols = maxCols || Math.max(1, ...this.data.map((r) => r.length)); this.fmt = []; this.coerce = false; this.maxRows = 1000; }
+  // coerce＝true 時模擬試算表的自動轉型：不是純文字格式的格子，像數字的字串會變成數字（1234e5 → 123400000）
+  isText(r, c) { for (let i = this.fmt.length - 1; i >= 0; i--) { const f = this.fmt[i]; if (r >= f[0] && r <= f[2] && c >= f[1] && c <= f[3]) return f[4] === '@'; } return false; }
+  set(r, c, v) {
+    if (this.coerce && typeof v === 'string' && /^\d+(\.\d+)?(e\d+)?$/i.test(v) && !this.isText(r, c)) v = Number(v);
+    if (r > this.getMaxRows() && r > 1000 && this.strictRows) throw new Error(`寫入超出列數 ${this.name}!${r}（未先 insertRowsAfter）`);
+    while (this.data.length < r) this.data.push([]); const row = this.data[r - 1]; while (row.length < c) row.push(''); row[c - 1] = v; if (c > this.maxCols) throw new Error(`寫入超出欄數 ${this.name}!C${c}（未先 insertColumnsAfter）`); }
   getName() { return this.name; }
   getLastRow() { for (let i = this.data.length; i > 0; i--) if (this.data[i - 1].some((v) => v !== '' && v !== null && v !== undefined)) return i; return 0; }
   getLastColumn() { let m = 0; this.data.forEach((r) => r.forEach((v, j) => { if (v !== '' && v !== null && v !== undefined) m = Math.max(m, j + 1); })); return m; }
   getMaxColumns() { return this.maxCols; }
-  getMaxRows() { return Math.max(1000, this.data.length); }
+  getMaxRows() { return Math.max(this.maxRows, this.data.length); }
+  insertRowsAfter(after, n) { this.maxRows = this.getMaxRows() + n; }
   insertColumnsAfter(after, n) { this.maxCols += n; }
   getDataRange() { return new MockRange(this, 1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
   getRange(r, c, nr, nc) { return new MockRange(this, r, c, nr || 1, nc || 1); }
   appendRow(arr) { const r = this.getLastRow() + 1; arr.forEach((v, j) => this.set(r, j + 1, v)); }
   deleteRow(r) { this.data.splice(r - 1, 1); }
+  deleteRows(r, n) { if (n >= this.getMaxRows() - 1) throw new Error('不能刪光標題以外的列'); this.maxRows = Math.max(2, this.getMaxRows() - n); this.data.splice(r - 1, n); }
+  getRangeList(list) {
+    const col = (x) => [...x].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+    const rs = list.map((a) => { const m = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(a); if (!m) throw new Error('範圍寫法錯誤 ' + a); return new MockRange(this, +m[2], col(m[1]), +m[4] - +m[2] + 1, col(m[3]) - col(m[1]) + 1); });
+    return { clearContent() { rs.forEach((r) => r.clearContent()); return this; } };
+  }
   setFrozenRows() {}
 }
 
@@ -73,7 +85,7 @@ function createMockGoogle() {
   return g;
 }
 
-function createGas({ root, templateValues, settingsOverride, props }) {
+function createGas({ root, templateValues, settingsOverride, props, files }) {
   const sheets = Object.entries(templateValues).map(([n, rows]) => new MockSheet(n, rows.map((r) => r.map((v) => (n === '設定' && (v === 'TRUE' || v === 'FALSE') ? v === 'TRUE' : v)))));
   const ss = {
     getSheetByName: (n) => sheets.find((s) => s.name === n) || null,
@@ -110,7 +122,8 @@ function createGas({ root, templateValues, settingsOverride, props }) {
     }
   };
   vm.createContext(ctx);
-  fs.readdirSync(path.join(root, 'gas')).filter((f) => f.endsWith('.gs')).sort().forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, 'gas', f), 'utf8'), ctx, { filename: f }));
+  // files＝改載入這幾個檔（分檔貼上版、缺檔、不同順序的測試用）
+  (files || fs.readdirSync(path.join(root, 'gas')).filter((f) => f.endsWith('.gs')).sort().map((f) => path.join(root, 'gas', f))).forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: path.basename(f) }));
   const api = {
     ctx, ss, google, propStore,
     migrate: (apply) => ctx.pqMigrate_(apply),

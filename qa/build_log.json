@@ -28,7 +28,174 @@
   "engine_sha256": "86f329c4b6f30e19c4f113bcfdb69daf6498ae99417bb424a8f25edb5bd913b3"
  },
  {
-  "build": "eead5b0ed3bb"
+  "isles": 55,
+  "demo": [
+   "E1-SBP2"
+  ],
+  "sim_core_kb": 539,
+  "files": 10,
+  "packs_kb": {
+   "1": 147,
+   "2": 143,
+   "3": 122,
+   "4": 115,
+   "5": 179,
+   "6": 150,
+   "7": 112,
+   "8": 138
+  },
+  "fonts": {
+   "fonts": "built",
+   "kb": {
+    "N9": 224,
+    "N5": 226,
+    "IA": 424,
+    "DG": 2
+   },
+   "missing": {
+    "N9": "✗",
+    "N5": "✗",
+    "IA": "≤≥✓✗"
+   }
+  }
+ },
+ {
+  "build": "4dc76f79c984"
+ },
+ {
+  "bundle": "private/PharmaQuest_backend.gs",
+  "files": [
+   "Build.gs",
+   "Schema.gs",
+   "EngineCore.gs",
+   "GameCore.gs",
+   "CatalogCore.gs",
+   "AuthCore.gs",
+   "LearnerCore.gs",
+   "MetricsCore.gs",
+   "Api.gs",
+   "Auth.gs",
+   "Learner.gs",
+   "R2.gs",
+   "R3.gs",
+   "SimCore.gs",
+   "PackAssets.gs",
+   "PackAssets1.gs",
+   "PackAssets2.gs",
+   "PackAssets3.gs",
+   "PackAssets4.gs",
+   "PackAssets5.gs",
+   "PackAssets6.gs",
+   "PackAssets7.gs",
+   "PackAssets8.gs",
+   "Isles.gs",
+   "Admin.gs",
+   "Migrate.gs",
+   "Seed.gs",
+   "PreviewAssets.gs",
+   "Preview.gs"
+  ],
+  "bytes": 2007020,
+  "sha256": "fe9abe49c40e52f0f4e0df1c7f374f8dedffc7af77c515910094feb6b90810c9"
+ },
+ {
+  "bundle": "private/分檔/00_主檔.gs",
+  "files": [
+   "Build.gs",
+   "Schema.gs",
+   "EngineCore.gs",
+   "GameCore.gs",
+   "CatalogCore.gs",
+   "AuthCore.gs",
+   "LearnerCore.gs",
+   "MetricsCore.gs",
+   "Api.gs",
+   "Auth.gs",
+   "Learner.gs",
+   "R2.gs",
+   "R3.gs",
+   "PackAssets.gs",
+   "Isles.gs",
+   "Admin.gs",
+   "Migrate.gs",
+   "Seed.gs",
+   "PreviewAssets.gs",
+   "Preview.gs"
+  ],
+  "bytes": 314068,
+  "sha256": "79aa3cec3a8ee084d8d57ff9ada0554c5421669dbef2fbfc33029c90a2ca6bfe"
+ },
+ {
+  "bundle": "private/分檔/紙島_規則.gs",
+  "files": [
+   "SimCore.gs"
+  ],
+  "bytes": 552010,
+  "sha256": "eadaf47699e6071983310a9a584faf7c29f0f840026f8ee0929d25f5c2fdb9b0"
+ },
+ {
+  "bundle": "private/分檔/紙島_包1.gs",
+  "files": [
+   "PackAssets1.gs"
+  ],
+  "bytes": 151544,
+  "sha256": "2192dbc817d8b7132b8dd3731e5697d5413a5e7bb5a47ebfa30671457bdb7882"
+ },
+ {
+  "bundle": "private/分檔/紙島_包2.gs",
+  "files": [
+   "PackAssets2.gs"
+  ],
+  "bytes": 147978,
+  "sha256": "218f4f04f456e205ec285d2cbbbfc1a788b874aa7ca91ca8f7336d3ea7ce7c22"
+ },
+ {
+  "bundle": "private/分檔/紙島_包3.gs",
+  "files": [
+   "PackAssets3.gs"
+  ],
+  "bytes": 125628,
+  "sha256": "fb06f804d6b99465c2bdc4f0840423d9e786c0fbd9fdf36d9ff7a5b90847e8bc"
+ },
+ {
+  "bundle": "private/分檔/紙島_包4.gs",
+  "files": [
+   "PackAssets4.gs"
+  ],
+  "bytes": 118889,
+  "sha256": "ec73efea2c0f199172559a29ca67aa9270faf1c6e41279c9a79b14e3a018982b"
+ },
+ {
+  "bundle": "private/分檔/紙島_包5.gs",
+  "files": [
+   "PackAssets5.gs"
+  ],
+  "bytes": 184642,
+  "sha256": "f6179deb9ce704a85c761de8cc751530d7cac090d81a46b8bec56d7d51ce561a"
+ },
+ {
+  "bundle": "private/分檔/紙島_包6.gs",
+  "files": [
+   "PackAssets6.gs"
+  ],
+  "bytes": 154610,
+  "sha256": "65bf9b20c9f83a0e22132172351b97628763bd33c65e00bf9d86f8e728e1c93a"
+ },
+ {
+  "bundle": "private/分檔/紙島_包7.gs",
+  "files": [
+   "PackAssets7.gs"
+  ],
+  "bytes": 115774,
+  "sha256": "aeccab78e1941794746deed2631c9e9acb2cddb57cef9122bb8e8d7abdc12d2c"
+ },
+ {
+  "bundle": "private/分檔/紙島_包8.gs",
+  "files": [
+   "PackAssets8.gs"
+  ],
+  "bytes": 142933,
+  "sha256": "ea74607d13d8f5e8655ef6e07b25b32db93529e09d66782948abeb93e72dd2e8"
  },
  {
   "bundle": "gas_bundle/PharmaQuest_backend.gs",
@@ -46,20 +213,56 @@
    "Learner.gs",
    "R2.gs",
    "R3.gs",
+   "Isles.gs",
    "Admin.gs",
    "Migrate.gs",
    "Seed.gs",
    "PreviewAssets.gs",
    "Preview.gs"
   ],
-  "sha256": "63021560031ab3cab3475ffbc2df6f08c59cefa330fb46135e807a6d17d38530"
+  "bytes": 304957,
+  "sha256": "fff79f7bdc6ed686b07abb2986703a4e17941058da5e969110e035aad6cbb975"
  },
  {
-  "catalog": "docs/data/public_catalog.json",
-  "catalog_digest": "3edd6037",
-  "epas": 8,
-  "competencies": 15,
-  "milestones": 143,
-  "stations": 55
+  "isles_scan": {
+   "files_scanned": 122,
+   "by_git": false,
+   "texts_checked": 2518,
+   "verdict": "PASS",
+   "findings": []
+  }
+ },
+ {
+  "rollback": {
+   "build": "4dc76f79c984",
+   "sites": [
+    {
+     "v": "3",
+     "draft": false,
+     "files": 16
+    },
+    {
+     "v": "4",
+     "draft": true,
+     "files": 16
+    }
+   ]
+  }
+ },
+ {
+  "deliver": "/tmp/pq7",
+  "build": "4dc76f79c984",
+  "kb": {
+   "00_主檔": 307,
+   "紙島_規則": 539,
+   "紙島_包1": 148,
+   "紙島_包2": 145,
+   "紙島_包3": 123,
+   "紙島_包4": 116,
+   "紙島_包5": 180,
+   "紙島_包6": 151,
+   "紙島_包7": 113,
+   "紙島_包8": 140
+  }
  }
 ]

@@ -1,0 +1,337 @@
+TAP version 13
+# Subtest: ISLE-01 啟用選單：先列出要做什麼；取消就什麼都不改；按確定建 8 張分頁與設定，仍是關閉；重跑 0 項；控制台驗證結果不變
+ok 1 - ISLE-01 啟用選單：先列出要做什麼；取消就什麼都不改；按確定建 8 張分頁與設定，仍是關閉；重跑 0 項；控制台驗證結果不變
+  ---
+  duration_ms: 72.353516
+  type: 'test'
+  ...
+# Subtest: ISLE-02 已有同名但不相干的分頁：停止，不覆寫
+ok 2 - ISLE-02 已有同名但不相干的分頁：停止，不覆寫
+  ---
+  duration_ms: 16.140848
+  type: 'test'
+  ...
+# Subtest: ISLE-03 失敗時關上：總開關、分頁、告知書版本、登入、閘門，缺一項 12 個端點全部不給
+ok 3 - ISLE-03 失敗時關上：總開關、分頁、告知書版本、登入、閘門，缺一項 12 個端點全部不給
+  ---
+  duration_ms: 52.904827
+  type: 'test'
+  ...
+# Subtest: ISLE-04 沒建紙島分頁：登入、病例練習、匯出、刪除、每日清除都和以前一樣
+ok 4 - ISLE-04 沒建紙島分頁：登入、病例練習、匯出、刪除、每日清除都和以前一樣
+  ---
+  duration_ms: 16.123694
+  type: 'test'
+  ...
+# Subtest: ISLE-05 getIsles：55 站、只有公開欄位、沒有答案、沒有 person_id；燈塔不滿 10 人不顯示
+ok 5 - ISLE-05 getIsles：55 站、只有公開欄位、沒有答案、沒有 person_id；燈塔不滿 10 人不顯示
+  ---
+  duration_ms: 23.997542
+  type: 'test'
+  ...
+# Subtest: ISLE-06 getPack：8 島 55 站都載得起來，用發出去的包走 best 與 bad，結局和後端相同
+ok 6 - ISLE-06 getPack：8 島 55 站都載得起來，用發出去的包走 best 與 bad，結局和後端相同
+  ---
+  duration_ms: 325.234774
+  type: 'test'
+  ...
+# Subtest: ISLE-07 submitRun：55 站各 2 個起點，後端存的結局＝重算的結局；紀錄合併回 getIsles
+ok 7 - ISLE-07 submitRun：55 站各 2 個起點，後端存的結局＝重算的結局；紀錄合併回 getIsles
+  ---
+  duration_ms: 183.387729
+  type: 'test'
+  ...
+# Subtest: ISLE-08 重送：同鑰匙同內容回同一份完整結果、不多存；同鑰匙不同內容拒收；關站後重送仍拿得到回執
+ok 8 - ISLE-08 重送：同鑰匙同內容回同一份完整結果、不多存；同鑰匙不同內容拒收；關站後重送仍拿得到回執
+  ---
+  duration_ms: 26.546143
+  type: 'test'
+  ...
+# Subtest: ISLE-09 亂改的操作紀錄與參數一律拒收，不寫入
+ok 9 - ISLE-09 亂改的操作紀錄與參數一律拒收，不寫入
+  ---
+  duration_ms: 39.597668
+  type: 'test'
+  ...
+# Subtest: ISLE-10 兩支手機的選項：同一組號碼、兩個角色都收得到
+ok 10 - ISLE-10 兩支手機的選項：同一組號碼、兩個角色都收得到
+  ---
+  duration_ms: 26.450918
+  type: 'test'
+  ...
+# Subtest: ISLE-11 內容版本不同：存成未核算並說明，不算進結局
+ok 11 - ISLE-11 內容版本不同：存成未核算並說明，不算進結局
+  ---
+  duration_ms: 32.130137
+  type: 'test'
+  ...
+# Subtest: ISLE-12 每日上限；同一題再走一次記為 rewound
+ok 12 - ISLE-12 每日上限；同一題再走一次記為 rewound
+  ---
+  duration_ms: 26.897464
+  type: 'test'
+  ...
+# Subtest: ISLE-13 請求大小與深度：只有 submitRun 放寬到 32000 字元、6 層
+ok 13 - ISLE-13 請求大小與深度：只有 submitRun 放寬到 32000 字元、6 層
+  ---
+  duration_ms: 27.509288
+  type: 'test'
+  ...
+# Subtest: ISLE-14 關站：不在包裡、不收紀錄；整座島都關著就不發
+ok 14 - ISLE-14 關站：不在包裡、不收紀錄；整座島都關著就不發
+  ---
+  duration_ms: 37.079727
+  type: 'test'
+  ...
+# Subtest: ISLE-15 簽核：學員不行；兩位要不同人、不同姓名；同一人重簽只改自己那格；第三人擋下；公式與病人資料擋下
+ok 15 - ISLE-15 簽核：學員不行；兩位要不同人、不同姓名；同一人重簽只改自己那格；第三人擋下；公式與病人資料擋下
+  ---
+  duration_ms: 46.497011
+  type: 'test'
+  ...
+# Subtest: ISLE-16 簽核後模式：只開兩位都同意的站；內容（規則或畫面）改了就自動失效、要重簽；填錯模式當成較嚴
+ok 16 - ISLE-16 簽核後模式：只開兩位都同意的站；內容（規則或畫面）改了就自動失效、要重簽；填錯模式當成較嚴
+  ---
+  duration_ms: 78.541201
+  type: 'test'
+  ...
+# Subtest: ISLE-17 分享與便條：教師看得到走法、看不到是誰；便條擋病人資料；收回與過期就打不開
+ok 17 - ISLE-17 分享與便條：教師看得到走法、看不到是誰；便條擋病人資料；收回與過期就打不開
+  ---
+  duration_ms: 56.000135
+  type: 'test'
+  ...
+# Subtest: ISLE-18 帶回工作只收清單上的五種；拿掉就刪；回報寫進現有「回報」分頁並帶版本
+ok 18 - ISLE-18 帶回工作只收清單上的五種；拿掉就刪；回報寫進現有「回報」分頁並帶版本
+  ---
+  duration_ms: 31.686432
+  type: 'test'
+  ...
+# Subtest: ISLE-19 科內彙整：不滿 10 人不顯示；兩邊都滿才回顧到的人數與最常走到的結局；取 5 的倍數；整週同一份；門檻不能調低；燈塔每人每週最多 3 局
+ok 19 - ISLE-19 科內彙整：不滿 10 人不顯示；兩邊都滿才回顧到的人數與最常走到的結局；取 5 的倍數；整週同一份；門檻不能調低；燈塔每人每週最多 3 局
+  ---
+  duration_ms: 124.802306
+  type: 'test'
+  ...
+# Subtest: ISLE-20 匯出含紙島資料；刪除後查無本人代碼，簽核列保留但清空代碼；別人的不動
+ok 20 - ISLE-20 匯出含紙島資料；刪除後查無本人代碼，簽核列保留但清空代碼；別人的不動
+  ---
+  duration_ms: 55.214423
+  type: 'test'
+  ...
+# Subtest: ISLE-21 送出前後有人刪資料（列號位移）：重送仍認得、不重複
+ok 21 - ISLE-21 送出前後有人刪資料（列號位移）：重送仍認得、不重複
+  ---
+  duration_ms: 31.972475
+  type: 'test'
+  ...
+# Subtest: ISLE-22 公開版單檔不含關卡內容，貼去部署時紙島維持關閉；部署版單檔含 55 站，兩份建置碼相同
+ok 22 - ISLE-22 公開版單檔不含關卡內容，貼去部署時紙島維持關閉；部署版單檔含 55 站，兩份建置碼相同
+  ---
+  duration_ms: 28.407841
+  type: 'test'
+  ...
+# Subtest: ISLE-23 公開網站：只有示範站的程式；CSP 不放行 eval；沒有行內樣式
+ok 23 - ISLE-23 公開網站：只有示範站的程式；CSP 不放行 eval；沒有行內樣式
+  ---
+  duration_ms: 0.890049
+  type: 'test'
+  ...
+# Subtest: B0-01 告知書換版：新版還沒核准時舊版照常用，登入不中斷；核准後才要求重新同意；都沒核准就關閉
+ok 24 - B0-01 告知書換版：新版還沒核准時舊版照常用，登入不中斷；核准後才要求重新同意；都沒核准就關閉
+  ---
+  duration_ms: 19.915972
+  type: 'test'
+  ...
+# Subtest: B0-02 submitAttempt 重送回完整報告；同鑰匙不同內容拒收
+ok 25 - B0-02 submitAttempt 重送回完整報告；同鑰匙不同內容拒收
+  ---
+  duration_ms: 14.026799
+  type: 'test'
+  ...
+# doPost Error: Service timed out: Spreadsheets
+#     at C.pqWipe_ (/tmp/pq7/08_原始碼/tests/isles_sec.test.js:25:78)
+#     at Isles.gs:629:73
+#     at Array.forEach (<anonymous>)
+#     at pqIslesDelete_ (Isles.gs:629:16)
+#     at pqDeletePerson_ (Learner.gs:446:3)
+#     at Learner.gs:424:16
+#     at Learner.gs:286:12
+#     at deleteMyData (Api.gs:34:50)
+#     at Object.doPost (Api.gs:86:18)
+#     at Object.doPost (/tmp/pq7/08_原始碼/tests/harness/gas_mock.cjs:138:38)
+# doPost Error: timeout
+#     at C.pqSumPut_ (/tmp/pq7/08_原始碼/tests/isles_sec.test.js:82:97)
+#     at Isles.gs:398:7
+#     at pqLocked_ (Isles.gs:95:57)
+#     at Isles.gs:372:12
+#     at Isles.gs:79:12
+#     at Learner.gs:286:12
+#     at pqIsles_ (Isles.gs:80:5)
+#     at pqSubmitRun_ (Isles.gs:363:10)
+#     at submitRun (Api.gs:50:47)
+#     at Object.doPost (Api.gs:86:18)
+# doPost Error: x
+#     at C.SpreadsheetApp.flush (/tmp/pq7/08_原始碼/tests/isles_sec.test.js:190:42)
+#     at pqUnlock_ (Learner.gs:36:49)
+#     at pqAuthChallenge_ (Auth.gs:35:15)
+#     at authChallenge (Api.gs:25:51)
+#     at Object.doPost (Api.gs:86:18)
+#     at Object.doPost (/tmp/pq7/08_原始碼/tests/harness/gas_mock.cjs:138:38)
+#     at call (/tmp/pq7/08_原始碼/tests/harness/isles_env.cjs:42:44)
+#     at login (/tmp/pq7/08_原始碼/tests/harness/isles_env.cjs:50:14)
+#     at TestContext.<anonymous> (/tmp/pq7/08_原始碼/tests/isles_sec.test.js:190:77)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+# Subtest: SEC-01a 刪到一半失敗：還登入得了、再按一次就刪完；「工作階段」「人員」最後才刪
+ok 26 - SEC-01a 刪到一半失敗：還登入得了、再按一次就刪完；「工作階段」「人員」最後才刪
+  ---
+  duration_ms: 68.307559
+  type: 'test'
+  ...
+# Subtest: SEC-01b 每日清除：主人已不在「人員」的列一律清掉，含封存與舊分頁；別人的不動；「人員」全空時不動；簽核列不動
+ok 27 - SEC-01b 每日清除：主人已不在「人員」的列一律清掉，含封存與舊分頁；別人的不動；「人員」全空時不動；簽核列不動
+  ---
+  duration_ms: 39.001842
+  type: 'test'
+  ...
+# Subtest: SEC-02 正在送出的那一刻帳號被刪：六種寫入都拒絕，不留下任何代碼；停用的帳號也不寫
+ok 28 - SEC-02 正在送出的那一刻帳號被刪：六種寫入都拒絕，不留下任何代碼；停用的帳號也不寫
+  ---
+  duration_ms: 224.503497
+  type: 'test'
+  ...
+# Subtest: SEC-03a 紀錄 3 萬列時：打開島上不讀「關卡紀錄」；送出只讀一欄、鎖內很少；從不整張讀 log_json；匯出與刪除只碰自己的列
+ok 29 - SEC-03a 紀錄 3 萬列時：打開島上不讀「關卡紀錄」；送出只讀一欄、鎖內很少；從不整張讀 log_json；匯出與刪除只碰自己的列
+  ---
+  duration_ms: 197.066153
+  type: 'test'
+  ...
+# Subtest: SEC-03b 摘要：和紀錄一致；選單 17 由紀錄重算出同一份；寫到一半斷掉，重送時補上
+ok 30 - SEC-03b 摘要：和紀錄一致；選單 17 由紀錄重算出同一份；寫到一半斷掉，重送時補上
+  ---
+  duration_ms: 61.694952
+  type: 'test'
+  ...
+# Subtest: SEC-03c 封存：只搬超過 30 天的、可重按、寫不完整就不刪；封存後畫面、分享、匯出、刪除、重算都還涵蓋
+ok 31 - SEC-03c 封存：只搬超過 30 天的、可重按、寫不完整就不刪；封存後畫面、分享、匯出、刪除、重算都還涵蓋
+  ---
+  duration_ms: 45.829446
+  type: 'test'
+  ...
+# Subtest: SEC-04 彙整不能反推：10 人全走到同一個結局時不講是哪一個；多一個人走過，數字不動
+ok 32 - SEC-04 彙整不能反推：10 人全走到同一個結局時不講是哪一個；多一個人走過，數字不動
+  ---
+  duration_ms: 49.628319
+  type: 'test'
+  ...
+# Subtest: SEC-05 登入門檻：公告第 3 版、只核准到第 2 版時不開；門檻空白或填錯當 3；同意過的版本也要夠新，但登出、匯出、刪除仍可用
+ok 33 - SEC-05 登入門檻：公告第 3 版、只核准到第 2 版時不開；門檻空白或填錯當 3；同意過的版本也要夠新，但登出、匯出、刪除仍可用
+  ---
+  duration_ms: 52.345805
+  type: 'test'
+  ...
+# Subtest: SEC-06 紙島關著（整版退回時的狀態）：匯出仍含紙島紀錄，刪除仍全部清掉
+ok 34 - SEC-06 紙島關著（整版退回時的狀態）：匯出仍含紙島紀錄，刪除仍全部清掉
+  ---
+  duration_ms: 21.459961
+  type: 'test'
+  ...
+# Subtest: SEC-07 簽核身分：只有授權名單裡有效的教師或管理者能簽；同一個信箱不能簽兩格；代號不可逆；姓名全形、空白、大小寫視為同名
+ok 35 - SEC-07 簽核身分：只有授權名單裡有效的教師或管理者能簽；同一個信箱不能簽兩格；代號不可逆；姓名全形、空白、大小寫視為同名
+  ---
+  duration_ms: 81.184292
+  type: 'test'
+  ...
+# Subtest: SEC-08a 分檔貼上版：十個檔用任何順序載入都一樣；檔案檢查通過；登入、領包、送出都正常；單行都不超過 5 萬字元
+ok 36 - SEC-08a 分檔貼上版：十個檔用任何順序載入都一樣；檔案檢查通過；登入、領包、送出都正常；單行都不超過 5 萬字元
+  ---
+  duration_ms: 328.616371
+  type: 'test'
+  ...
+# Subtest: SEC-08b 少貼或貼錯一個檔：選單說得出是哪一個、停下來；紙島維持關閉；登入、病例、匯出、刪除不受影響
+ok 37 - SEC-08b 少貼或貼錯一個檔：選單說得出是哪一個、停下來；紙島維持關閉；登入、病例、匯出、刪除不受影響
+  ---
+  duration_ms: 81.119497
+  type: 'test'
+  ...
+# Subtest: SEC-10 手機直接改「設定」那一格、「關卡」那一欄：下一個請求就生效，沒有舊值卡住
+ok 38 - SEC-10 手機直接改「設定」那一格、「關卡」那一欄：下一個請求就生效，沒有舊值卡住
+  ---
+  duration_ms: 34.825581
+  type: 'test'
+  ...
+# Subtest: SEC-11 公式擋下：回報的病例代號要符合格式；任何寫入開頭是 = + - @（含前面有空白、Tab、換行）都轉成全形
+ok 39 - SEC-11 公式擋下：回報的病例代號要符合格式；任何寫入開頭是 = + - @（含前面有空白、Tab、換行）都轉成全形
+  ---
+  duration_ms: 22.7045
+  type: 'test'
+  ...
+# Subtest: SEC-12 簽核要帶規則與畫面兩個指紋；少一個或舊的都不收；站關著不能簽
+ok 40 - SEC-12 簽核要帶規則與畫面兩個指紋；少一個或舊的都不收；站關著不能簽
+  ---
+  duration_ms: 29.31884
+  type: 'test'
+  ...
+# Subtest: SEC-13 放開鎖之前一定先把寫入送出（送出、刪除、登入、每日清除、病例交卷都一樣）
+ok 41 - SEC-13 放開鎖之前一定先把寫入送出（送出、刪除、登入、每日清除、病例交卷都一樣）
+  ---
+  duration_ms: 21.680142
+  type: 'test'
+  ...
+# Subtest: SEC-14 排隊逾時：登入、交卷、刪除、送出都回「等幾秒再按一次」，不是系統錯誤；原樣重送就存到，不重複
+ok 42 - SEC-14 排隊逾時：登入、交卷、刪除、送出都回「等幾秒再按一次」，不是系統錯誤；原樣重送就存到，不重複
+  ---
+  duration_ms: 26.380736
+  type: 'test'
+  ...
+# Subtest: SEC-15 刪除時每張分頁各自判斷：少了「關卡」或任何一張，其餘照刪；分享的受領者代碼也清掉
+ok 43 - SEC-15 刪除時每張分頁各自判斷：少了「關卡」或任何一張，其餘照刪；分享的受領者代碼也清掉
+  ---
+  duration_ms: 121.474941
+  type: 'test'
+  ...
+# Subtest: SEC-16 便條擋個資：空白、橫線、括號、全形都擋得住；日期、劑量、一般句子不誤擋；擋電子郵件
+ok 44 - SEC-16 便條擋個資：空白、橫線、括號、全形都擋得住；日期、劑量、一般句子不誤擋；擋電子郵件
+  ---
+  duration_ms: 16.398842
+  type: 'test'
+  ...
+# Subtest: SEC-17 沒辦法核算的局：動作要在這一站的清單裡、文字不超過 12 字、每天最多 5 局，用自己的代碼回覆才不會卡住後面的
+ok 45 - SEC-17 沒辦法核算的局：動作要在這一站的清單裡、文字不超過 12 字、每天最多 5 局，用自己的代碼回覆才不會卡住後面的
+  ---
+  duration_ms: 89.785281
+  type: 'test'
+  ...
+# Subtest: SEC-18 重算一直失敗：每人每小時 30 次後先停，不再花力氣重算；別人不受影響
+ok 46 - SEC-18 重算一直失敗：每人每小時 30 次後先停，不再花力氣重算；別人不受影響
+  ---
+  duration_ms: 43.731773
+  type: 'test'
+  ...
+# Subtest: SEC-19 指紋、日期、號碼不會被試算表改成數字：1234e5、00012345 原樣存、原樣比對
+ok 47 - SEC-19 指紋、日期、號碼不會被試算表改成數字：1234e5、00012345 原樣存、原樣比對
+  ---
+  duration_ms: 29.858502
+  type: 'test'
+  ...
+# Subtest: SEC-20 物件本來就有的名字（toString、valueOf、constructor…）不收，當動作名或參數都一樣
+ok 48 - SEC-20 物件本來就有的名字（toString、valueOf、constructor…）不收，當動作名或參數都一樣
+  ---
+  duration_ms: 27.850198
+  type: 'test'
+  ...
+# Subtest: SEC-21 三段鎖與名單小工具：名單第一個符合的有效列為準；沒有驗證過的信箱不算
+ok 49 - SEC-21 三段鎖與名單小工具：名單第一個符合的有效列為準；沒有驗證過的信箱不算
+  ---
+  duration_ms: 10.74388
+  type: 'test'
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1835.78606

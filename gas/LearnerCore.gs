@@ -18,6 +18,14 @@ var PQLearnerCore = (function () {
   // 必須同時 single_signer_mode＝TRUE 且 single_signer_ack 有裁決紀錄才生效；生效時學員畫面會揭露「未經第二人獨立審查」。
   function singleSigner(st) { return isTrue((st || {}).single_signer_mode) && !!s((st || {}).single_signer_ack); }
 
+  // 使用中的告知書版本＝已核准的那一版。新版還沒核准時，舊版照常用，登入不中斷（B0 防呆）
+  function noticeVersion(st) { st = st || {}; return s(st.privacy_notice_version) ? s(st.privacy_approved_version) : ''; }
+
+  // 登入最少要核准到第幾版告知書（設定 login_notice_min，沒填或填錯都當 3）。
+  // 只看「有沒有核准過」不夠：舊版（例如第 2 版）沒寫現在的登入方式，不能拿來開登入
+  function noticeMin(st) { var v = s((st || {}).login_notice_min); return /^\d{1,3}$/.test(v) && Number(v) >= 1 ? Number(v) : 3; }
+  function noticeEnough(st, version) { return Number(s(version) || NaN) >= noticeMin(st); }
+
   /* ---------- 上線閘門 ---------- */
   // settings：設定分頁；props：{client_secret:bool, hmac_key:bool}；rel：{release_id, servable_case_count}
   function gateCheck(settings, props, rel) {
@@ -30,7 +38,7 @@ var PQLearnerCore = (function () {
       ['G05', '帳號代碼金鑰 PERSON_ID_HMAC_KEY 已設定（64 位十六進位）', !!p.hmac_key],
       ['G06', '告知書聯絡信箱已填（C4）', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s(st.privacy_contact_email))],
       ['G07', '告知書回覆期限已填（C4）', !!s(st.privacy_reply_workdays)],
-      ['G08', '告知書版本已由個資窗口核定（privacy_approved_version＝privacy_notice_version，C5）', !!s(st.privacy_notice_version) && s(st.privacy_approved_version) === s(st.privacy_notice_version)],
+      ['G08', '告知書已核准到第 ' + noticeMin(st) + ' 版以上（privacy_approved_version，C5；更新的版本核准前，沿用已核准的那一版）', noticeEnough(st, noticeVersion(st))],
       ['G09', '雲端存放書面核准文號已填（storage_approval_ref，C6）', !!s(st.storage_approval_ref)],
       ['G10', '平台負責人姓名已填（platform_owner_name，C1）', !!s(st.platform_owner_name)],
       ['G11', singleSigner(st) ? '備援管理者姓名已填（單人兼任模式：可與平台負責人相同）' : '備援管理者姓名已填且不同於平台負責人（backup_admin_name，C2）',
@@ -123,6 +131,9 @@ var PQLearnerCore = (function () {
   return {
     ALPHABET: ALPHABET,
     gateCheck: gateCheck,
+    noticeVersion: noticeVersion,
+    noticeMin: noticeMin,
+    noticeEnough: noticeEnough,
     makeInviteCode: makeInviteCode,
     formatInvite: formatInvite,
     normalizeInvite: normalizeInvite,

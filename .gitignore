@@ -11,3 +11,18 @@ template_values.json
 qa/screenshots/
 node_modules/
 .DS_Store
+
+# 紙島關卡的規則與答案：公開儲存庫不收（部署用單檔在 private/，上線包在 02_後端）
+gas/SimCore.gs
+gas/PackAssets.gs
+gas/PackAssets1.gs
+gas/PackAssets2.gs
+gas/PackAssets3.gs
+gas/PackAssets4.gs
+gas/PackAssets5.gs
+gas/PackAssets6.gs
+gas/PackAssets7.gs
+gas/PackAssets8.gs
+isles_src/
+*.sim.js
+*.view.js

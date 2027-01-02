@@ -3,6 +3,9 @@
 #   PQ_PRIVATE   私人工作資料夾（例：~/pq_private），內含：
 #                控制台範本_v0.5.xlsx、上線前簽核單_v2_原文含附件A-E.pdf、首批病例審查單_v3.md、epa.txt、ms.txt（兩份公版 pdftotext 輸出）
 #   PQ_AXE       axe-core 的 axe.min.js 路徑
+#   PQ_ISLES_SRC 紙島私人原始碼資料夾（src/、app/、st/、ttf/、body.html）；含答案，不得放進儲存庫
+#   PQ_NODE_MODULES 裝有 jsdom 的 node_modules（紙島網頁測試用）
+#   PQ_ROLLBACK  上線包的 09_退回包（整版退回演練用；沒有就略過）
 # 需要：node 22、python3＋openpyxl、pdftotext、Playwright＋Chrome
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,6 +37,13 @@ PY
 echo "== 4. 單元與 Gate 測試（S1、S2、S5、登入純函式、GAS 可載入與一致性）"
 PQ_CASE_SEED="$P/cases_seed.txt" PQ_TABLES="$P/tables.json" PQ_SOURCES_DIR="$P" PQ_SEED="$P/seed.b64" PQ_TEMPLATE_VALUES="$P/template_values.json" node --test --test-reporter=tap engine/test/*.test.js tests/*.test.js > "$OUT/node_tests.tap" || true
 grep -E "^# (tests|pass|fail|skipped)" "$OUT/node_tests.tap"
+
+echo "== 4b. 紙島網頁測試（jsdom）"
+node --test --test-reporter=tap tests/isles_ui.test.cjs > "$OUT/isles_ui_tests.tap" || true
+grep -E "^# (tests|pass|fail|skipped)" "$OUT/isles_ui_tests.tap"
+# 整版退回演練：舊網站＋新後端（要有上線包的 09_退回包，用 PQ_ROLLBACK 指過去）
+node --test --test-reporter=tap tests/rollback_ui.test.cjs > "$OUT/rollback_ui_tests.tap" || true
+grep -E "^# (tests|pass|fail|skipped)" "$OUT/rollback_ui_tests.tap"
 
 echo "== 5. 附件 B 對 PDF 逐字比對"
 python3 -I tools/verify_appendix_b.py --pdf "$P/上線前簽核單_v2_原文含附件A-E.pdf" --out "$OUT/appendix_b_check.json" > /dev/null && echo "appendix B: PASS" || echo "appendix B: FAIL"

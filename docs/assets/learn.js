@@ -87,7 +87,18 @@ async function boot() {
       el('p', null, el('a', { href: 'index.html#/map', text: '先逛公開示範的里程島地圖' })));
     return;
   }
+  await loadNotice(S.info.privacy.notice_version);
   viewLogin();
+}
+
+// 使用中（已核准）的告知書：新版還沒核准時，從留存的舊版拿；拿不到就維持新版內容，由 viewLogin 關閉登入並說明原因
+async function loadNotice(v) {
+  if (String(S.a.version) === String(v) || !/^\d{1,3}$/.test(String(v))) return;
+  try {
+    const r = await fetch(`data/notices/${v}.json`, { credentials: 'omit', cache: 'no-cache' });
+    const old = r.ok ? await r.json() : null;
+    if (old && String(old.version) === String(v)) S.a = old;
+  } catch (e) { /* 沒有留存這一版 */ }
 }
 
 function route() {
@@ -123,7 +134,7 @@ function viewLogin(note) {
   show(
     el('h1', { text: '登入練習' }),
     note ? msg(note) : null,
-    versionOk ? null : msg('告知書版本與伺服器設定不一致，暫停登入。請通知平台負責人。', 'error'),
+    versionOk ? null : msg(`使用中的告知書是第 ${p.notice_version} 版，網頁上只有第 ${S.a.version} 版，內容對不上，所以先暫停登入。請通知平台負責人。`, 'error'),
     el('section', { class: 'consent', 'aria-labelledby': 'h-a', tabindex: '0' },
       el('h2', { id: 'h-a', text: S.a.title }),
       el('p', { text: S.a.intro }),
@@ -401,6 +412,8 @@ function play(key, C, single) {
     area.replaceChildren(el('h2', { text: '送出中' }), el('p', { text: '伺服器正在重播您的行動並計分……' }));
     const s = await authed(C.__unseen ? 'submitReserved' : 'submitAttempt', { case_key: key, actions: log, idempotency_key: idem, confidence: conf });
     if (!s) return;
+    // 忙碌、斷線或伺服器暫時出錯：同一局可以原樣再送，不會重複計次
+    if (!s.ok && /^ERR_(BUSY|NETWORK|NON_JSON|SYSTEM)$/.test(s.error.code)) { area.replaceChildren(msg(`${s.error.code === 'ERR_BUSY' ? '現在很多人同時送，等幾秒再按一次。' : '這次沒有送到。'}這一局還在，按「再送一次」就好。`, 'error'), el('div', { class: 'btnrow' }, el('button', { class: 'btn', type: 'button', onclick: () => submit(conf) }, '再送一次'), el('a', { class: 'btn btn-2', href: '#home' }, '回今日值班'))); return; }
     if (!s.ok) { area.replaceChildren(msg(s.error.message, 'error'), el('a', { class: 'btn btn-2', href: '#home' }, '回今日值班')); return; }
     S.boot = null;
     report(key, C, log, s.data);

@@ -29,6 +29,9 @@ PII_PATTERNS = {
 EMAIL_ALLOW = {"noreply@anthropic.com", "build@local", "tester@example.com", "7110er@gmail.com"}
 BINARY_FORBIDDEN_EXT = {".xlsx", ".xls", ".pdf", ".docx", ".pptx", ".zip"}
 DRUG_TERMS = ["apixaban", "eliquis", "heparin", "enoxaparin", "clexane", "metformin", "vancomycin", "ceftriaxone", "warfarin", "rivaroxaban", "dabigatran", "edoxaban"]
+# 紙島：私人檔不推上公開儲存庫（.gitignore 已排除，由 tools/scan_isles.mjs 檢查有沒有外洩）；網站檔含一個示範站與搜尋詞，藥名屬預期內容
+ISLES_PRIVATE = {"gas/SimCore.gs", "gas/PackAssets.gs"} | {f"gas/PackAssets{i}.gs" for i in range(1, 9)}
+ISLES_CLINICAL_OK = {"docs/assets/isles.js"}
 H1_TOOL_FILES = {"connect.html", "connect.js"}
 CASE_IDS = re.compile(r"\bF0[1-9](?:-V\d|-EV)?\b")
 
@@ -36,6 +39,9 @@ CASE_IDS = re.compile(r"\bF0[1-9](?:-V\d|-EV)?\b")
 def files(root):
     for p in sorted(root.rglob("*")):
         if ".git" in p.parts or not p.is_file():
+            continue
+        rel = p.relative_to(root).as_posix()
+        if rel in ISLES_PRIVATE or rel.startswith("private/"):
             continue
         yield p
 
@@ -78,7 +84,7 @@ def main():
         try:
             text = p.read_text(encoding="utf-8")
         except UnicodeDecodeError:
-            if p.suffix.lower() in {".png", ".svg", ".ico"}:
+            if p.suffix.lower() in {".png", ".svg", ".ico"} or (p.suffix.lower() == ".woff2" and rel.startswith("docs/assets/fonts/")):
                 continue
             findings.append({"file": rel, "type": "unreadable_binary", "detail": p.suffix})
             continue
@@ -94,7 +100,7 @@ def main():
                 findings.append({"file": rel, "type": "pii:" + name, "detail": m.group(0)})
         low = text.lower()
         for d in drug_terms:
-            if d in low:
+            if d in low and rel not in ISLES_CLINICAL_OK:
                 findings.append({"file": rel, "type": "clinical_term", "detail": d})
         # 本掃描工具本身列出病例代號樣式，不算
         if rel != "tools/scan_public_repo.py":

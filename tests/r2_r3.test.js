@@ -44,7 +44,7 @@ function openGate(gas) {
   const set = (k, v) => gas.setSetting(k, v);
   set('platform_owner_name', '負責人丙'); set('backup_admin_name', '備援丁');
   set('privacy_contact_email', 'tester@example.com'); set('privacy_reply_workdays', '10');
-  set('privacy_notice_version', '2'); set('privacy_approved_version', '2');
+  set('privacy_notice_version', '3'); set('privacy_approved_version', '3');
   set('storage_approval_ref', '測試文號'); set('golive_approved_by', '主任＋個資窗口'); set('golive_approved_at', '2026-12-31');
   set('maintenance_mode', 'FALSE'); set('free_tier_enabled', 'TRUE'); set('h1_probe_enabled', 'FALSE');
 }
@@ -97,7 +97,7 @@ const tok = (r) => r.data.session_token;
 test('R2-01 保留區病例不出現在練習清單；完成練習前不開放未見挑戰；完成後只能挑戰一次（RQ-044）', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
   addReserved(gas);
-  const t = tok(login(gas, { sub: 'u1', consent: '2', invite: codes[0] }));
+  const t = tok(login(gas, { sub: 'u1', consent: '3', invite: codes[0] }));
   let b = call(gas, 'getBootstrap', { session_token: t });
   assert.deepEqual(b.data.cases.map((c) => c.case_key), ['TST-1@1']);
   assert.equal(b.data.unseen.length, 0);
@@ -120,7 +120,7 @@ test('R2-01 保留區病例不出現在練習清單；完成練習前不開放�
 
 test('R2-02 星等由伺服器重播計算，前端送的星等或結果一律不採信', { skip: SKIP }, () => {
   const { gas, codes } = readyGas();
-  const t = tok(login(gas, { sub: 'u2', consent: '2', invite: codes[0] }));
+  const t = tok(login(gas, { sub: 'u2', consent: '3', invite: codes[0] }));
   const s = call(gas, 'submitAttempt', { session_token: t, case_key: 'TST-1@1', actions: ['OK'], idempotency_key: 'a'.repeat(24), stars: 3, result: 'PASS', confidence: 5 });
   assert.equal(s.data.result, 'FAIL_REQUIRED');
   assert.equal(s.data.stars, 0);
@@ -132,10 +132,10 @@ test('R2-02 星等由伺服器重播計算，前端送的星等或結果一律�
 
 test('R2-03 教師劇場：學員帳號拒絕；「教師｜」邀請碼建立教師；只提供三人評定且發布之案例；判定集合內／高於／危險高估', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
-  const tl = tok(login(gas, { sub: 'stu', consent: '2', invite: codes[0] }));
+  const tl = tok(login(gas, { sub: 'stu', consent: '3', invite: codes[0] }));
   assert.equal(call(gas, 'getTeacherCase', { session_token: tl }).error.code, 'ERR_FORBIDDEN');
   const ti = C.pqMakeInvites_(['教師｜王'], '發放人', C.pqSettings_(), HMAC).items[0].code;
-  const tt = tok(login(gas, { sub: 'tea', consent: '2', invite: ti }));
+  const tt = tok(login(gas, { sub: 'tea', consent: '3', invite: ti }));
   assert.equal(call(gas, 'getBootstrap', { session_token: tt }).data.features.teacher, true);
   const tc = C.pqTbl_('教師案例');
   const add = (id, raters, critical) => { const row = {}; tc.hdr.forEach((h) => { row[h] = ''; });
@@ -159,9 +159,9 @@ test('R2-03 教師劇場：學員帳號拒絕；「教師｜」邀請碼建立�
 
 test('R2-04 任務卡：只能為自己的練習建立、不得重複；回報只收三種選項；刪除我的資料一併刪除', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
-  const t = tok(login(gas, { sub: 'u3', consent: '2', invite: codes[0] }));
+  const t = tok(login(gas, { sub: 'u3', consent: '3', invite: codes[0] }));
   const s = call(gas, 'submitAttempt', { session_token: t, case_key: 'TST-1@1', actions: ['CHK', 'OK'], idempotency_key: 'c'.repeat(24) });
-  const t2 = tok(login(gas, { sub: 'u4', consent: '2', invite: codes[1] }));
+  const t2 = tok(login(gas, { sub: 'u4', consent: '3', invite: codes[1] }));
   assert.equal(call(gas, 'createTaskCard', { session_token: t2, attempt_id: s.data.attempt_id }).error.code, 'ERR_NOT_FOUND');
   const c = call(gas, 'createTaskCard', { session_token: t, attempt_id: s.data.attempt_id });
   assert.equal(c.ok, true);
@@ -175,17 +175,17 @@ test('R2-04 任務卡：只能為自己的練習建立、不得重複；回報�
 
 test('R2-05 分享預設關閉；開啟後受領者只看到標題、結果、星等與行動標籤，且只限第一位開啟者', { skip: SKIP }, () => {
   const { gas, codes } = readyGas();
-  const t = tok(login(gas, { sub: 'u5', consent: '2', invite: codes[0] }));
+  const t = tok(login(gas, { sub: 'u5', consent: '3', invite: codes[0] }));
   const s = call(gas, 'submitAttempt', { session_token: t, case_key: 'TST-1@1', actions: ['CHK', 'OK'], idempotency_key: 'd'.repeat(24) });
   assert.equal(call(gas, 'shareAttempt', { session_token: t, attempt_id: s.data.attempt_id }).error.code, 'ERR_NOT_AVAILABLE');
   gas.setSetting('share_enabled', 'TRUE');
   const sh = call(gas, 'shareAttempt', { session_token: t, attempt_id: s.data.attempt_id });
-  const t2 = tok(login(gas, { sub: 'u6', consent: '2', invite: codes[1] }));
+  const t2 = tok(login(gas, { sub: 'u6', consent: '3', invite: codes[1] }));
   const g = call(gas, 'getSharedAttempt', { session_token: t2, share_id: sh.data.share_id });
   assert.deepEqual(Object.keys(g.data).sort(), ['result', 'stars', 'steps', 'title']);
   assert.deepEqual(g.data.steps, ['查', '對']);
   const C = gas.ctx; const inv = C.pqMakeInvites_(['學員三'], 'x', C.pqSettings_(), HMAC).items[0].code;
-  const t3 = tok(login(gas, { sub: 'u7', consent: '2', invite: inv }));
+  const t3 = tok(login(gas, { sub: 'u7', consent: '3', invite: inv }));
   assert.equal(call(gas, 'getSharedAttempt', { session_token: t3, share_id: sh.data.share_id }).error.code, 'ERR_FORBIDDEN');
   call(gas, 'revokeShare', { session_token: t, share_id: sh.data.share_id });
   assert.equal(call(gas, 'getSharedAttempt', { session_token: t2, share_id: sh.data.share_id }).error.code, 'ERR_NOT_FOUND');
@@ -193,11 +193,11 @@ test('R2-05 分享預設關閉；開啟後受領者只看到標題、結果、�
 
 test('R3-01 看板權限：學員不可看；教師需設定開啟；營運看板只限管理者；少於 10 人全數隱藏', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
-  const ts = tok(login(gas, { sub: 's1', consent: '2', invite: codes[0] }));
+  const ts = tok(login(gas, { sub: 's1', consent: '3', invite: codes[0] }));
   call(gas, 'submitAttempt', { session_token: ts, case_key: 'TST-1@1', actions: ['CHK', 'OK'], idempotency_key: 'e'.repeat(24) });
   assert.equal(call(gas, 'getOrgDashboard', { session_token: ts }).error.code, 'ERR_FORBIDDEN');
   const inv = C.pqMakeInvites_(['教師｜甲', '管理者｜乙'], 'x', C.pqSettings_(), HMAC).items.map((x) => x.code);
-  const tt = tok(login(gas, { sub: 't1', consent: '2', invite: inv[0] }));
+  const tt = tok(login(gas, { sub: 't1', consent: '3', invite: inv[0] }));
   assert.equal(call(gas, 'getOrgDashboard', { session_token: tt }).error.code, 'ERR_NOT_AVAILABLE');
   gas.setSetting('teacher_board_enabled', 'TRUE');
   const d = call(gas, 'getOrgDashboard', { session_token: tt });
@@ -205,7 +205,7 @@ test('R3-01 看板權限：學員不可看；教師需設定開啟；營運看�
   assert.ok(d.data.cards.every((c) => c.status !== 'VALID'), JSON.stringify(d.data.cards.map((c) => [c.id, c.status])));
   assert.equal(JSON.stringify(d.data).includes('p1_'), false);
   assert.equal(call(gas, 'getPlatformDashboard', { session_token: tt }).error.code, 'ERR_FORBIDDEN');
-  const ta = tok(login(gas, { sub: 'a1', consent: '2', invite: inv[1] }));
+  const ta = tok(login(gas, { sub: 'a1', consent: '3', invite: inv[1] }));
   const p = call(gas, 'getPlatformDashboard', { session_token: ta });
   assert.equal(p.ok, true);
   assert.equal(p.data.k11.published >= 1, true);
@@ -213,7 +213,7 @@ test('R3-01 看板權限：學員不可看；教師需設定開啟；營運看�
 
 test('R3-02 既有學員以「教師｜」邀請碼再登入即升級；誤填舊邀請碼照常登入', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
-  tok(login(gas, { sub: 'x1', consent: '2', invite: codes[0] }));
+  tok(login(gas, { sub: 'x1', consent: '3', invite: codes[0] }));
   assert.equal(login(gas, { sub: 'x1', invite: codes[0] }).ok, true);   // 舊碼：照常登入
   const ti = C.pqMakeInvites_(['教師｜某'], 'x', C.pqSettings_(), HMAC).items[0].code;
   const t = tok(login(gas, { sub: 'x1', invite: ti }));
@@ -238,13 +238,13 @@ test('R2-07 授權名單模式（取消邀請碼）：名單內已驗證 email �
   add(em('off'), '學員', '停用');
   assert.equal(call(gas, 'publicInfo', {}).data.login_mode, '授權名單');
   const n0 = C.pqTbl_('人員').rows.filter((r) => r[0]).length;
-  const rs = login(gas, { sub: 'x9', consent: '2', email: em('stranger') });
+  const rs = login(gas, { sub: 'x9', consent: '3', email: em('stranger') });
   assert.equal(rs.ok, false, JSON.stringify(rs).slice(0, 300) + ' mode=' + C.pqSettings_().login_mode);
   assert.equal(rs.error.code, 'ERR_NOT_AUTHORIZED');
-  assert.equal(login(gas, { sub: 'x8', consent: '2', email: em('off') }).error.code, 'ERR_NOT_AUTHORIZED');
-  assert.equal(login(gas, { sub: 'x7', consent: '2', email: em('ok.user'), email_verified: false }).error.code, 'ERR_NOT_AUTHORIZED');
+  assert.equal(login(gas, { sub: 'x8', consent: '3', email: em('off') }).error.code, 'ERR_NOT_AUTHORIZED');
+  assert.equal(login(gas, { sub: 'x7', consent: '3', email: em('ok.user'), email_verified: false }).error.code, 'ERR_NOT_AUTHORIZED');
   assert.equal(C.pqTbl_('人員').rows.filter((r) => r[0]).length, n0);
-  const r = login(gas, { sub: 'x6', consent: '2', email: em('ok.user') });
+  const r = login(gas, { sub: 'x6', consent: '3', email: em('ok.user') });
   assert.equal(r.ok, true, JSON.stringify(r.error));
   assert.equal(call(gas, 'getBootstrap', { session_token: r.data.session_token }).data.role, '教師');
   const persons = JSON.stringify(C.pqTbl_('人員').rows) + JSON.stringify(C.pqTbl_('工作階段').rows);

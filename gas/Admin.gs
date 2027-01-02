@@ -60,7 +60,7 @@ function pqMenuRevokeInvite() {
   if (!why) return;
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { var r = pqRevokeInvite_(id, why); pqSay_('撤銷結果', r.ok ? '已撤銷 ' + id + (r.person ? '；綁定帳號已停用並登出全部工作階段' : '；尚未綁定帳號') : r.error); }
-  finally { lock.releaseLock(); }
+  finally { pqUnlock_(lock); }
 }
 
 function pqRevokeInvite_(codeId, reason) {
@@ -168,7 +168,7 @@ function pqPublish_(plan, s) {
     var cs = pqTbl_('病例'), cst = pqStatusCol_(cs);
     for (var j = 0; j < cs.rows.length; j++) if (plan.keys.indexOf(String(cs.rows[j][cs.col('case_version_key')])) >= 0) pqSetCell_(cs, j, cst, '已發布');
     pqSetSetting_('active_release_id', id);
-  } finally { lock.releaseLock(); }
+  } finally { pqUnlock_(lock); }
   return { release_id: id };
 }
 
@@ -188,6 +188,7 @@ function pqMenuGateCheck() {
   if (g.single_signer) lines.push('⚠ 單人兼任模式生效中：' + s.single_signer_ack + '。病例未經第二人獨立審查，學員畫面會揭露。');
   g.unmet.forEach(function (u) { lines.push('✗ ' + u.id + ' ' + u.label); });
   if (rel.rejected.length) { lines.push(''); lines.push('發布中但無法提供的病例：'); rel.rejected.forEach(function (x) { lines.push('・' + x); }); }
+  lines.push(''); lines.push('紙島關卡。' + pqIslesStatus_());
   pqSay_('上線前檢核（C13 分級 Gate：免費練習）', lines.join('\n'));
 }
 
@@ -202,7 +203,7 @@ function pqMenuInstallPurge() {
 }
 function pqMenuPurgeNow() { var r = pqPurgeExpired_(); pqSay_('清除結果', '刪除使用者 ' + r.persons + ' 位、登入紀錄 ' + r.sessions + ' 筆、邀請碼標為過期 ' + r.invites_expired + ' 組。'); }
 
-function pqSvcFlushJob() { var lock = LockService.getScriptLock(); lock.waitLock(20000); try { pqSvcFlush_(); } finally { lock.releaseLock(); } }
+function pqSvcFlushJob() { var lock = LockService.getScriptLock(); lock.waitLock(20000); try { pqSvcFlush_(); } finally { pqUnlock_(lock); } }
 
 /* ---------- 13. 產生教師／管理者邀請碼（角色由發放對象前綴決定） ---------- */
 function pqMenuMakeRoleInvites() {

@@ -1,0 +1,10 @@
+/* 網站版加上的樣式 */
+.stagebox{position:relative;display:flex;justify-content:center;width:100%}
+.notice-doc{max-height:46dvh;overflow:auto;padding:10px 14px;margin:10px 0;background:#fff;border:2px solid var(--ink)}
+.notice-doc:focus-visible{outline:4px solid #2A62D8}
+.notice-doc h4{margin:.2em 0;font:900 1.05em/1.4 N9,"Noto Sans TC",sans-serif}
+.notice-doc ol{padding:0;margin:0;list-style:none}.notice-doc li{margin:.5em 0}
+.agree{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0}.agree input{width:24px;height:24px;flex:none;margin:2px 0 0}
+.memo{padding:10px 14px;margin:8px 0;background:#FFE24D;color:var(--ink)}
+.board{width:100%;border-collapse:collapse}.board th,.board td{padding:8px 6px;text-align:left;border-bottom:1px solid #B9BED6;vertical-align:top}
+.sheet a{color:#1F4CB0;display:inline-block;padding:10px 0}

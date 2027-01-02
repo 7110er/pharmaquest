@@ -44,7 +44,7 @@ function openGate(gas) {
   const set = (k, v) => gas.setSetting(k, v);
   set('platform_owner_name', '負責人丙'); set('backup_admin_name', '備援丁');
   set('privacy_contact_email', 'tester@example.com'); set('privacy_reply_workdays', '10');
-  set('privacy_notice_version', '2'); set('privacy_approved_version', '2');
+  set('privacy_notice_version', '3'); set('privacy_approved_version', '3');
   set('storage_approval_ref', '測試文號'); set('golive_approved_by', '主任＋個資窗口'); set('golive_approved_at', '2026-12-31');
   set('maintenance_mode', 'FALSE'); set('free_tier_enabled', 'TRUE'); set('h1_probe_enabled', 'FALSE');
 }
@@ -78,7 +78,7 @@ test('R1-01 預設關閉：publicInfo 顯示未開放，登入與 challenge 一�
   assert.ok(info.data.gate_met < info.data.gate_total);
   assert.equal(info.data.privacy, undefined);
   const before = rowsOf(gas, '工作階段').length;
-  assert.equal(login(gas, { sub: 'u1', consent: '2', invite: 'X' }).error.code, 'ERR_NOT_AVAILABLE');
+  assert.equal(login(gas, { sub: 'u1', consent: '3', invite: 'X' }).error.code, 'ERR_NOT_AVAILABLE');
   assert.equal(call(gas, 'login', { code: 'abcdefghijkl', state: 'a'.repeat(43), code_verifier: 'b'.repeat(43) }).error.code, 'ERR_NOT_AVAILABLE');
   assert.equal(call(gas, 'getBootstrap', { session_token: 'f'.repeat(64) }).error.code, 'ERR_NOT_AVAILABLE');
   assert.equal(rowsOf(gas, '工作階段').length, before);
@@ -120,7 +120,7 @@ test('R1-04 全部條件成立才開放；任一條件撤回即關閉', { skip: 
   const { gas } = readyGas();
   const info = call(gas, 'publicInfo', {});
   assert.equal(info.data.login_open, true, JSON.stringify(gas.ctx.pqGate_(gas.ctx.pqSettings_()).unmet));
-  assert.equal(info.data.privacy.notice_version, '2');
+  assert.equal(info.data.privacy.notice_version, '3');
   gas.setSetting('golive_approved_at', '');
   assert.equal(call(gas, 'publicInfo', {}).data.login_open, false);
 });
@@ -128,23 +128,23 @@ test('R1-04 全部條件成立才開放；任一條件撤回即關閉', { skip: 
 test('R1-05 未同意或無有效邀請碼：拒絕且不建立人員列；錯碼 5 次即限流', { skip: SKIP }, () => {
   const { gas, codes } = readyGas();
   assert.equal(login(gas, { sub: 'u1', invite: codes[0] }).error.code, 'ERR_NEED_CONSENT');
-  assert.equal(login(gas, { sub: 'u1', consent: '2' }).error.code, 'ERR_INVITE_INVALID');
+  assert.equal(login(gas, { sub: 'u1', consent: '3' }).error.code, 'ERR_INVITE_INVALID');
   assert.equal(login(gas, { sub: 'u1', consent: '1', invite: codes[0] }).error.code, 'ERR_NEED_CONSENT');
   assert.equal(rowsOf(gas, '人員').length, 0);
-  for (let i = 0; i < 4; i++) assert.equal(login(gas, { sub: 'u1', consent: '2', invite: 'ZZZZ-ZZZZ-ZZZZ' }).error.code, 'ERR_INVITE_INVALID');
-  assert.equal(login(gas, { sub: 'u1', consent: '2', invite: codes[0] }).error.code, 'ERR_RATE_LIMITED');
+  for (let i = 0; i < 4; i++) assert.equal(login(gas, { sub: 'u1', consent: '3', invite: 'ZZZZ-ZZZZ-ZZZZ' }).error.code, 'ERR_INVITE_INVALID');
+  assert.equal(login(gas, { sub: 'u1', consent: '3', invite: codes[0] }).error.code, 'ERR_RATE_LIMITED');
   assert.equal(rowsOf(gas, '人員').length, 0);
 });
 
 test('R1-06 有效邀請碼一次性兌換；email 不寫入任何分頁；同碼他人不能再用；老使用者免碼', { skip: SKIP }, () => {
   const { gas, codes } = readyGas();
-  const r = login(gas, { sub: 'u1', consent: '2', invite: codes[0].toLowerCase() });
+  const r = login(gas, { sub: 'u1', consent: '3', invite: codes[0].toLowerCase() });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.match(r.data.session_token, /^[0-9a-f]{64}$/);
   assert.equal(rowsOf(gas, '人員').length, 1);
   assert.ok(!personalText(gas).includes('tester@example.com'), 'email 不得寫入');
   assert.ok(!allText(gas).includes(r.data.session_token), '權杖原文不得寫入');
-  assert.equal(login(gas, { sub: 'u2', consent: '2', invite: codes[0] }).error.code, 'ERR_INVITE_INVALID');
+  assert.equal(login(gas, { sub: 'u2', consent: '3', invite: codes[0] }).error.code, 'ERR_INVITE_INVALID');
   assert.equal(login(gas, { sub: 'u1' }).ok, true);
   // 兩種 issuer 拼法對應同一 person_id（RQ-005）
   gas.google.iss = 'accounts.google.com';
@@ -154,7 +154,7 @@ test('R1-06 有效邀請碼一次性兌換；email 不寫入任何分頁；同�
 
 test('R1-07 練習：病例不含內部欄位；伺服器重播計分；偽造動作拒絕；重送不重複；每日上限', { skip: SKIP }, () => {
   const { gas, codes } = readyGas();
-  const tok = login(gas, { sub: 'u1', consent: '2', invite: codes[0] }).data.session_token;
+  const tok = login(gas, { sub: 'u1', consent: '3', invite: codes[0] }).data.session_token;
   const b = call(gas, 'getBootstrap', { session_token: tok });
   assert.equal(b.ok, true);
   assert.deepEqual(b.data.cases.map((c) => c.case_key), ['TST-1@1']);
@@ -172,7 +172,7 @@ test('R1-07 練習：病例不含內部欄位；伺服器重播計分；偽造�
 
 test('R1-08 工作階段：閒置逾時、auth_epoch 遞增、登出、撤銷邀請碼即停用', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
-  const tok = login(gas, { sub: 'u1', consent: '2', invite: codes[0] }).data.session_token;
+  const tok = login(gas, { sub: 'u1', consent: '3', invite: codes[0] }).data.session_token;
   const sess = C.pqTbl_('工作階段');
   const i = sess.rows.findIndex((r) => r[sess.col('record_type')] === 'session');
   C.pqSetCell_(sess, i, 'last_seen_at', new Date(Date.now() - 31 * 60000).toISOString());
@@ -192,7 +192,7 @@ test('R1-08 工作階段：閒置逾時、auth_epoch 遞增、登出、撤銷邀
 
 test('R1-09 匯出不含 email；刪除後人員、嘗試、工作階段皆清空，稽核不留 person_id', { skip: SKIP }, () => {
   const { gas, codes } = readyGas();
-  const tok = login(gas, { sub: 'u1', consent: '2', invite: codes[0] }).data.session_token;
+  const tok = login(gas, { sub: 'u1', consent: '3', invite: codes[0] }).data.session_token;
   call(gas, 'submitAttempt', { session_token: tok, case_key: 'TST-1@1', actions: ['CHK', 'OK'], idempotency_key: 'idem-0001' });
   const ex = call(gas, 'exportMyData', { session_token: tok });
   assert.equal(ex.ok, true);
@@ -208,8 +208,8 @@ test('R1-09 匯出不含 email；刪除後人員、嘗試、工作階段皆清�
 
 test('R1-10 保存期限：最後使用超過 365 日的使用者與 30 日前的登入紀錄被清除', { skip: SKIP }, () => {
   const { gas, C, codes } = readyGas();
-  login(gas, { sub: 'u1', consent: '2', invite: codes[0] });
-  login(gas, { sub: 'u2', consent: '2', invite: codes[1] });
+  login(gas, { sub: 'u1', consent: '3', invite: codes[0] });
+  login(gas, { sub: 'u2', consent: '3', invite: codes[1] });
   const ppl = C.pqTbl_('人員');
   C.pqSetCell_(ppl, 0, '最近登入日', '2024-01-01');
   const sess = C.pqTbl_('工作階段');
@@ -256,7 +256,7 @@ test('R1-13 單人兼任模式：需同時開啟並填裁決紀錄才放寬人�
   C.pqPublish_(C.pqPublishPlan_(C.pqSettings_()), C.pqSettings_());
   assert.equal(call(gas, 'publicInfo', {}).data.login_open, true);
   const code = C.pqMakeInvites_(['學員'], '負責人丙', C.pqSettings_(), HMAC).items[0].code;
-  const tok = login(gas, { sub: 'u9', consent: '2', invite: code }).data.session_token;
+  const tok = login(gas, { sub: 'u9', consent: '3', invite: code }).data.session_token;
   assert.equal(call(gas, 'getPracticeCase', { session_token: tok, case_key: 'TST-1@1' }).data.review_mode, 'SINGLE');
   assert.ok(JSON.stringify(gas.ss.getSheetByName('稽核').data).includes('單人兼任'));
   gas.setSetting('single_signer_mode', 'FALSE');

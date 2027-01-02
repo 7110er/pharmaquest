@@ -23,6 +23,12 @@ function onOpen() {
     .addItem('12. 立即執行清除', 'pqMenuPurgeNow')
     .addSeparator()
     .addItem('13. 產生教師／管理者邀請碼', 'pqMenuMakeRoleInvites')
+    .addSeparator()
+    .addItem('14. 啟用紙島關卡（建立分頁與設定）', 'pqMenuIslesSetup')
+    .addItem('15. 紙島：全部開啟', 'pqMenuIslesOn')
+    .addItem('16. 紙島：全部關閉（一鍵退回）', 'pqMenuIslesOff')
+    .addItem('17. 紙島：重新整理摘要', 'pqMenuIslesRebuild')
+    .addItem('18. 紙島：封存舊紀錄', 'pqMenuIslesArchive')
     .addToUi();
 }
 
@@ -172,7 +178,7 @@ function pqVerify_() {
   var add = function (id, scope, expected, actual) {
     res.push({ check_id: id, scope: scope, expected: String(expected), actual: String(actual), result: String(expected) === String(actual) ? 'PASS' : 'FAIL' });
   };
-  add('V01', '分頁總數', S.source_template.sheet_count + Object.keys(S.new_sheets).length, ss.getSheets().length);
+  add('V01', '分頁總數', S.source_template.sheet_count + Object.keys(S.new_sheets).length, ss.getSheets().filter(function (x) { return !PQ_ISLES_SHEETS[x.getName()]; }).length);
   Object.keys(S.existing_sheets).forEach(function (name, i) {
     var sh = ss.getSheetByName(name);
     var hdr = sh ? pqHeaders_(sh).filter(function (h) { return h !== null; }) : [];
@@ -183,6 +189,11 @@ function pqVerify_() {
   Object.keys(S.new_sheets).forEach(function (name, i) {
     var sh = ss.getSheetByName(name);
     add('V20-' + (i + 1), name + '：新表欄位', S.new_sheets[name].columns.join('|'), sh ? pqHeaders_(sh).filter(function (h) { return h !== null; }).join('|') : '(缺)');
+  });
+  // 紙島分頁由選單 14 另外建立，不屬 0.6 結構；有建立才驗
+  Object.keys(PQ_ISLES_SHEETS).forEach(function (name, i) {
+    var sh = ss.getSheetByName(name);
+    if (sh) add('V80-' + (i + 1), name + '：紙島分頁欄位', PQ_ISLES_SHEETS[name].join('|'), pqHeaders_(sh).filter(function (h) { return h !== null; }).join('|'));
   });
   var s = pqSettings_();
   // 首次遷移後，營運設定由平台負責人調整，只驗存在不驗初始值（DEF-R2-01）

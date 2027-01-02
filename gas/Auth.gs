@@ -23,8 +23,7 @@ function pqAuthChallenge_(payload, ctx) {
   if (bad) return { __error: bad, message: '參數格式錯誤' };
   if (!s.oauth_client_id) return { __error: 'ERR_CONFIG', message: '設定分頁缺 oauth_client_id' };
   var sh = pqSessionsSheet_();
-  var lock = LockService.getScriptLock();
-  lock.waitLock(5000);
+  var lock = pqLock_(5000);
   try {
     pqPurgeChallenges_(sh);
     var hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
@@ -33,7 +32,7 @@ function pqAuthChallenge_(payload, ctx) {
       issued_at: now.toISOString(), expires_at: new Date(now.getTime() + PQ_CHALLENGE_TTL_MS).toISOString(), auth_epoch: s.auth_epoch || '1' };
     if (pqFindRow_(sh, hdr, rec.session_hash) > 0) return { __error: 'ERR_STATE_REUSED', message: 'state 已使用過' };
     sh.appendRow(hdr.map(function (h) { return rec[h] === undefined ? '' : rec[h]; }));
-  } finally { lock.releaseLock(); }
+  } finally { pqUnlock_(lock); }
   return { client_id: s.oauth_client_id, redirect_uri: s.oauth_redirect_uri, expires_in: PQ_CHALLENGE_TTL_MS / 1000, scope: 'openid email' };
 }
 
@@ -51,8 +50,7 @@ function pqAuthProbe_(payload, ctx) {
 
   // 1. 消耗 state（先消耗再交換：同一 state 不可能成功兩次）
   var sh = pqSessionsSheet_();
-  var lock = LockService.getScriptLock();
-  lock.waitLock(5000);
+  var lock = pqLock_(5000);
   var rec;
   try {
     var all = sh.getDataRange().getValues();
@@ -67,7 +65,7 @@ function pqAuthProbe_(payload, ctx) {
     var why = PQAuthCore.checkChallengeRecord(rec, Date.now(), s.auth_epoch || '1');
     if (why) { report.state = why; return { __error: why, message: 'state 無效', data: report }; }
     sh.getRange(rowIdx + 1, hdr.indexOf('used_at') + 1).setValue(new Date().toISOString());
-  } finally { lock.releaseLock(); }
+  } finally { pqUnlock_(lock); }
   report.state = 'consumed';
   t.state_ms = Date.now() - t.started;
 
