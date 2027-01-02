@@ -1,10 +1,10 @@
-@font-face{font-family:N9;src:url(fonts/N9.woff2?v=06f396e2) format('woff2');font-display:swap}
-@font-face{font-family:N5;src:url(fonts/N5.woff2?v=d9aef0ca) format('woff2');font-display:swap}
-@font-face{font-family:IA;src:url(fonts/IA.woff2?v=603e397f) format('woff2');font-display:swap}
+@font-face{font-family:N9;src:url(fonts/N9.woff2?v=ba6b8cf7) format('woff2');font-display:swap}
+@font-face{font-family:N5;src:url(fonts/N5.woff2?v=33f9ba54) format('woff2');font-display:swap}
+@font-face{font-family:IA;src:url(fonts/IA.woff2?v=e4934ba2) format('woff2');font-display:swap}
 @font-face{font-family:DG;src:url(fonts/DG.woff2?v=4c20c96a) format('woff2');font-display:swap}
 :root{--sea:#262C63;--ink:#171A3C;--paper:#FBFBF8;--lime:#C8F04A;--l1:#2B6B53;--l2:#1F4CB0;--l3:#E8B800;--l4:#7FA5DE;--l5:#E08D80;--l6:#EE7A2E;--l7:#4C6070;--l8:#4A3C9E;--z:16px}
 .big{--z:19px}
-*{box-sizing:border-box}html{background:var(--sea)}[hidden]{display:none!important}
+*{box-sizing:border-box}html{background:var(--sea);font-synthesis:none}[hidden]{display:none!important}
 body{margin:0;background:var(--sea);color:#fff;font:400 var(--z)/1.7 N5,"Noto Sans TC",sans-serif;min-height:100dvh;-webkit-tap-highlight-color:transparent;padding-bottom:64px}
 body.play{padding-bottom:0}
 button{font:900 1em/1.3 N9,"Noto Sans TC",sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:0;min-height:46px;padding:10px 16px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}

@@ -4,7 +4,7 @@
 
 // ===== Build.gs =====
 // 由 tools/build.mjs 產生；請勿手改。
-var PQ_BUILD_SHA = '99041aaf2712';
+var PQ_BUILD_SHA = '4423120f18fa';
 
 // ===== Schema.gs =====
 // 由 tools/build.mjs 自 schema/console_schema_v0.6.json 產生；請勿手改。

@@ -93,6 +93,22 @@ T('UI-03b 「他這個人」的內容登入後才有：公開檔裡沒有，登�
   assert.ok(p.$('#stage').textContent.includes('公園下棋')); await p.sent(); clean(p); p.close();
 });
 
+T('UI-03c 電腦版右側說明欄不印出 null／undefined；字型不假粗', async () => {
+  const gas = isles(), p = page(gas); p.A.DB.d.first = 1; await p.A.go('play', 'E1-SBP2'); await S(10);
+  const side = p.$('#side').textContent; assert.ok(side.includes('怎麼玩')); assert.ok(!/null|undefined/.test(side), side.slice(0, 60));
+  assert.ok(require('node:fs').readFileSync(require('node:path').join(ROOT, 'docs/assets/isles.css'), 'utf8').includes('font-synthesis:none')); p.close();
+});
+
+T('UI-03d 八座島的島頁圖用自己的濾鏡，不借用藏起來的主畫面', () => {
+  const gas = isles(), p = page(gas); p.A.DB.d.first = 1;
+  for (let i = 1; i <= 8; i++) {
+    p.A.go('isle', i); const art = p.$('#page .art'), h = art.outerHTML, ids = new Set([...art.querySelectorAll('[id]')].map((n) => n.id));
+    for (const m of h.matchAll(/url\(#(\w+)\)/g)) { assert.ok(ids.has(m[1]), `島 ${i} ${m[1]}`); assert.ok(m[1].endsWith('_i')); }
+    for (const x of ids) assert.ok(!p.$('#stage').querySelector('#' + x));
+  }
+  p.close();
+});
+
 T('UI-04 斷網留在手機、恢復後補送；換人登入不送也不顯示，本人回來才補送', async () => {
   const gas = isles(); let p = page(gas); p.A.DB.d.first = 1; await p.login('u1'); await p.inOk(); await p.play('E2-PC1'); await p.sent();
   p.net.down = true; await p.play('E2-PC5'); await S(10); assert.equal(p.A.DB.d.runs.filter((r) => r.u).length, 1); p.A.go('set'); assert.ok(p.text().includes('還有 1 局沒送出'));
